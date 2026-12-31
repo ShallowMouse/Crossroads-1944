@@ -55,12 +55,18 @@ func _ready() -> void:
 	if ClassDB.class_exists("LatencyUpscaling") or Engine.has_singleton("LatencyUpscaling"):
 		dlss = Engine.get_singleton("LatencyUpscaling")
 	srv.listen(0, "127.0.0.1")
+	if hud.menu.cfg.battle == "Le Quesnoy": _dull()
+	snd.mus.stream = load("res://mu/%s.ogg" % hud.menu.bt().mus)
 	_launch()
+
+## 4 November 1918: low cloud and mist hanging over the ditches
+func _dull() -> void:
+	skym.set_shader_parameter("ov", 1.0); env.fog_density = 0.0042; env.fog_light_color = Color(.50, .53, .55).linear_to_srgb(); env.fog_sun_scatter = .06; env.fog_sky_affect = .25; env.adjustment_saturation = .94; env.ambient_light_energy = 1.0; sun.light_angular_distance = 6.0
 
 func _launch() -> void:
 	var base := OS.get_executable_path().get_base_dir().path_join("logic")
 	var exe := base.path_join("node.exe" if OS.has_feature("windows") else "node")
-	var js := base.path_join("core.mjs")
+	var js := base.path_join(hud.menu.bt().js)
 	if OS.has_environment("CR_LOGIC"):
 		js = OS.get_environment("CR_LOGIC"); exe = "node"
 	if OS.has_environment("CR_TEST"): add_child(load("res://test.gd").new())
@@ -297,7 +303,7 @@ func _mat(o: Dictionary) -> void:
 			for z in [["aC", "road_c"], ["aN", "road_n"], ["tC", "setts_c"], ["tN", "setts_n"], ["mC", "earth_c"], ["mN", "earth_n"], ["gC", "grass_c"], ["gN", "grass_n"]]: P.call(z[0], T_(z[1]))
 		"glass": m.shader = _sh("glass")
 		"foli", "wind", "tuft":
-			m.shader = _sh("foli"); P.call("cT", T_(o.map)); P.call("hn", o.nor != null); P.call("nT", T_(o.nor)); P.call("cutm", o.cutm == 1); P.call("tuft", o.sh == "tuft" ); P.call("col", col); P.call("wk", o.wk); P.call("gr", int(o.gr)); P.call("rough", o.rough)
+			m.shader = _sh("foli"); P.call("cT", T_(o.map)); P.call("hn", o.nor != null); P.call("nT", T_(o.nor)); P.call("cutm", o.cutm == 1); P.call("tuft", o.sh == "tuft" ); P.call("col", col); P.call("wk", o.wk); P.call("gr", int(o.gr)); P.call("rough", o.rough); P.call("fall", (1.0 if o.sh == "foli" else .28) if hud.menu.cfg.battle == "Le Quesnoy" else 0.0)
 		_:
 			m.shader = _sh("decal" if o.po == 1 else "std"); P.call("cT", T_(o.map)); P.call("hn", o.nor != null); P.call("nT", T_(o.nor)); P.call("hr", o.rm != null); P.call("rT", T_(o.rm)); P.call("col", col); P.call("emi", Vector3(o.em[0], o.em[1], o.em[2])); P.call("rough", o.rough); P.call("metal", o.metal); P.call("cut", o.cut); P.call("ns", o.ns)
 	mats[int(o.id)] = [m, o.sh]

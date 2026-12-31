@@ -27,7 +27,7 @@ var load_t := "Loading"
 var load_p := 0.0
 var binding = null
 var picker = null
-var cfg := {"mode": "Fullscreen", "vsync": "On", "cap": "Off", "fov": 62.0, "bright": 1.0, "psens": 1.0, "dead": .12, "pinv": "Off", "rumble": "On", "sticks": "Normal", "trig": "Normal", "glyph": "Auto", "lay": "Default", "pad": "Any", "mus": .6, "duck": "On"}
+var cfg := {"mode": "Fullscreen", "vsync": "On", "cap": "Off", "fov": 62.0, "bright": 1.0, "psens": 1.0, "dead": .12, "pinv": "Off", "rumble": "On", "sticks": "Normal", "trig": "Normal", "glyph": "Auto", "lay": "Default", "pad": "Any", "mus": .6, "duck": "On", "battle": "Carentan"}
 var binds := {}
 var des := Label.new()
 var dtt := Label.new()
@@ -36,7 +36,27 @@ var amt := {"blur": 0.0, "dim": 1.0, "side": 0.0}
 var goal := {"blur": 0.0, "dim": 1.0, "side": 0.0}
 
 const ACT := [["KeyW", "Forward"], ["KeyS", "Back"], ["KeyA", "Left"], ["KeyD", "Right"], ["ShiftLeft", "Run, or steady your aim"], ["KeyC", "Crouch"], ["KeyZ", "Lie down"], ["Space", "Climb over"], ["KeyQ", "Lean left"], ["KeyE", "Lean right"], ["KeyR", "Reload"], ["KeyT", "Check ammunition"], ["Digit1", "First weapon"], ["Digit2", "Second weapon"], ["KeyG", "Throw grenade"], ["KeyH", "Throw smoke"], ["KeyF", "Use, treat or pick up"], ["KeyJ", "Take morphine"], ["KeyY", "Drag a wounded man"], ["Tab", "Speak an order"], ["KeyV", "Send the squad"], ["KeyX", "Squad, hold"], ["KeyB", "Squad, follow"], ["KeyN", "Call the mortars"], ["KeyM", "Compass"]]
-const GUN := {"Rifle": ["garand", "M1 Garand", "Eight rounds, one shot for each pull of the trigger. It hits hard right across this town, and the empty clip rings out when it is done."], "Carbine": ["carbine", "M1A1 carbine", "Fifteen light rounds and a folding stock, made for men who jump. Quick to bring up, weaker at a distance."], "Thompson": ["thompson", "M1A1 Thompson", "Thirty rounds, fully automatic. The best thing to be holding inside a house, and little use down a long street."]}
+## the battles. Each has its own logic file, map, light and words
+const BT := {
+	"Carentan": {"js": "core.mjs", "map": "map", "mus": "m1944", "box": [-118.0, 104.0, -132.0, 84.0], "place": "Carentan, Normandy. 12 June 1944.",
+		"go": "Fight for Carentan", "hint": "June 1944. Take the junction with the 506th, street by street, and hold it against the counter-attack.",
+		"head": "The road junction", "brief": "The 506th comes down the road from Auvers at first light. The junction outside Carentan has to be ours, and stay ours. If you fall, the next man carries on.",
+		"obj": ["Get down the road and into the houses at the fork", "Clear the Rue de l’Octroi, house by house", "Put a charge on the anti-tank gun", "Hold the junction until the 2nd Armored arrives"],
+		"end": "The junction held", "endt": "Shermans of the 2nd Armored are coming up through Carentan. The road between the beaches stays open.",
+		"way": [[[-78, 18.4], [-17.3, 3.6], [-4, .6]], [[-1, -3], [15, -29], [30, -55]], [[34.4, -63], [45, -80], [49, -88]], []], "aim": [[4, -3], [33, -60], [50.6, -92.2], [0, 3]], "num": [[-20, -62], [-104, 16], [64, 24], [84, 74]], "hold": 3},
+	"Le Quesnoy": {"js": "quesnoy.mjs", "map": "map18", "mus": "m1918", "box": [-176.0, 104.0, -118.0, 154.4], "place": "Le Quesnoy, France. 4 November 1918.",
+		"go": "Storm Le Quesnoy", "hint": "November 1918. Go over the walls of a fortress town with the New Zealand Rifle Brigade, by ladder.",
+		"head": "Over the walls", "brief": "The town is surrounded, and the garrison will not give in. Our guns must leave it alone: thousands of French people live inside. The New Zealand Rifle Brigade will have to climb.",
+		"obj": ["Put the ladder up and clear the outer work", "Do it again at the second wall", "Climb from the sluice bridge onto the ramparts", "Take the guard post and get into the town"],
+		"end": "Le Quesnoy is free", "endt": "The garrison has laid down its arms, and people are coming out of the cellars. One week later the war was over.",
+		"way": [[[-157, 38], [-133, 41], [-104, 36]], [[-90, 36], [-50, 45], [-16, 45]], [[-8, 38], [-6, 14], [1, 1], [6, -6]], [[13, -8], [32, -10], [52, 3]]], "aim": [[-112, 38], [-7, 47], [11, -9], [61, 6]], "num": [[-10, -76], [-6, 56], [-66, -44], [44, -40]], "hold": -1}}
+func bt() -> Dictionary: return BT.get(cfg.battle, BT["Carentan"])
+## the other battle needs its own ground and its own men, so the game starts afresh and goes straight to the briefing
+func battle(k: String) -> void:
+	if k == cfg.battle: show_("brief"); return
+	cfg.battle = k; keep(); var a := Array(OS.get_cmdline_args()); OS.set_restart_on_exit(true, PackedStringArray(a + ["--", "brief"])); get_tree().quit()
+
+const GUN := {"SMLE": ["smle", "Short Magazine Lee-Enfield", "Ten rounds, loaded five at a time, and a bolt worked by hand between shots. A trained man gets off fifteen aimed shots a minute."], "Rifle": ["garand", "M1 Garand", "Eight rounds, one shot for each pull of the trigger. It hits hard right across this town, and the empty clip rings out when it is done."], "Carbine": ["carbine", "M1A1 carbine", "Fifteen light rounds and a folding stock, made for men who jump. Quick to bring up, weaker at a distance."], "Thompson": ["thompson", "M1A1 Thompson", "Thirty rounds, fully automatic. The best thing to be holding inside a house, and little use down a long street."]}
 
 # ---------------------------------------------------------------- drawing by hand
 static func _h(n: int) -> float: return fposmod(sin(float(n) * 127.1) * 43758.5453, 1.0) - .5
@@ -58,19 +78,15 @@ static func pencil(c: CanvasItem, p: PackedVector2Array, col: Color, w: float, t
 
 class MapView extends Control:
 	var m
-	var tx: Texture2D = load("res://tx/map.jpg")
+	var tx: Texture2D
 	var t := 0.0
 	var hot := -1
 	var you = null
 	var yaw := 0.0
 	var ph := -1            # -1 shows all four
 	var pan := false
-	const X0 := -118.0
-	const X1 := 104.0
-	const Z0 := -132.0
-	const Z1 := 84.0
-	const WAY := [[[-78, 18.4], [-17.3, 3.6], [-4, .6]], [[-1, -3], [15, -29], [30, -55]], [[34.4, -63], [45, -80], [49, -88]], []]
-	const AIM := [[4, -3], [33, -60], [50.6, -92.2], [0, 3]]
+	var X0: float; var X1: float; var Z0: float; var Z1: float; var WAY: Array; var AIM: Array; var B: Dictionary
+	func _ready() -> void: B = m.bt(); tx = load("res://tx/%s.jpg" % B.map); X0 = B.box[0]; X1 = B.box[1]; Z0 = B.box[2]; Z1 = B.box[3]; WAY = B.way; AIM = B.aim
 	func at(x: float, z: float) -> Vector2: return Vector2((x - X0) / (X1 - X0) * size.x, (z - Z0) / (Z1 - Z0) * size.y)
 	func _process(dt: float) -> void:
 		t += dt; queue_redraw()
@@ -89,18 +105,18 @@ class MapView extends Control:
 				m.pencil(self, w, bl, 9 * k, s / .7, i + 3)
 				if s > .7:
 					var e := w[-1]; var d := (e - w[-2]).normalized(); m.pencil(self, PackedVector2Array([e - d.rotated(.55) * 30 * k, e, e - d.rotated(-.55) * 30 * k]), bl, 9 * k, (s - .7) / .15, i + 9)
-			if i == 3:
+			if i == B.hold:
 				for a in [[[-52, 102], [-31, 62], [-9, 17]], [[-90, 36], [-52, 27], [-20, 13]]]:
 					var v := PackedVector2Array(); for q in a: v.append(at(q[0], q[1]))
 					if v[0].y > size.y: v[0] = v[0].lerp(v[1], (v[0].y - size.y + 14) / (v[0].y - v[1].y))
 					m.pencil(self, v, rd, 8 * k, s / .7, 21); var e := v[-1]; var d := (e - v[-2]).normalized()
 					if s > .7: m.pencil(self, PackedVector2Array([e - d.rotated(.55) * 28 * k, e, e - d.rotated(-.55) * 28 * k]), rd, 8 * k, (s - .7) / .15, 22)
-			var c := at(AIM[i][0], AIM[i][1]); var ring := PackedVector2Array(); var R := (44.0 if i != 3 else 72.0) * k
+			var c := at(AIM[i][0], AIM[i][1]); var ring := PackedVector2Array(); var R := (44.0 if i != B.hold else 72.0) * k
 			for j in 34: var a := j / 30.0 * TAU - 1.9; ring.append(c + Vector2(cos(a), sin(a) * .9) * R * (1 + .05 * sin(a * 2 + i) + j * .0028))
-			m.pencil(self, ring, bl if i == 3 else rd, 7 * k, (s - .75) / .5, i + 40)
+			m.pencil(self, ring, bl if i == B.hold else rd, 7 * k, (s - .75) / .5, i + 40)
 			if s > 1.1 and ph < 0:
-				var n: Vector2 = c + ([Vector2(-20, -62), Vector2(-104, 16), Vector2(64, 24), Vector2(84, 74)][i]) * k
-				draw_string(m.st, n, str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, int(62 * k), Color(m.BLUE.darkened(.25) if i == 3 else rd.darkened(.12), .92 if strong else .35))
+				var n: Vector2 = c + (Vector2(B.num[i][0], B.num[i][1])) * k
+				draw_string(m.st, n, str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, int(62 * k), Color(m.BLUE.darkened(.25) if i == B.hold else rd.darkened(.12), .92 if strong else .35))
 		if you != null:
 			var p := at(you[0], you[1]).clamp(Vector2(20, 20), size - Vector2(20, 20)); var f := Vector2(-sin(yaw), -cos(yaw)); var g := f.orthogonal(); var u := 26 * k
 			var w := u * 1.5
@@ -328,19 +344,19 @@ func progress(t: String) -> void:
 func loaded() -> void:
 	ready_ = true; load_p = 1.0
 	await get_tree().create_timer(.35).timeout
-	if now == "load": show_("title"); if OS.has_environment("CR_TEST"): return
+	if now == "load": show_("brief" if "brief" in OS.get_cmdline_user_args() else "title"); if OS.has_environment("CR_TEST"): return
 func fatal(t: String) -> void:
 	bad = t; if now != "load": show_("load")
 	hold.get_node("say").queue_free(); var l := _t("The game could not start.\n" + t + "\nPlease send this text.", b5, 22, BONE, 1100); l.position = Vector2(122, 200); hold.add_child(l)
 
 func _title() -> void:
 	var n := _name(190); n.position = Vector2(112, 452); hold.add_child(n)
-	var d := _t("Carentan, Normandy. 12 June 1944.", b5, 28, BONE); d.position = Vector2(122, 890); hold.add_child(d)
+	var d := _t(bt().place, b5, 28, BONE); d.position = Vector2(122, 890); hold.add_child(d)
 	var p := _t("Press any key", b6, 24, BONE); p.position = Vector2(122, 966); p.name = "any"; hold.add_child(p); _enter([n, d, p], .3, .25)
 
 func _main() -> void:
 	var n := _name(118); n.position = Vector2(114, 92); hold.add_child(n)
-	var L: Array = [["Fight for Carentan", func(): show_("brief"), "Take the junction with the 506th, street by street, and hold it against the counter-attack."], ["Settings", func(): back_to = "main"; show_("settings"), "Picture, sound, controls and your microphone."]]
+	var L: Array = [[BT["Carentan"].go, func(): battle("Carentan"), BT["Carentan"].hint], [BT["Le Quesnoy"].go, func(): battle("Le Quesnoy"), BT["Le Quesnoy"].hint], ["Settings", func(): back_to = "main"; show_("settings"), "Picture, sound, controls and your microphone."]]
 	var v := VBoxContainer.new(); v.position = Vector2(120, 430); v.add_theme_constant_override("separation", 4); hold.add_child(v); var it: Array = []
 	for q in L: var i := Item.new(self, q[0], q[1], q[2]); v.add_child(i); it.append(i)
 	var u: Item = Item.new(self, "Update", hud.upd.press, ""); u.name = "upd"; v.add_child(u); it.append(u); hud.upd.item = u; hud.upd.paint()
@@ -350,17 +366,18 @@ func _main() -> void:
 func _brief() -> void:
 	var mv := MapView.new(); mv.m = self; mv.size = Vector2(900, 876); mv.position = Vector2(908, 92); mv.pivot_offset = mv.size / 2; mv.rotation = deg_to_rad(1.1); hold.add_child(mv)
 	mv.modulate.a = 0.0; create_tween().tween_property(mv, "modulate:a", 1.0, .4)
-	var t := _t("The road junction", st, 74); t.position = Vector2(116, 72); hold.add_child(t)
-	var d := _t("The 506th comes down the road from Auvers at first light. The junction outside Carentan has to be ours, and stay ours. If you fall, the next man carries on.", b5, 22, DIM, 700); d.position = Vector2(120, 172); hold.add_child(d)
+	var t := _t(bt().head, st, 74); t.position = Vector2(116, 72); hold.add_child(t)
+	var d := _t(bt().brief, b5, 22, DIM, 700); d.position = Vector2(120, 172); hold.add_child(d)
 	var ob := VBoxContainer.new(); ob.position = Vector2(120, 290); ob.add_theme_constant_override("separation", 6); hold.add_child(ob)
 	for i in 4:
-		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 20); h.mouse_filter = MOUSE_FILTER_STOP; var num := _t(str(i + 1), st, 32, RED.lightened(.12) if i < 3 else BLUE.lightened(.42)); num.custom_minimum_size.x = 26; h.add_child(num)
-		h.add_child(_t(["Get down the road and into the houses at the fork", "Clear the Rue de l’Octroi, house by house", "Put a charge on the anti-tank gun", "Hold the junction until the 2nd Armored arrives"][i], b5, 23)); h.mouse_entered.connect(func(): mv.hot = i); h.mouse_exited.connect(func(): mv.hot = -1); ob.add_child(h)
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 20); h.mouse_filter = MOUSE_FILTER_STOP; var num := _t(str(i + 1), st, 32, RED.lightened(.12) if i != bt().hold else BLUE.lightened(.42)); num.custom_minimum_size.x = 26; h.add_child(num)
+		h.add_child(_t(bt().obj[i], b5, 23)); h.mouse_entered.connect(func(): mv.hot = i); h.mouse_exited.connect(func(): mv.hot = -1); ob.add_child(h)
 	var g := Control.new(); g.position = Vector2(120, 486); g.size = Vector2(700, 236); hold.add_child(g); var im := TextureRect.new(); im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; im.position = Vector2(0, 0); im.size = Vector2(700, 160); g.add_child(im)
 	var gt := _t("", b5, 20, DIM, 700); gt.position = Vector2(0, 168); g.add_child(gt)
-	var set_gun := func(k: String): im.texture = load("res://tx/gun_%s.png" % GUN[k][0]); gt.text = GUN[k][2]; im.modulate.a = 0; im.position.x = 30; var w := create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); w.tween_property(im, "modulate:a", 1.0, .25); w.tween_property(im, "position:x", 0.0, .35)
+	var gk := func(k): return "SMLE" if cfg.battle == "Le Quesnoy" else k
+	var set_gun := func(k0: String): var k: String = gk.call(k0); im.texture = load("res://tx/gun_%s.png" % GUN[k][0]); gt.text = GUN[k][2]; im.modulate.a = 0; im.position.x = 30; var w := create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); w.tween_property(im, "modulate:a", 1.0, .25); w.tween_property(im, "position:x", 0.0, .35)
 	var S: Dictionary = main.st.S; var rows := VBoxContainer.new(); rows.position = Vector2(120, 734); rows.size.x = 700; rows.custom_minimum_size.x = 700; rows.add_theme_constant_override("separation", 0); hold.add_child(rows)
-	var a := _row("You carry", "pick", S.arm, func(v): js("arm", v); set_gun.call(v)); a.opts = main.st.OPT.arm; a.show_ = func(v): return GUN[v][1]
+	var a := _row("You carry", "pick", S.arm, func(v): js("arm", v); set_gun.call(v)); a.opts = main.st.OPT.arm; a.show_ = func(v): return GUN[gk.call(v)][1]
 	var b := _row("Difficulty", "pick", S.level, func(v): js("level", v)); b.opts = main.st.OPT.level
 	rows.add_child(a); rows.add_child(b); set_gun.call(S.arm)
 	var go := Item.new(self, "Start mission", func(): main.tell({"click": "go"}), "", 32); go.strong = true; go.position = Vector2(120, 876); go.size = Vector2(320, 66); go.custom_minimum_size = Vector2(320, 66); hold.add_child(go)
@@ -396,8 +413,8 @@ func _dead() -> void:
 	var v := VBoxContainer.new(); v.position = Vector2(120, 520); hold.add_child(v); var a := Item.new(self, "Try again", func(): main.tell({"click": "retry"})); var b := Item.new(self, "Main menu", func(): main.tell({"click": "tomenu"})); v.add_child(a); v.add_child(b); _enter([t, d, a, b], .3, .12); a.grab_focus.call_deferred()
 
 func _end() -> void:
-	var t := _t("The junction held", st, 104); t.position = Vector2(112, 130); hold.add_child(t)
-	var d := _t("Shermans of the 2nd Armored are coming up through Carentan. The road between the beaches stays open.", b5, 26, DIM, 900); d.position = Vector2(120, 272); hold.add_child(d)
+	var t := _t(bt().end, st, 104); t.position = Vector2(112, 130); hold.add_child(t)
+	var d := _t(bt().endt, b5, 26, DIM, 900); d.position = Vector2(120, 272); hold.add_child(d)
 	var g := VBoxContainer.new(); g.position = Vector2(120, 392); g.custom_minimum_size.x = 880; g.add_theme_constant_override("separation", 0); hold.add_child(g); var r: Array = []
 	for q in (hud.o.es if hud.o.get("es") is Array else []):
 		var h := PanelContainer.new(); h.add_theme_stylebox_override("panel", _flat(Color(BONE, .05), 22, 9)); var x := HBoxContainer.new(); var n := _t(str(q[0]), b5, 24, DIM); n.size_flags_horizontal = SIZE_EXPAND_FILL; x.add_child(n); x.add_child(_t(str(q[1]), b6, 28)); h.add_child(x); var mg := MarginContainer.new(); mg.add_theme_constant_override("margin_bottom", 4); mg.add_child(h); g.add_child(mg); r.append(mg)

@@ -11,3 +11,5 @@ Stardos Stencil and Barlow Semi Condensed, SIL Open Font Licence.
 
 NVIDIA DLSS is not included. The game can fetch it from NVIDIA after you accept NVIDIA's licence.
 Menu music: original, played with FluidR3 GM, MIT licence, Frank Wen.
+
+Le Quesnoy, 4 November 1918: walls, ground levels, streets and houses from IGN France, BD TOPO and RGE ALTI (Licence Ouverte 2.0). The account of the day follows nzhistory.govt.nz and Lt L. C. L. Averill's own telling. The men in the game are invented.

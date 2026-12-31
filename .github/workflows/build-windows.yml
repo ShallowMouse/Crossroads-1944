@@ -72,6 +72,8 @@ jobs:
       - name: The mission and the order recogniser start on Windows (must pass to ship)
         shell: bash
         run: node build/smoke.mjs gdo/logic
+      - name: Try the second battle
+        run: node build/smoke.mjs gdo/logic quesnoy.mjs
       - name: The whole game stays up on Windows with Vulkan and the add-on (must pass to ship)
         shell: pwsh
         env: { GH_TOKEN: '${{ github.token }}' }

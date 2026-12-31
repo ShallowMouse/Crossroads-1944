@@ -11,6 +11,7 @@ mkdir -p gdc/tts; tar xjf dl/tts.tar.bz2 -C gdc/tts --strip-components=1 --no-sa
 mkdir -p dl/asr; tar xjf dl/asr.tar.bz2 -C dl/asr --no-same-owner; cp "$(find dl/asr -name model.int8.onnx)" "$(find dl/asr -name tokens.txt)" gdc/ear/
 if [ ! -x gd/Godot_v4.7-stable_linux.x86_64 ]; then mkdir -p gd; curl -fsSL --retry 4 -o dl/godot.zip $G/godotengine/godot-builds/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip; unzip -oq dl/godot.zip -d gd; chmod +x gd/Godot_v4.7-stable_linux.x86_64; fi
 T=~/.local/share/godot/export_templates/4.7.stable; if [ ! -f "$T/windows_release_x86_64.exe" ]; then mkdir -p "$T"; curl -fsSL --retry 4 -o dl/t.tpz $G/godotengine/godot-builds/releases/download/4.7-stable/Godot_v4.7-stable_export_templates.tpz; unzip -ojq dl/t.tpz 'templates/windows_*_x86_64.exe' 'templates/version.txt' -d "$T"; rm dl/t.tpz; fi
+python3 -c 'import numpy' 2>/dev/null || pip install --quiet --break-system-packages numpy
 cd gdc; npm install --no-audit --no-fund --silent
 # worklets given as Windows paths need turning into addresses first
 python3 - <<'P'
@@ -25,4 +26,4 @@ sed -i "s/^config\/version=.*/config\/version=\"$V\"/" gdp/project.godot
 xvfb-run -a gd/Godot_v4.7-stable_linux.x86_64 --headless --path gdp --import > dl/import.log 2>&1 || { tail -30 dl/import.log; exit 1; }
 bash gdc/pack.sh
 # must be there, or the game would not start
-for f in "Crossroads 1944.exe" "Crossroads 1944.pck" godot_latency_upscaling.windows.template_release.x86_64.dll logic/node.exe logic/core.mjs logic/voice.cjs logic/ear/ear.cjs logic/ear/mic.cjs logic/ear/devs.cjs logic/node_modules/three/build/three.module.js logic/ear/model.int8.onnx logic/tts/voice.bin logic/a/vis.bin logic/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm logic/node_modules/node-web-audio-api/node-web-audio-api.win32-x64-msvc.node; do [ -s "gdo/$f" ] || { echo "::error title=package::$f is missing"; exit 1; }; done
+for f in "Crossroads 1944.exe" "Crossroads 1944.pck" godot_latency_upscaling.windows.template_release.x86_64.dll logic/node.exe logic/core.mjs logic/quesnoy.mjs logic/a/us18.bin logic/a/guns18.bin logic/voice.cjs logic/ear/ear.cjs logic/ear/mic.cjs logic/ear/devs.cjs logic/node_modules/three/build/three.module.js logic/ear/model.int8.onnx logic/tts/voice.bin logic/a/vis.bin logic/node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm logic/node_modules/node-web-audio-api/node-web-audio-api.win32-x64-msvc.node; do [ -s "gdo/$f" ] || { echo "::error title=package::$f is missing"; exit 1; }; done
