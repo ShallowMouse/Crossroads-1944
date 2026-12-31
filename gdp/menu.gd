@@ -57,7 +57,7 @@ func battle(k: String) -> void:
 	cfg.battle = k; keep(); var a := Array(OS.get_cmdline_args()); var dr := RenderingServer.get_current_rendering_driver_name()
 	if DisplayServer.get_name() == "headless": a.append("--headless")
 	elif dr == "d3d12": a.append_array(["--rendering-driver", "d3d12"])             # safe mode stays safe mode
-	 OS.set_restart_on_exit(true, PackedStringArray(a + ["--", "brief"])); get_tree().quit()
+	OS.set_restart_on_exit(true, PackedStringArray(a + ["--", "brief"])); get_tree().quit()
 
 const GUN := {"SMLE": ["smle", "Short Magazine Lee-Enfield", "Ten rounds, loaded five at a time, and a bolt worked by hand between shots. A trained man gets off fifteen aimed shots a minute."], "Rifle": ["garand", "M1 Garand", "Eight rounds, one shot for each pull of the trigger. It hits hard right across this town, and the empty clip rings out when it is done."], "Carbine": ["carbine", "M1A1 carbine", "Fifteen light rounds and a folding stock, made for men who jump. Quick to bring up, weaker at a distance."], "Thompson": ["thompson", "M1A1 Thompson", "Thirty rounds, fully automatic. The best thing to be holding inside a house, and little use down a long street."]}
 
