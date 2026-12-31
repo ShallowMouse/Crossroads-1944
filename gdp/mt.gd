@@ -19,6 +19,7 @@ func ways(h) -> void:
 	await say(h, "mouse click right arrow"); quit()
 class M extends Node:
 	var st := {}
+	var pad = load("res://pad.gd").new(); var ev := []
 	var srv; var t_logic := 0.0; var we
 	const KEYS := {KEY_ESCAPE: "Escape", KEY_SPACE: "Space", KEY_SHIFT: "ShiftLeft", KEY_CTRL: "ControlLeft", KEY_ALT: "AltLeft", KEY_TAB: "Tab"}
 	func tell(o) -> void: if not o.has("ui"): print("TELL ", o)
@@ -26,18 +27,18 @@ func _initialize() -> void:
 	var m := M.new(); root.add_child(m); var im := TextureRect.new(); im.texture = ImageTexture.create_from_image(Image.load_from_file("/tmp/scene1.png")); im.set_anchors_preset(Control.PRESET_FULL_RECT); im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; im.expand_mode = 1
 	var cl := CanvasLayer.new(); cl.layer = -1; cl.add_child(im); m.add_child(cl)
 	m.st = JSON.parse_string(FileAccess.get_file_as_string("/tmp/mst.json"))
-	var h = load("res://hud.gd").new(); h.main = m; m.add_child(h); await _w(.2)
+	var h = load("res://hud.gd").new(); h.main = m; m.pad.main = m; m.pad.hud = h; m.add_child(h); await _w(.2)
 	var u = h.menu; u.progress("Opening the picture"); await _w(.6); await shot("load"); h.loaded(); await _w(3.0); await shot("title")
 	if OS.has_environment("WAYS"): await ways(h); return
 	var o := {"mode": "menu", "menu": true}; h.state(o); u.show_("main"); await _w(1.2); await shot("main")
 	u.show_("brief"); await _w(4.5); await shot("brief")
-	for i in 5: u.tab = i; u.show_("settings"); await _w(.9); await shot("set%d" % i)
+	for i in 6: u.tab = i; u.show_("settings"); await _w(.9); await shot("set%d" % i)
 	for r in u.hold.find_children("*", "", true, false): if r.get("kind") == "list": u._choose(r, "inp"); break
 	h.o.lv = .1; h.o.mst = "ok"; await _w(.5); await shot("pick")
 	var p := {"mode": "play", "hud": true, "panel": true, "paused": true, "ph": 1, "pos": [12.0, -18.0], "yaw": -.5, "men": 9, "bt": "0715. Rue de l'Octroi", "bd": "They have pulled back up the street. Clear it house by house."}
 	u.back_to = ""; u.now = ""; h.state(p); await _w(2.0); await shot("pause")
 	h.state({"mode": "dead", "dead": true}); await _w(1.5); await shot("dead")
 	h.state({"mode": "win", "end": true, "es": [["Time in action", "31 min 12 s"], ["Our dead and wounded", 14], ["Still standing", 9], ["Enemy dead and wounded", 38], ["Casualties you brought back", 2], ["Prisoners", 3], ["Shots fired", 146], ["Hits", 31]]}); await _w(2.0); await shot("end")
-	h.state({"mode": "play", "hud": true, "note": "Squad, move up there", "g": 14, "xo": 0, "talk": 1, "lv": .1}); await _w(1.0); await shot("play"); quit()
+	m.pad.card = true; m.pad.on = true; h.state({"mode": "play", "hud": true, "use": "Hold F to treat his wound", "note": "Squad, move up there", "g": 14, "xo": 0, "talk": 1, "lv": .1}); await _w(1.0); await shot("play"); quit()
 func _w(s: float): await create_timer(s).timeout
 func shot(n: String): await process_frame; await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("/tmp/k_%s.png" % n)

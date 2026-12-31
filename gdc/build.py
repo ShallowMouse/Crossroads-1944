@@ -50,7 +50,7 @@ r("Math.random()<(s.f=='de'?.12:","Math.random()<(s.ord?.up?.95:s.f=='de'?.12:")
 r("function ctxOf(s,key,o){const c={};","function ctxOf(s,key,o){const c={};if(s!==pl&&s.f=='us'&&(key=='rep'||key=='amm')){c.me=nameOf(s);c.hurt=s.hits>0||s.limp;c.am=clamp(1-(s.nr||0)/9)}")
 r("s.rl=0;s.am=AM[s.gun][0];","s.rl=0;s.am=AM[s.gun][0];s.nr=(s.nr||0)+1;")
 r("if(e.code=='KeyV')order('go');","if(e.code=='Tab')talk(true);if(e.code=='KeyV')order('go');");r("addEventListener('keyup',e=>{keys[e.code]=0});","addEventListener('keyup',e=>{keys[e.code]=0;if(e.code=='Tab')talk(false)});");r("addEventListener('blur',()=>{for(const k in keys)","addEventListener('blur',()=>{talk(false);for(const k in keys)")
-r("voice:'On',subs:'Off'","voice:'On',mic:'On',vol:1,vvol:1,inv:'Off',out:'Windows default',inp:'Windows default',subs:'Off'");r("voice:['On','Fewer cries','Off'],","voice:['On','Fewer cries','Off'],mic:['On','Off'],inv:['Off','On'],")
+r("voice:'On',subs:'Off'","voice:'On',mic:'On',vol:1,vvol:1,inv:'Off',help:'On',out:'Windows default',inp:'Windows default',subs:'Off'");r("voice:['On','Fewer cries','Off'],","voice:['On','Fewer cries','Off'],mic:['On','Off'],inv:['Off','On'],help:['On','Off'],")
 r("P.pitch-=dy*m;","if(S.inv=='On')dy=-dy;P.pitch-=dy*m;")
 s=s.replace("S.sound=='On'?.7:0;","S.sound=='On'?.7*+S.vol:0;",1);r("g.gain.value=1.5*loud/","g.gain.value=1.5*+S.vvol*loud/");r("g.gain.value=1.7*loud/","g.gain.value=1.7*+S.vvol*loud/")
 r("if(G.mode=='menu')cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*(innerWidth>innerHeight?.24:.2),innerWidth,innerHeight);else if(cam.view)","if(cam.view)")
@@ -59,7 +59,17 @@ r("function menuScene(){","""/* the picture behind the menus: a few slow moves, 
 const SHOT=[{l:17,a:[-29,1.75,5.6],b:[-25.4,1.9,4.7],c:[7,2.6,-7],d:[10,2.4,-6],f:[44,41]},{l:16,a:[-62,9.5,30],b:[-52,7.2,24],c:[2,3.2,-6],d:[8,3,-14],f:[34,34]},{l:16,a:[-3,1.35,7.4],b:[-1.2,1.5,4.6],c:[22,2.6,-40],d:[24,3.2,-44],f:[40,37]}];let shT=0,shI=0;
 function menuCam(dt){shT+=dt;const s=SHOT[shI],k=min(1,shT/s.l),L=(p,q)=>p.map((v,i)=>lerp(v,q[i],k)),p=L(s.a,s.b),q=L(s.c,s.d);cam.position.set(p[0],H(p[0],p[2])+p[1]+.05*sin(G.t*.7),p[2]);cam.lookAt(q[0],q[1],q[2]);cam.fov=lerp(s.f[0],s.f[1],k);G.mfade=max(1-shT/1.1,1-(s.l-shT)/.9,0);if(shT>=s.l){shT=0;shI=(shI+1)%SHOT.length;cut=true}}
 function menuScene(){""")
-r("Object.assign(G,{HATCH,","Object.assign(G,{micTick,snd,note,RS,LEAF,PH,GUNS,menuScene,pause,shotTo:(i,t)=>{shI=i;shT=t},HATCH,")
+r("HOOK.add=b=>{NVM?.add(b);SA?.wall?.()};HOOK.del=b=>{NVM?.del(b);SA?.wall?.()};","HOOK.add=b=>{NVM?.add(b);SA?.wall?.();G.occ?.(b)};HOOK.del=b=>{NVM?.del(b);SA?.wall?.();G.occ?.(b)};")
+# controller: sticks come ready shaped from Godot; the look slows while aiming and, lightly, as it passes a man he can see
+r("if(gp){const z=x=>abs(x)>.15?x:0;f-=z(gp.axes[1]);s+=z(gp.axes[0]);P.yaw-=z(gp.axes[2])*dt*2.6;P.pitch-=z(gp.axes[3])*dt*1.9}","if(gp){f-=gp.axes[1];s+=gp.axes[0];if(gp.axes[2]||gp.axes[3]){const k=padSlow()*dt;P.yaw-=gp.axes[2]*k;P.pitch=clamp(P.pitch-gp.axes[3]*k,-1.45,1.45)}}")
+r("function stepPlayer(dt){","""let psN=0,psV=1;function padSlow(){if(S.help=='On'&&++psN%4==0){psV=1;const o=cam.position,d=V();cam.getWorldDirection(d);for(const s of fighting('de')){const x=s.x-o.x,y=s.y+1.25-(s.rd||s.low?.6:0)-o.y,z=s.z-o.z,l=hypot(x,y,z);if(l<1||l>120)continue;const c=(x*d.x+y*d.y+z*d.z)/l;if(c>cos(.022+.55/l)&&clear(o.x,o.y,o.z,s.x,s.y+1.3,s.z)){psV=.55;break}}}else if(S.help!='On')psV=1;return lerp(1,.36,P.ads)*psV}
+const rum=(a,b,t)=>{const r=G.rum;G.rum=r?[max(r[0],a),max(r[1],b),max(r[2],t)]:[a,b,t]};
+function stepPlayer(dt){""")
+r("P.fT=G.t;P.cd=w.rate;G.shots++;","P.fT=G.t;P.cd=w.rate;G.shots++;rum(w.auto?.35:.55,w.auto?.45:.8,w.auto?.07:.12);")
+r("function harm(d,from){if(G.mode!='play'||G.god)return;","function harm(d,from){if(G.mode!='play'||G.god)return;rum(.8,1,.28);")
+r("br=.16*pw){","br=.16*pw){{const k=clamp(1.25-hypot(p.x-P.p.x,p.z-P.p.z)/(26*pw));if(k>.05)rum(k,k*.6,.18+.35*k)}")
+r("if(e.code=='KeyR')reload();","if(e.code=='KeyR')reload();if(e.code=='Swap')swap(P.have[P.w==P.have[0]?1:0]);")
+r("Object.assign(G,{HATCH,","Object.assign(G,{micTick,snd,note,RS,LEAF,PH,GUNS,menuScene,pause,explode,shotTo:(i,t)=>{shI=i;shT=t},HATCH,")
 r("const c=new(window.AudioContext||webkitAudioContext)(),o=c.createGain()","const c=soundOn(window.AudioContext,S.out),o=c.createGain()")
 os.makedirs(D+'a',exist_ok=True)
 open(D+'core.mjs','w').write(s)

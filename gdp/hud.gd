@@ -107,7 +107,7 @@ func _apply() -> void:
 	menu.update(o); _level()
 	note.visible = play; note.text = o.get("note", ""); bt.text = o.get("bt", ""); bd.text = o.get("bd", "")
 	ammo.visible = play and o.get("aids", false); am.text = "%s  %s" % [o.get("am", ""), o.get("rs", "")]; wn.text = "%s\nGrenades %s" % [o.get("wn", ""), o.get("gn", "")]
-	use.visible = play and o.get("use", "") != ""; use.text = o.get("use", ""); bar.size = Vector2(use.size.x * o.get("bar", 0) / 100.0, 5); bar.position = Vector2(0, use.size.y - 5)
+	use.visible = play and o.get("use", "") != "" and not main.pad.card; use.text = main.pad.words(o.get("use", "")); bar.size = Vector2(use.size.x * o.get("bar", 0) / 100.0, 5); bar.position = Vector2(0, use.size.y - 5)
 	for c in subs.get_children(): c.queue_free()
 	if play:
 		for s in o.get("subs", []):
@@ -130,13 +130,18 @@ func _process(dt: float) -> void:
 	ban_a = move_toward(ban_a, 1.0 if on else 0.0, dt * 2.0); ban.modulate.a = ban_a
 	if hm_t > 0: hm_t -= dt; draw_.queue_redraw()
 	draw_.modulate.a = move_toward(draw_.modulate.a, 0.0 if o.get("blk", false) else 1.0, dt * 1.7)
+	if stats != stat.visible: RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), stats)
 	stat.visible = stats
-	if stats: stat.text = "%d frames a second, logic %.1f ms, %s\n%s" % [Engine.get_frames_per_second(), main.t_logic, RenderingServer.get_video_adapter_name(), dl.status() if dl else ""]
+	if stats: stat.text = "%d frames a second, graphics %.1f ms, logic %.1f ms, %s, %s\n%s" % [Engine.get_frames_per_second(), RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), main.t_logic, "%d x %d" % [get_window().size.x, get_window().size.y], RenderingServer.get_video_adapter_name(), dl.status() if dl else ""]
 
 func _draw_marks() -> void:
 	if not o.get("hud", false) or menu.open(): return
 	var c := draw_.size / 2.0
 	var tk: int = o.get("talk", 0)
+	if main.get("pad") and main.pad.card:
+		var ls := [["A", "Drag a wounded man"], ["B", "Take morphine"], ["X", "Check ammunition"], ["Y", "Throw smoke"]]
+		var q := Vector2(c.x - 170, draw_.size.y - 250); draw_.draw_rect(Rect2(q, Vector2(340, 164)), Color(INK, .74))
+		for i in 4: draw_.draw_string(b6, q + Vector2(22, 38 + i * 36), main.pad.named(ls[i][0]), HORIZONTAL_ALIGNMENT_LEFT, 90, 19, PA); draw_.draw_string(b5, q + Vector2(112, 38 + i * 36), ls[i][1], HORIZONTAL_ALIGNMENT_LEFT, 220, 19, PA)
 	if tk > 0:
 		var w := 190.0; var q := Vector2(c.x - w / 2, draw_.size.y - 74)
 		draw_.draw_rect(Rect2(q, Vector2(w, 40)), Color(INK, .72)); draw_.draw_string(b6, q + Vector2(0, 24), "Listening" if tk == 1 else "One moment", HORIZONTAL_ALIGNMENT_CENTER, w, 18, PA)

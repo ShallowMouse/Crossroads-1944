@@ -27,7 +27,7 @@ var load_t := "Loading"
 var load_p := 0.0
 var binding = null
 var picker = null
-var cfg := {"mode": "Fullscreen", "vsync": "On", "cap": "Off", "fov": 62.0, "bright": 1.0}
+var cfg := {"mode": "Fullscreen", "vsync": "On", "cap": "Off", "fov": 62.0, "bright": 1.0, "psens": 1.0, "dead": .12, "pinv": "Off", "rumble": "On", "sticks": "Normal", "trig": "Normal", "glyph": "Auto"}
 var binds := {}
 var des := Label.new()
 var dtt := Label.new()
@@ -289,6 +289,9 @@ func show_(s: String) -> void:
 func _foot() -> void:
 	for c in foot.get_children(): c.queue_free()
 	var L: Array = {"main": [["Enter", "A", "Select"]], "brief": [["Enter", "A", "Select"], ["Esc", "B", "Back"]], "settings": [["Q  E", "LB  RB", "Change page"], ["Left  Right", "Left  Right", "Change"], ["Esc", "B", "Back"]], "pause": [["Enter", "A", "Select"], ["Esc", "B", "Back to it"]], "dead": [["Enter", "A", "Select"]], "end": [["Enter", "A", "Select"]]}.get(now, [])
+	if pad and main.get("pad"):
+		for q in L:
+			for b in [["LB  RB", "LB", "RB"], ["A", "A"], ["B", "B"]]: if q[1] == b[0]: q[1] = "  ".join(b.slice(1).map(main.pad.named)); break
 	for q in L:
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); var k := _t(q[1] if pad else q[0], b6, 17, COAL); k.add_theme_stylebox_override("normal", _flat(Color(DIM, .9), 9, 2)); h.add_child(k); h.add_child(_t(q[2], b5, 18, DIM)); foot.add_child(h)
 	if now == "main":
@@ -393,12 +396,16 @@ func _end() -> void:
 	_enter([t, d, mv] + r + [a, b], .3, .09); a.grab_focus.call_deferred()
 
 # ---------------------------------------------------------------- settings
-const TABS := ["Game", "Controls", "Picture", "Sound", "Microphone"]
+const TABS := ["Game", "Controls", "Picture", "Sound", "Microphone", "Controller"]
 func js(k: String, v) -> void: main.st.S[k] = v; main.tell({"opt": {"k": k, "v": v}})
 func _row(n: String, k: String, v, f: Callable, h := "") -> Row:
 	var r := Row.new(); r.m = self; r.name_ = n; r.kind = k; r.val = v; r.put = f; r.hint = h; return r
 func _pick(k: String, n: String, h: String) -> Row: var r := _row(n, "pick", main.st.S[k], func(v): js(k, v), h); r.opts = main.st.OPT[k]; return r
-func _loc(k: String, n: String, l: Array, h: String) -> Row: var r := _row(n, "pick", cfg[k], func(v): cfg[k] = v; keep(); display(), h); r.opts = l; return r
+func _loc(k: String, n: String, l: Array, h: String) -> Row: var r := _row(n, "pick", cfg[k], _put_loc.bind(k), h); r.opts = l; return r
+func _put_loc(v, k: String) -> void:
+	cfg[k] = v; keep(); display(); _foot()
+	if k == "glyph": dtt.text = ""; for c in dex.get_children(): c.queue_free()
+	if k == "glyph": _layout(dex); dtt.text = "Button names"
 func _slide(n: String, v: float, lo: float, hi: float, s: float, f: Callable, sh: Callable, h: String) -> Row: var r := _row(n, "slide", v, f, h); r.lo = lo; r.hi = hi; r.st_ = s; r.show_ = sh; return r
 
 func _settings() -> void:
@@ -428,9 +435,18 @@ func _settings() -> void:
 			var a := _pick("mic", "Speak your orders", "Hold the key, say what you want done, and let go. Your men hear you if they are close enough. Nothing is recorded or sent anywhere."); a.extra = ex
 			var k := _row("Key to hold", "key", "Tab", func(q): binding = q; q.queue_redraw(), "Press Enter or click, then press the new key. The side buttons of the mouse always work too."); k.show_ = keyname
 			var d := _devrow("inp", "Listen with"); d.extra = lv; rows = [a, d, k]
+		5:
+			var lay := func(x): _layout(x)
+			rows = [_slide("Look speed", float(cfg.psens), .3, 2.5, .05, func(x): cfg.psens = x; keep(), func(x): return "%.2f" % x, "How fast the right stick turns you. It is slow near the middle for exact aim, and slows further while you aim."), _slide("Stick dead zone", float(cfg.dead), .04, .35, .01, func(x): cfg.dead = x; keep(), pc, "Raise this if the view drifts when you let go of the stick."), _loc("pinv", "Turn look up and down around", ["Off", "On"], "Push the stick forward to look down."), _pick("help", "Slow down on target", "The view turns a little slower as it passes an enemy you can see. It never moves your aim for you."), _loc("rumble", "Vibration", ["On", "Off"], "Feel your own shots, hits and nearby explosions."), _loc("trig", "Triggers and bumpers", ["Normal", "Swapped"], "Swapped puts aim and fire on the bumpers."), _loc("sticks", "Sticks", ["Normal", "Swapped"], "Swapped moves with the right stick and looks with the left."), _loc("glyph", "Button names", ["Auto", "Xbox", "PlayStation"], "Auto follows the controller. Choose PlayStation if a DualSense is being shown as an Xbox controller.")]
+			for q in rows: q.extra = lay
 	for r in rows: v.add_child(r)
 	_dress(dtt, b6, 28, BONE, 560); _dress(des, b5, 22, DIM, 560); var side := VBoxContainer.new(); side.position = Vector2(1220, 252); side.custom_minimum_size.x = 560; side.add_theme_constant_override("separation", 16); dex.add_theme_constant_override("separation", 14); side.add_child(dtt); side.add_child(des); side.add_child(dex); hold.add_child(side)
 	_enter([t, tb, sc, side], .02, .05); rows[0].grab_focus.call_deferred()
+
+func _layout(x: VBoxContainer) -> void:
+	var p = main.pad; var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 22); g.add_theme_constant_override("v_separation", 3); x.add_child(g)
+	for q in [[p.named("LT"), "Aim"], [p.named("RT"), "Fire"], [p.named("LB"), "Hold and speak an order"], [p.named("RB"), "Throw grenade"], [p.named("A"), "Climb over"], [p.named("B"), "Crouch. Hold to lie down"], [p.named("X"), "Reload or use. Hold to check ammunition"], [p.named("Y"), "Other weapon"], ["D-pad", "Up send, left hold, down follow, right mortars"], ["D-pad, aiming", "Left and right to lean"], ["Left stick in", "Run. While aiming, steady your aim"], ["Right stick in", "Hold for the compass"], [p.named("VIEW") + (" or touchpad" if p.sony() else ""), "Hold for more: smoke, morphine, drag"], [p.named("MENU"), "Pause"]]:
+		var a := _t(q[0], b6, 19, BONE); a.custom_minimum_size.x = 128; g.add_child(a); g.add_child(_t(q[1], b5, 19, DIM, 400))
 
 func page(i: int) -> void: tab = wrapi(i, 0, TABS.size()); ui("ok"); show_("settings")
 
@@ -496,6 +512,7 @@ func _input(e: InputEvent) -> void:
 		elif now == "settings": var b := back_to if back_to != "" else "main"; back_to = ""; show_(b)
 		elif now == "brief": show_("main")
 		elif now == "pause": main.tell({"click": "bres"})
+	elif now == "pause" and e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START: get_viewport().set_input_as_handled(); ui("back"); main.tell({"click": "bres"})
 	elif now == "settings" and picker == null and not (hud.dl and hud.dl.win and hud.dl.win.visible):
 		var d := 0
 		if e is InputEventKey and e.pressed and not e.echo: d = -1 if e.physical_keycode == KEY_Q else 1 if e.physical_keycode == KEY_E else 0

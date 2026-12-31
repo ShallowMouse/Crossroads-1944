@@ -30,6 +30,22 @@ func _process(_d):
 				var e = main.obj[id]; var sf := RenderingServer.mesh_get_surface(e.mesh.get_rid(), 0); var ic: int = sf.index_count; var r := [ic / 3]
 				for l in sf.get("lods", []): r.append([snappedf(l.edge_length, .001), l.index_data.size() / (2 if sf.vertex_count <= 65536 else 4) / 3])
 				if ic > 1500: print("LOD ", maxi(1, e.base), " ", r, " far ", e.far)
+		"tri2":
+			for id in main.obj:
+				var e = main.obj[id]
+				if e.has("t"): print("T2 ", e.k, " ", id, " n ", e.n, " share ", e.last.map(func(g): return g.size() / 16), light_(e), " tri ", RenderingServer.mesh_get_surface(e.mesh.get_rid(), 0).index_count / 3, " sh ", e.sh, " lods ", RenderingServer.mesh_get_surface(e.mesh.get_rid(), 0).get("lods", []).map(func(l): return [snappedf(l.edge_length, .001), l.index_data.size()]))
+		"tris":
+			var L := []; var tot := 0
+			for id in main.obj:
+				var e = main.obj[id]; if not e.vis: continue
+				var ic: int = RenderingServer.mesh_get_surface(e.mesh.get_rid(), 0).index_count / 3; var n := 1
+				if e.k == 1:
+					n = 0
+					for c in e.ch: n += c.l.size()
+				elif e.k > 1: n = e.get("n", 0)
+				L.append([ic * n, ic, n, e.k, e.sh, e.far, e.mat.shader.resource_path.get_file() if e.mat is ShaderMaterial else ""]); tot += ic * n
+			L.sort_custom(func(a, b): return a[0] > b[0]); print("TRI total ", tot)
+			for q in L.slice(0, 34): print("TRI ", q)
 		"perf": print("PERF frame ", snappedf(1000.0 * ft / maxf(1, fn), .01), " ms, logic ", main.t_logic); ft = 0; fn = 0
 		"chk":
 			for id in main.obj:
@@ -43,6 +59,8 @@ func _process(_d):
 		"mem": print("MEM video ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1e6, " tex ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1e6, " buf ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1e6, " static ", OS.get_static_memory_usage() / 1e6)
 		"info":
 			for t in 2: print("INFO ", ["view", "shadow"][t], " tris ", RenderingServer.viewport_get_render_info(get_viewport().get_viewport_rid(), t, 1), " draws ", RenderingServer.viewport_get_render_info(get_viewport().get_viewport_rid(), t, 2), " objs ", RenderingServer.viewport_get_render_info(get_viewport().get_viewport_rid(), t, 0))
+		"joy": var e := InputEventJoypadButton.new(); e.device = 0; e.button_index = int(s[1]); e.pressed = s[2] == 1; Input.parse_input_event(e)
+		"axis": var e := InputEventJoypadMotion.new(); e.device = 0; e.axis = int(s[1]); e.axis_value = s[2]; Input.parse_input_event(e)
 		"gd":
 			var x := Expression.new(); x.parse(s[1], ["main", "RS"]); print("GD ", x.execute([main, RenderingServer], self))
 
@@ -63,3 +81,4 @@ var keep_ := []
 func gunsave() -> void:
 	for k in keep_: k[0].get_texture().get_image().save_png(k[1]); k[0].queue_free()
 	keep_.clear()
+func light_(e): return main.light[e.mesh].map(func(m): return m.surface_get_array_index_len(0) / 3)

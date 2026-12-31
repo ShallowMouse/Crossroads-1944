@@ -21,6 +21,8 @@ var geo_dq := {}
 var obj := {}
 var sk_img: Array[Image] = []
 var sk_tex: Array[ImageTexture] = []
+var sk_now := PackedFloat32Array()
+var sk_w := 64
 var smoke_mm: RID
 var smoke_inst: RID
 var pend := false
@@ -44,7 +46,8 @@ func _ready() -> void:
 	for g in [["g_nt", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null], ["g_h", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null], ["g_vis", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, null], ["g_vo", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4()], ["g_vk", RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(1, 1)], ["g_bnc", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3()], ["g_sun", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3(0, 1, 0)], ["g_fl", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4()]]:
 		RenderingServer.global_shader_parameter_add(g[0], g[1], g[2])
 	_world()
-	hud = load("res://hud.gd").new()
+	pad.main = self
+	hud = load("res://hud.gd").new(); pad.hud = hud
 	hud.main = self
 	add_child(hud)
 	if ClassDB.class_exists("LatencyUpscaling") or Engine.has_singleton("LatencyUpscaling"):
@@ -103,7 +106,8 @@ func quality(q: String) -> void:
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][n], false)
 	RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 4][n])
 	RenderingServer.positional_soft_shadow_filter_set_quality([1, 2, 3, 3][n])
-	sun.directional_shadow_max_distance = [60.0, 90.0, 120.0, 150.0][n]
+	sun.directional_shadow_max_distance = [60.0, 80.0, 100.0, 150.0][n]; sun.directional_shadow_blend_splits = n > 2
+	RenderingServer.environment_set_ssr_half_size(n < 3)
 	env.ssao_enabled = n > 0
 	RenderingServer.environment_set_ssao_quality([0, 1, 2, 3][n], n < 3, 0.5, 2, 50, 300)
 	env.ssil_enabled = n > 1; env.ssil_radius = 4.0; env.ssil_intensity = 1.0
@@ -151,8 +155,22 @@ func _read() -> int:
 		7: hud.progress(b.get_string_from_utf8())
 		8: _opts(JSON.parse_string(b.get_string_from_utf8()))
 		9: ready_ = true; tell({"hello": 1}); hud.loaded()
+		11: _walls(JSON.parse_string(b.get_string_from_utf8()))
 		10: if eval_cb: eval_cb.call(JSON.parse_string(b.get_string_from_utf8()).r)
 	return k
+
+## walls hide what is behind them: each solid piece is one upright sheet, so a window or a hole blown in the wall lets the view through
+var occ := {}
+func _walls(o: Dictionary) -> void:
+	for k in o:
+		var l: Array = o[k]
+		if not occ.has(k):
+			var r := RenderingServer.occluder_create(); var i := RenderingServer.instance_create2(r, scen); occ[k] = [r, i]
+		var v := PackedVector3Array(); var x := PackedInt32Array()
+		for q in range(0, l.size(), 6):
+			var c := Vector3(l[q], l[q + 1], l[q + 2]); var u := Vector3(l[q + 3], 0, l[q + 4]); var h := Vector3(0, l[q + 5], 0); var n := v.size()
+			v.append_array([c - u - h, c + u - h, c + u + h, c - u + h]); x.append_array([n, n + 1, n + 2, n, n + 2, n + 3])
+		RenderingServer.occluder_set_mesh(occ[k][0], v, x)
 
 func _opts(o: Dictionary) -> void:
 	var a = st.S.get("quality"); var b = st.S.get("ups")
@@ -176,26 +194,26 @@ func _process(dt: float) -> void:
 		return
 	while peer.get_available_bytes() >= 8: _read()
 	var s := get_window().size
-	tell({"f": {"dt": clampf(dt, .001, .1), "w": s.x, "h": s.y, "ev": ev, "pad": null if hud.menu.open() else _pad()}}); ev = []
+	tell({"f": {"dt": clampf(dt, .001, .1), "w": s.x, "h": s.y, "ev": ev, "pad": _pad()}}); ev = []
 	var t0 := Time.get_ticks_usec()
 	while _read() != 5:
 		if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED: return
 	t_logic = lerpf(t_logic, (Time.get_ticks_usec() - t0) / 1000.0, .05)
 	frames += 1
 
+var pad = load("res://pad.gd").new()
+var pad_t := 0.0
 func _pad():
-	if Input.get_connected_joypads().is_empty(): return null
-	var a := []
-	for i in 4: a.append(Input.get_joy_axis(0, i))
-	var b := []
-	for i in 16: b.append(1 if Input.is_joy_button_pressed(0, i) else 0)
-	b.append(Input.get_joy_axis(0, 4)); b.append(Input.get_joy_axis(0, 5))
-	return [a, b]
+	if hud.menu.open():
+		if not pad.fresh: pad.drop(); pad.fresh = true
+		return null
+	return pad.step(get_process_delta_time())
 
 const KEYS := {KEY_ESCAPE: "Escape", KEY_SPACE: "Space", KEY_SHIFT: "ShiftLeft", KEY_CTRL: "ControlLeft", KEY_ALT: "AltLeft", KEY_TAB: "Tab", KEY_ENTER: "Enter", KEY_UP: "ArrowUp", KEY_DOWN: "ArrowDown", KEY_LEFT: "ArrowLeft", KEY_RIGHT: "ArrowRight"}
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F11: hud.menu.cfg.mode = "Window" if hud.menu.cfg.mode != "Window" else "Fullscreen"; hud.menu.keep(); hud.menu.display(); return
+	pad.seen(e)
 	if hud.menu.open(): return
 	if e is InputEventMouseMotion:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -326,6 +344,61 @@ func _obj(o: Dictionary) -> void:
 				m.set_shader_parameter("morph", geo_dq.has(int(o.g))); m.set_shader_parameter("dq", geo_dq.get(int(o.g), 0.0))
 				if sk_tex.size(): m.set_shader_parameter("skA", sk_tex[0]); m.set_shader_parameter("skB", sk_tex[1])
 			e.inst = _inst(mm, e)
+			if e.sh and not e.vm: _tiers(e)
+
+## Men and their kit are full of small detail nobody can see from across the street. Each set is shared out by distance:
+## full detail close by, a quarter of it further off, less again far away; shadows are cast from the lighter shapes.
+var light := {}                                                          # mesh -> [quarter, far]
+var tiered := []
+func _lighter(mesh: ArrayMesh) -> Array:
+	if light.has(mesh): return light[mesh]
+	var out := []; light[mesh] = out
+	var a := mesh.surface_get_arrays(0); var tri: int = a[Mesh.ARRAY_INDEX].size() / 3
+	if tri < 1400: return out
+	var fl := mesh.surface_get_format(0) & ~((1 << Mesh.ARRAY_FORMAT_CUSTOM_BASE) - 1) & 0xffffff
+	var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", fl); im.generate_lods(25.0, 60.0, [])
+	for want in [.27, .09]:
+		var best := -1; var bd := 1e9
+		for l in im.get_surface_lod_count(0):
+			var d := absf(log(im.get_surface_lod_indices(0, l).size() / 3.0 / tri / want))
+			if d < bd: bd = d; best = l
+		if best < 0: out.clear(); return out
+		var b := a.duplicate(); b[Mesh.ARRAY_INDEX] = im.get_surface_lod_indices(0, best)
+		var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b, [], {}, fl); out.append(m)
+	return out
+
+func _tiers(e: Dictionary) -> void:
+	var L := _lighter(e.mesh); if L.is_empty(): return
+	e.t = []; e.b = PackedFloat32Array(); e.c = 0; e.last = []; e.same = 0
+	for j in 3:                                                          # quarter, far, shadows of the near ones
+		var mm := RenderingServer.multimesh_create()
+		RenderingServer.multimesh_allocate_data(mm, maxi(1, e.cap), RenderingServer.MULTIMESH_TRANSFORM_3D, e.k == 2, e.k == 3)
+		RenderingServer.multimesh_set_mesh(mm, L[[0, 1, 0][j]].get_rid()); RenderingServer.multimesh_set_custom_aabb(mm, AABB(Vector3(-400, -60, -400), Vector3(800, 200, 800)))
+		RenderingServer.multimesh_set_visible_instances(mm, 0)
+		var i := _inst(mm, e); RenderingServer.instance_geometry_set_cast_shadows_setting(i, [RenderingServer.SHADOW_CASTING_SETTING_OFF, RenderingServer.SHADOW_CASTING_SETTING_ON, RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY][j])
+		e.t.append([mm, i])
+	RenderingServer.instance_geometry_set_cast_shadows_setting(e.inst, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+	RenderingServer.multimesh_set_visible_instances(e.mm, 0); tiered.append(e)
+
+func _share() -> void:
+	var eye := cam.global_position; var zoom := 50.0 / maxf(cam.fov, 5.0); var n1 := 7.0 * zoom; var n2 := 28.0 * zoom
+	for e in tiered:
+		if not e.vis or e.b.is_empty(): continue
+		var G := [PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array()]
+		for i in e.c:
+			var q: int = i * 16; var at := Vector3(e.b[q + 3], e.b[q + 7], e.b[q + 11])
+			if e.k == 3:                                                 # his place is in the pose, not here
+				var y: int = int(e.b[q + 12] + .5) * sk_w * 4
+				if y + 11 < sk_now.size(): at = Vector3(sk_now[y + 1] + sk_now[y + 3], sk_now[y + 5] + sk_now[y + 7], sk_now[y + 9] + sk_now[y + 11])
+			var d := at.distance_to(eye); var w := 0 if d < n1 else 1 if d < n2 else 2; var one: PackedFloat32Array = e.b.slice(q, q + 16)
+			G[w].append_array(one); if w < 2: G[3].append_array(one)
+		if G == e.last: e.same += 1
+		else: e.same = 0; e.last = G
+		if e.same > 2: continue
+		for j in 4:
+			var mm: RID = e.mm if j == 0 else e.t[j - 1][0]; var f: PackedFloat32Array = G[j].duplicate(); var n := f.size() / 16
+			if n: f.resize(maxi(1, e.cap) * 16); RenderingServer.multimesh_set_buffer(mm, f)
+			RenderingServer.multimesh_set_visible_instances(mm, n)
 
 func _inst(base: RID, e: Dictionary) -> RID:
 	var i := RenderingServer.instance_create2(base, scen)
@@ -341,6 +414,8 @@ func _free(id: int) -> void:
 	var e = obj.get(id)
 	if e == null: return
 	if e.inst.is_valid(): RenderingServer.free_rid(e.inst)
+	for c in e.get("t", []): RenderingServer.free_rid(c[1]); RenderingServer.free_rid(c[0])
+	tiered.erase(e)
 	if e.mm.is_valid(): RenderingServer.free_rid(e.mm)
 	for c in e.ch: again.erase(c.mm); RenderingServer.free_rid(c.inst); RenderingServer.free_rid(c.mm)
 	obj.erase(id)
@@ -426,6 +501,7 @@ func _frame(b: PackedByteArray) -> void:
 			sk_img.append(Image.create_from_data(sw, sh, false, Image.FORMAT_RGBAF, bones)); sk_tex.append(ImageTexture.create_from_image(sk_img[i]))
 		for id in obj:
 			if obj[id].k == 3: obj[id].mat.set_shader_parameter("skA", sk_tex[0]); obj[id].mat.set_shader_parameter("skB", sk_tex[1])
+	sk_now = bones.to_float32_array(); sk_w = sw
 	sk_img[par].set_data(sw, sh, false, Image.FORMAT_RGBAF, bones); sk_tex[par].update(sk_img[par])
 	var ops := b.decode_u32(p); p += 4
 	for q in ops:
@@ -447,6 +523,7 @@ func _frame(b: PackedByteArray) -> void:
 				e.vis = b.decode_u32(p) == 1; p += 4
 				if e.inst.is_valid(): RenderingServer.instance_set_visible(e.inst, e.vis)
 				for c in e.ch: if c.inst.is_valid(): RenderingServer.instance_set_visible(c.inst, e.vis)
+				for c in e.get("t", []): RenderingServer.instance_set_visible(c[1], e.vis)
 			2:
 				var m := _xf(b.slice(p, p + 48).to_float32_array(), 0); p += 48
 				if e.inst.is_valid(): RenderingServer.instance_set_transform(e.inst, m)
@@ -460,11 +537,12 @@ func _frame(b: PackedByteArray) -> void:
 				_some(e, c, ids, d)
 			5, 6:
 				var c := b.decode_u32(p); var cap := b.decode_u32(p + 4); p += 8
-				RenderingServer.multimesh_set_buffer(e.mm, b.slice(p, p + cap * 64).to_float32_array()); p += cap * 64
-				RenderingServer.multimesh_set_visible_instances(e.mm, c)
+				var buf := b.slice(p, p + cap * 64).to_float32_array(); p += cap * 64; e.n = c
+				if e.has("t"): e.b = buf; e.c = c
+				else: RenderingServer.multimesh_set_buffer(e.mm, buf); RenderingServer.multimesh_set_visible_instances(e.mm, c)
 			8: _free(id)
 			9:
 				e.near = b.decode_float(p); e.far = b.decode_float(p + 4); p += 8
 				for c in e.ch: if c.inst.is_valid(): _range(c.inst, e)
 				if e.inst.is_valid(): _range(e.inst, e)
-	_resend()
+	_share(); _resend()
