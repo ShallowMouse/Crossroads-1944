@@ -1,0 +1,45 @@
+# what a squad leader can say. (a|b) choice, [a] may be left out, <rule> another rule, {x} which order it is
+<who> = [hey|okay|alright|listen up] (squad|men|boys|everybody|everyone|all of you|you guys|you men|guys|lads|team|fellas|<name>|<name> and <name>|<team>|<job>)
+<team> = (first|second|other|assault|base) (team|squad|group) | (alpha|bravo) team | half of you
+<job> = (machine gunner|machine gun|gunner|b a r|machine gun team|bazooka|rocket man|bazooka man|radio man|radio|medic|doc)
+<side> = (left|right|front|rear|back) | ([your|our|my] (left|right|front) [side|flank])
+<dir> = (on|to|from|at|around|by) [the|your|our|my] (left|right|front|rear) [side|flank|hand side] | (dead|straight|up) ahead | ahead | behind us | in front [of us] | (ten|eleven|twelve|one|two|three|nine) o'clock | over there | up there | down there | over here | there | here | across the (road|street) | down the (road|street) | up the (road|street)
+<spot> = (that|the|this|those|a) [first|second|next|far|big|brick|stone|other|top|low|corner] (wall|house|houses|building|window|windows|door|doorway|hedge|hedges|hedgerow|ditch|road|street|crossroads|corner|gun|machine gun|nest|cafe|shop|yard|garden|orchard|tree|trees|roof|rubble|cart|barricade|sandbags|tank|field|gate|lane|pole|cover|room|upstairs window|ground floor|second floor|first floor|top floor|upper floor|second floor window|first floor window|top window|upstairs) | upstairs | second floor [window] | first floor [window] | top floor [window] | cover | position | the other side
+<to> = [up] (to|into|in|behind|at|towards|toward|on|by|over to|past|inside|through|next to) <spot> | <dir> | <spot>
+<where> = [<to>] [<dir>]
+<please> = [now|right now|quick|quickly|come on|go|let's go|over|please|boys|men|fast|hurry|hurry up|and stay low|and stay down|stay low|keep low|double time|on the double|on my signal]
+<enemy> = (german|germans|kraut|krauts|jerry|jerries|enemy|enemies|sniper|soldier|soldiers|infantry|contact|contacts|him|them|that man|that guy|the man|the men|those men|that german|that kraut|that sniper)
+{go} [<who>] [you|you guys] (move|move up|move out|move forward|move in|moving up|advance|push up|push forward|go|go go|go go go|charge|assault|let's go|let's move|come on|come on let's go|keep moving|go forward|get moving|push|fan out|spread out) <where> <please>
+{go} [<who>] [you|you guys] (get|get up|get over|run|head|get yourselves) (<to>|<dir>) [<dir>] <please>
+{go} [<who>] (cross|take|clear|storm|attack|secure|search|check) (<spot>|the (road|street) <please>) <please>
+{flank} [<who>] (flank|flank them|flank him|go|go around|get around|move|move around|swing|circle|circle around|flank around|push|move up) [to|on|around|from] [the|their|his|our] (left|right) [side|flank|and flank them|hand side] <please>
+{hold} [<who>] (hold|hold here|hold it|hold up|hold there|hold your position|hold position|hold that position|hold the line|stay|stay here|stay there|stay put|stay where you are|stop|stop there|stop here|halt|wait|wait here|wait there|dig in|freeze|don't move|hold your ground|hang back) <where> <please>
+{follow} [<who>] (follow me|on me|with me|come with me|come here|come to me|come back|get over here|over here|form up|form up on me|regroup|rally on me|rally|fall back|fall back to me|get back|get back here|get back to me|pull back|retreat|back to me|stay with me|stay close|stick with me|stick close|up here|back up|bring it in) <please>
+{cover} [<who>] [give me|give us|i need|we need|put|put down|lay down|lay|put some|get some] (covering fire|suppressing fire|suppressive fire|some fire|fire|some covering fire|a base of fire|cover fire) [on|at|into|up at|down] [<spot>|<enemy>] [<dir>] <please>
+{cover} [<who>] (cover me|cover us|cover him|cover them|suppress|suppress them|suppress him|pin him down|pin them down|keep them down|keep him down|keep their heads down|keep his head down|keep firing|keep shooting|shoot|shoot at|fire on|fire at|fire into|light up|open up on|aim at|watch) [<spot>|<enemy>] [<where>] <please>
+{cover} [<who>] hit (that|the|those|him|them) [<spot>|<enemy>] <please>
+{fire} [<who>] (open fire|fire at will|fire|weapons free|start shooting|return fire|shoot back|let them have it|give it to them|open up|let him have it) <please>
+{cease} [<who>] (cease fire|ceasefire|hold your fire|hold fire|stop shooting|stop firing|don't shoot|don't fire|check your fire|quit shooting|save your ammo|quiet|keep quiet|be quiet|wait for my signal|wait for my order) <please>
+{nade} [<who>] [throw|toss|chuck|get|put|use|i need|give me|lob] [a|some|your|one] (grenade|grenades|frag|hand grenade|frag out) <where> <please>
+{nade} [<who>] grenade that <spot>
+{smoke} [<who>] [throw|toss|pop|put|use|get|i need|we need|give me|lay down|put down|drop] [some|a|the|your|down some] (smoke|smoke grenade|smoke screen) <where> <please>
+{smoke} [<who>] smoke (<spot>|<dir>) <please>
+{mortar} (mortar|mortars|mortar fire|artillery) (on|at) <spot> <please>
+{mortar} [<who>] [call in|call for|get me|get|i need|we need|give me|request|requesting|drop|put|bring in|fire|call|call in some|call in the] [the|some|a|those] (mortars|mortar|mortar fire|artillery|fire mission|fire support|mortar strike|artillery strike|barrage) <where> <please>
+{adjust} (adjust fire|correct fire|drop it here|fire for effect|again|same again|repeat|next round) <where>
+{medic} [<who>] [get|i need|we need|get me|get a|i need a|we need a|get the|bring] (medic|a medic|the medic|a medic over here|medic over here) <please>
+{medic} [<who>] (help him|help that man|help them|help the wounded|treat him|treat the wounded|patch him up|see to him|bandage him|get him out of there|get that man out of there|get him out of the road|get that man out of the road|drag him out|look after him|save him|he's hit|man down|he needs help|check on him|check the wounded|pick him up|help <name>) <please>
+{down} [<who>] (get down|take cover|find cover|find some cover|get in cover|get into cover|get to cover|get behind cover|get behind something|down|heads down|keep your heads down|keep your head down|hit the dirt|hit the deck|stay low|stay down|get low|incoming|look out|lie down|get in the ditch|keep low) <please>
+{report} [<who>] (sound off|report|report in|check in|status|sit rep|who's hit|is everyone okay|is everybody okay|everyone okay|everybody okay|anyone hit|anybody hit|anyone hurt|is anyone hurt|is anyone hit|are you okay|you okay|you alright|are you alright|how is everyone|how many men have we got|how many have we got left|who's left|who's still with me|are you hit|how are you doing|head count)
+{ammo} [<who>] (ammo check|check your ammo|how much ammo have you got|how much ammo do you have|how's your ammo|ammo|how are you for ammo|how are we for ammo|anyone got ammo|i need ammo|give me some ammo|toss me some ammo|throw me some ammo|i'm out|i'm out of ammo|i need a clip|i need a mag)
+{seen} [<who>] (where are they|where is he|where's he|where are the germans|where are the krauts|where's that coming from|where is that coming from|where's it coming from|where's that gun|where's that machine gun|where's the machine gun|where is the machine gun|can you see him|can you see them|can anyone see him|can anyone see them|can anybody see them|do you see him|do you see them|what do you see|what can you see|do you see anything|see anything|anyone see anything|see anyone|any contact|any contacts|who's shooting at us|who's shooting|which window)
+{spot} [<who>|look|there|watch out|watch it|heads up|hey] [i see|i got|i've got|there's|there is|there are|we got|we've got|look out] [a|an|the|one|two|three|four|five|some] (german|germans|kraut|krauts|jerry|enemy|enemies|enemy soldier|enemy soldiers|machine gun|gunner|sniper|rifleman|riflemen|contact|contacts|tank|enemy tank|infantry|movement|soldier|soldiers|machine gun nest) <where>
+{spot} [<who>|look|there|watch] (he's|they're|he is|they are|it's) <to> [<dir>]
+{spot} (watch|look at|watch out for|look out) (<spot>|the (left|right) [side|flank]|<dir>)
+{tank} (bazooka|rocket) [on] (that|the) (tank|gun|assault gun|vehicle|armor|house|window|machine gun)
+{tank} [<who>] (hit|shoot|take out|knock out|kill|get|fire on|destroy|blow up|use the bazooka on|bazooka on|bazooka|put a rocket in|rocket) [that|the] (tank|gun|assault gun|vehicle|armor) <please>
+{reload} [<who>] (reload|reloading|i'm reloading|cover me i'm reloading|cover me while i reload)
+{thanks} [<who>] (good job|good work|nice work|nice shot|good shot|well done|thanks|thank you|nice one|that's it|good man|attaboy|way to go|keep it up)
+{calm} [<who>] (you're okay|you're going to be okay|you're gonna be okay|you're going to be alright|hang on|hang in there|stay with me|hold on|i got you|i've got you|easy|you'll be okay|you'll be fine|don't worry|look at me|calm down|take it easy|keep breathing|it's alright|it's okay)
+{yield} (hands up|hands in the air|surrender|drop your weapon|drop the gun|drop it|put your hands up|come out|come out with your hands up|hander hoke|give up|don't move|get your hands up)
+{yes} [<who>] (yes|yeah|okay|roger|got it|copy that|no|nope|negative|affirmative|never mind|forget it|belay that|cancel that|disregard)

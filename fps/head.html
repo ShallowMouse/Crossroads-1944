@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crossroads 1944</title>
+<meta name="claude:search" content="A playable first-person war simulator set in a ruined Normandy village in summer 1944. You serve in a platoon that must clear a barricade, take a church square, blow up an anti-tank gun and hold off a counter-attack, with simulated ballistics, wounds, shouted voices in English and German, collapsing buildings, a working tank, squad roles, radio-corrected mortars, suppression, squad orders, smoke and mortars. Mouse and keyboard, touch or gamepad. The picture is graded like wartime film, with light shafts, smoke, reflections and ragdolls. Soldiers react to where they are hit, crawl, surrender and help each other; walls break apart in pieces.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Stardos+Stencil:wght@700&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
+<style>
+:root{--ol:#3f4a2c;--pa:#efe9d6;--ink:#17180f;--gold:#e8b13a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{color-scheme:dark;background:var(--ink);color:var(--pa);font:500 17px/1.4 "Barlow Semi Condensed","Arial Narrow",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:600 17px/1 "Barlow Semi Condensed","Arial Narrow",sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:3px;background:rgba(23,24,15,.7);color:var(--pa);cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.p{background:var(--pa);color:var(--ink)}
+[hidden]{display:none!important}
+h1,h2{font-family:"Stardos Stencil",Rockwell,"Courier New",serif;font-weight:700;line-height:.95;margin:0}
+.opt{display:flex;gap:6px;flex-wrap:wrap}.opt button[aria-pressed=true]{background:var(--pa);color:var(--ink)}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Game view"></canvas>
+<style>
+#menu{position:fixed;inset:auto 0 0 0;background:rgba(63,74,44,.94);padding:20px max(5vw,20px) 22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 32px;align-items:end;max-height:80%;overflow:auto}
+#menu h1{font-size:clamp(44px,min(9vw,11vh),92px)}#menu p{margin:8px 0 0;max-width:66ch}#go{font-size:23px;min-height:60px;padding:0 32px}#keys{font-size:15px}
+@media(max-width:620px){#menu{grid-template-columns:minmax(0,1fr)}#go{width:100%}}
+</style>
+<section id="menu"><div><h1>Crossroads 1944</h1><p id="intro">506th Parachute Infantry, 101st Airborne. Carentan, 12 June 1944. Down the Route d'Auvers, into the fork, and up the street beyond. A machine gun in an upstairs window covers the whole road. One bullet can end it. If you fall, you carry on as the next man.</p><div style="margin:10px 0 2px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>You carry</span><div class="opt" data-k="arm"></div></div><p id="keys"></p></div><button id="go" class="p" disabled>Loading</button></section>
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 4px #000c}#hud button{pointer-events:auto}
+#cmp{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:min(340px,52vw)}
+#bset{position:absolute;right:12px;top:12px}
+#ban{position:absolute;left:max(4vw,16px);top:16%;max-width:min(420px,60vw);opacity:0;transition:opacity .5s}#ban.on{opacity:1}#ban b{font:700 clamp(26px,4.4vw,42px)/1 "Stardos Stencil",Rockwell,serif}#ban span{display:block;margin-top:6px}
+#note{position:absolute;left:0;right:0;top:70px;text-align:center;font-size:19px}
+#ammo{position:absolute;right:20px;bottom:16px;text-align:right;line-height:1.1}#am{font:700 54px/1 "Stardos Stencil",Rockwell,serif}#rs{font-size:22px}
+#xh{position:absolute;left:50%;top:50%;--g:14px}#xh i{position:absolute;background:#efe9d6;box-shadow:0 0 2px #000}#xh i:nth-child(1),#xh i:nth-child(2){width:9px;height:2px;top:-1px}#xh i:nth-child(1){left:var(--g)}#xh i:nth-child(2){right:var(--g)}#xh i:nth-child(3),#xh i:nth-child(4){height:9px;width:2px;left:-1px}#xh i:nth-child(3){top:var(--g)}#xh i:nth-child(4){bottom:var(--g)}
+#hm{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0;background:linear-gradient(45deg,transparent 47%,#fff 47% 53%,transparent 53%),linear-gradient(-45deg,transparent 47%,#fff 47% 53%,transparent 53%);-webkit-mask:radial-gradient(circle,transparent 5px,#000 6px);mask:radial-gradient(circle,transparent 5px,#000 6px)}#hm.k{filter:sepia(1) saturate(9) hue-rotate(-28deg);width:34px;height:34px;margin:-17px}#hm.go{animation:hm .28s}@keyframes hm{0%,50%{opacity:1}100%{opacity:0}}
+#arcs i{position:absolute;left:50%;top:50%;width:0;height:0;animation:ar .9s forwards}#arcs i::after{content:"";position:absolute;left:-60px;top:-150px;width:120px;height:26px;border-radius:50%;border-top:7px solid #d8492c}@keyframes ar{0%{opacity:1}100%{opacity:0}}
+#gw{position:absolute;left:50%;top:50%;background:#d8492c;color:#fff;padding:4px 10px;border-radius:3px;font-weight:600;text-shadow:none}
+#use{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);min-width:220px;height:50px;overflow:hidden}#bar{position:absolute;left:0;bottom:0;height:5px;background:var(--gold);width:0}
+.zone{position:absolute;pointer-events:auto;touch-action:none}#joy{left:0;top:25%;width:42%;bottom:0}#lookp{right:0;top:20%;width:58%;bottom:0}
+#nub{position:absolute;width:104px;height:104px;margin:-52px;border-radius:50%;border:2px solid #efe9d699;background:#0003;opacity:.35;left:96px;top:calc(100% - 104px)}#nub i{position:absolute;inset:28px;border-radius:50%;background:#efe9d6bb}
+#pads button{position:absolute;width:60px;height:60px;padding:0;border-radius:50%;font-size:14px;background:rgba(23,24,15,.55);border:2px solid #efe9d666}
+#pads #tf{width:88px;height:88px;right:26px;bottom:70px;background:rgba(150,52,30,.7);font-size:18px;touch-action:none}#ta{right:126px;bottom:112px}#tr{right:126px;bottom:42px}#tg{right:26px;bottom:170px}#tc{right:196px;bottom:28px}#tj{right:98px;bottom:184px}#tw{right:196px;bottom:98px}
+.touch #ammo{right:auto;left:50%;transform:translateX(-50%);text-align:center;bottom:8px}.touch #am{font-size:34px}.touch #rs{font-size:16px}.touch #use{bottom:36%}.touch #gl{display:none}
+.fl #c,.fl #hud,.fl #pads{cursor:none}
+#pads #to,#pads #ts,#pads #tm{border-radius:4px;height:44px;width:66px;left:12px;top:12px}#pads #ts{left:84px}#pads #tm{left:156px}#pads #ty,#pads #tk{border-radius:4px;height:44px;width:66px;left:12px;top:62px}#pads #tk{left:84px;width:84px}
+.sim #xh,.sim #hm,.sim #ammo,.sim #arcs,.sim #gw{display:none}#cmp{transition:opacity .25s}
+#subs{position:absolute;left:0;right:0;bottom:9%;text-align:center;font-size:18px}#subs p{margin:3px auto;width:fit-content;max-width:80%;padding:2px 10px;background:rgba(23,24,15,.72);border-radius:3px;text-shadow:none}
+#hud{transition:opacity .6s}.blk #hud{opacity:0}
+@media(max-width:620px){.touch #cmp{top:62px}#ban{top:22%}}
+</style>
+<div id="hud" hidden>
+ <div id="pads" hidden><div class="zone" id="joy"></div><div class="zone" id="lookp"></div><div id="nub"><i></i></div><button id="tf">Fire</button><button id="ta">Aim</button><button id="tr">Load</button><button id="tg">Nade</button><button id="tc">Duck</button><button id="tj">Jump</button><button id="tw">Swap</button><button id="to">Order</button><button id="ts">Smoke</button><button id="tm">Mortar</button><button id="ty">Drag</button><button id="tk">Morphine</button></div>
+ <canvas id="cmp" width="340" height="46" aria-hidden="true"></canvas><button id="bset">Menu</button>
+ <div id="ban" aria-live="polite"><b id="bt"></b><span id="bd"></span></div><div id="note" aria-live="polite"></div>
+ <div id="xh"><i></i><i></i><i></i><i></i></div><div id="hm"></div><div id="arcs"></div><div id="gw" hidden>Grenade</div>
+ <button id="use" hidden><span id="ut">Hold E to set the charge</span><span id="bar"></span></button>
+ <div id="subs" aria-live="off"></div>
+ <div id="ammo"><span id="am">8</span> <span id="rs">88</span><div id="wn"></div><div id="gl">Grenades <span id="gn">3</span></div></div>
+</div>
+<style>
+#panel,#end>div,#dead>div{background:rgba(63,74,44,.96);border-radius:3px;padding:20px}
+.touch #ban{top:36%}
+#panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;display:grid;gap:13px}#panel strong{display:block;margin-bottom:6px;font-weight:600}#panel h2{font-size:36px}
+#end,#dead{position:fixed;inset:0;display:grid;place-items:center;padding:16px}#end>div,#dead>div{width:min(430px,100%)}#end h2,#dead h2{font-size:46px}#end ul{list-style:none;padding:0;margin:16px 0}#end li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #efe9d644}#dead p{margin:10px 0 16px}
+</style>
+<div id="panel" hidden><h2>Paused</h2><div class="opt"><button id="bres" class="p">Back to it</button><button id="bcp">Restart this objective</button><button id="bnew">Restart mission</button><button id="bquit" hidden>Quit to desktop</button></div>
+ <div><strong>Difficulty</strong><div class="opt" data-k="level"></div></div><div><strong>Game aids: crosshair, ammo count, slow healing</strong><div class="opt" data-k="aids"></div></div><div><strong>Look speed</strong><div class="opt" data-k="sens"></div></div><div><strong>Touch aim help</strong><div class="opt" data-k="assist"></div></div><div><strong>Voices</strong><div class="opt" data-k="voice"></div></div><div><strong>Subtitles</strong><div class="opt" data-k="subs"></div></div><div><strong>Blood</strong><div class="opt" data-k="blood"></div></div><div><strong>View</strong><div class="opt" data-k="look"></div></div><div class="cam"><strong>Film</strong><div class="opt" data-k="film"></div></div><div class="cam"><strong>Film grain</strong><div class="opt" data-k="grain"></div></div><div class="cam"><strong>Shutter speed</strong><div class="opt" data-k="shutter"></div></div><div><strong>Picture quality</strong><div class="opt" data-k="quality"></div></div><div><strong>Sharp upscaling: draws fewer pixels, rebuilds the detail</strong><div class="opt" data-k="ups"></div></div><div><strong>Sound</strong><div class="opt" data-k="sound"></div></div><p style="font-size:14px;margin:0">Voices are computer generated with Supertonic 3 by Supertone (OpenRAIL-M). Movement recorded from real people comes from mocap.cs.cmu.edu, created with funding from NSF EIA-0196217. Scanned stone, ground, plants, props and sky: Poly Haven (CC0). Sound in space: Steam Audio by Valve through three-steam-audio (Apache 2.0). Soldiers find their way with recast-navigation-js (MIT).</p><p style="font-size:14px;margin:0">Street lines, ground levels, house outlines and heights: IGN BD TOPO (Licence Ouverte 2.0). House fronts, garden walls, trees and the shell damage are imagined. Bodies are based on MakeHuman (CC0). Built with three.js (MIT).</p></div>
+<div id="dead" hidden><div><h2>The platoon is finished</h2><p>Nobody is left to carry on. Command sends up a fresh group to try this stage again.</p><button id="retry" class="p">Try again</button></div></div>
+<div id="end" hidden><div><h2>You held</h2><p style="margin:10px 0 0">Shermans of the 2nd Armored are coming up through Carentan.</p><ul id="es"></ul><button id="again" class="p">Play again</button></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script>
+{const say_=t=>{const g=document.getElementById('go');if(!g||!g.disabled||g.dataset.bad)return;g.dataset.bad=1;g.textContent='Could not start';const i=document.getElementById('intro');i.textContent='';const p=document.createElement('p');p.textContent='The game could not start on this device. Please send this text:';const c=document.createElement('pre');c.id='why';c.style.cssText='white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.45;user-select:text;background:#0006;padding:10px;max-height:40vh;overflow:auto;text-align:left';c.textContent=t+'\n'+navigator.userAgent;const b=document.createElement('button');b.textContent='Copy the text';b.onclick=()=>navigator.clipboard?.writeText(c.textContent).then(()=>b.textContent='Copied',()=>{});i.append(p,c,b);try{window.desktop&&window.desktop.failed&&window.desktop.failed(t)}catch(e){}};
+addEventListener('error',e=>{if(!e.message&&e.target?.tagName!=='SCRIPT')return;say_((e.message||'A script did not load: '+(e.target&&e.target.src||''))+'\n'+(e.error&&e.error.stack||(e.filename||'')+':'+e.lineno))},true);
+addEventListener('unhandledrejection',e=>say_('Rejected: '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason)))}
+</script>
+<script type="module">

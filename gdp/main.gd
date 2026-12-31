@@ -1,0 +1,470 @@
+extends Node3D
+## Draws, plays the menus and takes the controls. The mission itself runs beside this in a small process of its own ("logic").
+
+var srv := TCPServer.new()
+var peer: StreamPeerTCP
+var pid := -1
+var ready_ := false
+var hud
+var cam := Camera3D.new()
+var sun := DirectionalLight3D.new()
+var flash := OmniLight3D.new()
+var fire := OmniLight3D.new()
+var env := Environment.new()
+var we := WorldEnvironment.new()
+var skym := ShaderMaterial.new()
+var ev: Array = []
+var tx := {}
+var mats := {}
+var geo := {}
+var geo_dq := {}
+var obj := {}
+var sk_img: Array[Image] = []
+var sk_tex: Array[ImageTexture] = []
+var smoke_mm: RID
+var smoke_inst: RID
+var pend := false
+var scen: RID
+var st := {"S": {}, "OPT": {}}
+var look := 0.0
+var waited := 0.0
+var t_logic := 0.0
+var dlss = null
+var gfx_done := ""
+var eval_cb: Callable
+var frames := 0
+var started := Time.get_ticks_msec()
+var ups_scale := 0.0
+var slow := 0.0
+var expo_k := 1.3
+
+func _ready() -> void:
+	scen = get_world_3d().scenario
+	Engine.max_fps = 0
+	for g in [["g_nt", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null], ["g_h", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null], ["g_vis", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, null], ["g_vo", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4()], ["g_vk", RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(1, 1)], ["g_bnc", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3()], ["g_sun", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3(0, 1, 0)], ["g_fl", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4()]]:
+		RenderingServer.global_shader_parameter_add(g[0], g[1], g[2])
+	_world()
+	hud = load("res://hud.gd").new()
+	hud.main = self
+	add_child(hud)
+	if ClassDB.class_exists("LatencyUpscaling") or Engine.has_singleton("LatencyUpscaling"):
+		dlss = Engine.get_singleton("LatencyUpscaling")
+	srv.listen(0, "127.0.0.1")
+	_launch()
+
+func _launch() -> void:
+	var base := OS.get_executable_path().get_base_dir().path_join("logic")
+	var exe := base.path_join("node.exe" if OS.has_feature("windows") else "node")
+	var js := base.path_join("core.mjs")
+	if OS.has_environment("CR_LOGIC"):
+		js = OS.get_environment("CR_LOGIC"); exe = "node"
+	if OS.has_environment("CR_TEST"): add_child(load("res://test.gd").new())
+	pid = OS.create_process(exe, [js, str(srv.get_local_port())])
+	if pid <= 0: hud.fatal("The game's logic could not start.\n" + exe)
+
+func _notification(w: int) -> void:
+	if w == NOTIFICATION_WM_CLOSE_REQUEST or w == NOTIFICATION_PREDELETE:
+		if peer: peer.disconnect_from_host()
+		if pid > 0: OS.kill(pid); pid = -1
+	elif w == NOTIFICATION_APPLICATION_FOCUS_OUT: ev.append(["blur"])
+
+func _world() -> void:
+	cam.near = 0.045; cam.far = 900.0; cam.fov = 50.0
+	add_child(cam); cam.make_current()
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = 130.0
+	sun.directional_shadow_split_1 = 0.06; sun.directional_shadow_split_2 = 0.18; sun.directional_shadow_split_3 = 0.45
+	sun.directional_shadow_blend_splits = true
+	sun.light_angular_distance = 0.53
+	sun.shadow_bias = 0.03; sun.shadow_normal_bias = 1.2
+	add_child(sun)
+	for l in [flash, fire]:
+		add_child(l); l.light_energy = 0.0; l.omni_range = 18.0; l.omni_attenuation = 1.4; l.light_specular = 0.3
+	flash.light_color = Color(1, .70, .35); fire.light_color = Color(1, .54, .21); fire.omni_range = 20.0
+	flash.shadow_enabled = true
+	skym.shader = load("res://sh/sky.gdshader")
+	skym.set_shader_parameter("st", load("res://tx/sky.jpg"))
+	var sky := Sky.new(); sky.sky_material = skym; sky.process_mode = Sky.PROCESS_MODE_QUALITY; sky.radiance_size = Sky.RADIANCE_SIZE_256
+	env.background_mode = Environment.BG_SKY; env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 0.80; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.0; env.tonemap_white = 6.0
+	env.ssao_enabled = true; env.ssao_radius = 1.2; env.ssao_intensity = 1.6; env.ssao_light_affect = 0.0
+	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_density = 0.0010; env.fog_light_color = Color(.40, .50, .62).linear_to_srgb(); env.fog_sun_scatter = 0.25; env.fog_sky_affect = 0.0
+	env.glow_enabled = true; env.glow_intensity = 0.35; env.glow_bloom = 0.0; env.glow_hdr_threshold = 1.6; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	env.adjustment_enabled = true; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.08
+	var at := CameraAttributesPractical.new()
+	we.environment = env; we.camera_attributes = at
+	add_child(we)
+
+func quality(q: String) -> void:
+	var v := {"Low": 0, "Medium": 1, "High": 2, "Ultra": 3}
+	var n: int = v.get(q, 2)
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][n], false)
+	RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 3, 4][n])
+	RenderingServer.positional_soft_shadow_filter_set_quality([1, 2, 3, 3][n])
+	sun.directional_shadow_max_distance = [60.0, 90.0, 120.0, 150.0][n]
+	env.ssao_enabled = n > 0
+	RenderingServer.environment_set_ssao_quality([0, 1, 2, 3][n], n < 3, 0.5, 2, 50, 300)
+	env.ssil_enabled = n > 1; env.ssil_radius = 4.0; env.ssil_intensity = 1.0
+	RenderingServer.environment_set_ssil_quality([0, 0, 1, 2][n], true, 0.5, 4, 50, 300)
+	env.ssr_enabled = n > 1; env.ssr_max_steps = 48 if n < 3 else 80
+	env.volumetric_fog_enabled = n > 0; env.volumetric_fog_density = 0.0045; env.volumetric_fog_albedo = Color(.95, .93, .9); env.volumetric_fog_anisotropy = 0.72; env.volumetric_fog_length = 90.0; env.volumetric_fog_ambient_inject = 0.12; env.volumetric_fog_sky_affect = 0.35
+	RenderingServer.environment_set_volumetric_fog_volume_size([48, 64, 96, 128][n], [48, 64, 64, 96][n])
+	get_viewport().mesh_lod_threshold = [3.0, 2.0, 1.2, 0.8][n]
+
+func upscaling(u: String) -> void:
+	var vp := get_viewport()
+	if dlss: dlss.set("dlss_mode", 0)
+	vp.use_taa = false; vp.msaa_3d = Viewport.MSAA_DISABLED; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	var h := float(get_window().size.y) * float(get_window().size.x)
+	var s: float = {"Off": 1.0, "Quality": .67, "Balanced": .59, "Performance": .5}.get(u, 0.67 if h > 1.9e6 else 0.77)
+	if u == "Off":
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = 1.0; vp.use_taa = true
+	else:
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2; vp.scaling_3d_scale = s; vp.fsr_sharpness = 0.4
+	hud.apply_dlss(u)
+
+# ---------------------------------------------------------------- link
+func tell(o: Dictionary) -> void:
+	if not peer: return
+	var b := JSON.stringify(o).to_utf8_buffer()
+	peer.put_u32(b.size()); peer.put_data(b)
+
+func _take(n: int) -> PackedByteArray:
+	var r: Array = peer.get_data(n)
+	return r[1]
+
+func _read() -> int:
+	var h := _take(8)
+	if h.size() < 8: return -1
+	var n := h.decode_u32(0)
+	var k := h.decode_u32(4)
+	var b := _take(n) if n else PackedByteArray()
+	match k:
+		1: _tex(b)
+		2: _mat(JSON.parse_string(b.get_string_from_utf8()))
+		3: _geo(b)
+		4: _obj(JSON.parse_string(b.get_string_from_utf8()))
+		5: _frame(b)
+		6: hud.state(JSON.parse_string(b.get_string_from_utf8()))
+		7: hud.progress(b.get_string_from_utf8())
+		8: _opts(JSON.parse_string(b.get_string_from_utf8()))
+		9: ready_ = true; tell({"hello": 1}); hud.loaded()
+		10: if eval_cb: eval_cb.call(JSON.parse_string(b.get_string_from_utf8()).r)
+	return k
+
+func _opts(o: Dictionary) -> void:
+	var a = st.S.get("quality"); var b = st.S.get("ups")
+	st = o; hud.options()
+	if a != o.S.quality: quality(o.S.quality)
+	if b != o.S.ups or a != o.S.quality: upscaling(o.S.ups)
+
+func _process(dt: float) -> void:
+	if not peer:
+		if srv.is_connection_available():
+			peer = srv.take_connection(); peer.set_no_delay(true)
+		elif pid > 0 and not OS.is_process_running(pid) and frames > 30: hud.fatal("The game's logic stopped while starting."); pid = -1
+		frames += 1
+		return
+	peer.poll()
+	if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+		hud.fatal("The game's logic stopped."); peer = null; set_process(false); return
+	if not ready_:
+		var t := Time.get_ticks_msec()
+		while peer.get_available_bytes() >= 8 and Time.get_ticks_msec() - t < 30: _read()
+		return
+	while peer.get_available_bytes() >= 8: _read()
+	var s := get_window().size
+	tell({"f": {"dt": clampf(dt, .001, .1), "w": s.x, "h": s.y, "ev": ev, "pad": _pad()}}); ev = []
+	var t0 := Time.get_ticks_usec()
+	while _read() != 5:
+		if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED: return
+	t_logic = lerpf(t_logic, (Time.get_ticks_usec() - t0) / 1000.0, .05)
+	frames += 1
+
+func _pad():
+	if Input.get_connected_joypads().is_empty(): return null
+	var a := []
+	for i in 4: a.append(Input.get_joy_axis(0, i))
+	var b := []
+	for i in 16: b.append(1 if Input.is_joy_button_pressed(0, i) else 0)
+	b.append(Input.get_joy_axis(0, 4)); b.append(Input.get_joy_axis(0, 5))
+	return [a, b]
+
+const KEYS := {KEY_ESCAPE: "Escape", KEY_SPACE: "Space", KEY_SHIFT: "ShiftLeft", KEY_CTRL: "ControlLeft", KEY_ALT: "AltLeft", KEY_TAB: "Tab", KEY_ENTER: "Enter", KEY_UP: "ArrowUp", KEY_DOWN: "ArrowDown", KEY_LEFT: "ArrowLeft", KEY_RIGHT: "ArrowRight"}
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			if ev.size() and ev[-1][0] == "mm": ev[-1][1] += e.screen_relative.x; ev[-1][2] += e.screen_relative.y
+			else: ev.append(["mm", e.screen_relative.x, e.screen_relative.y])
+	elif e is InputEventMouseButton:
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and e.pressed: return
+		if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			if e.pressed: ev.append(["wh"])
+		else:
+			var b: int = {MOUSE_BUTTON_LEFT: 0, MOUSE_BUTTON_MIDDLE: 1, MOUSE_BUTTON_RIGHT: 2}.get(e.button_index, 3)
+			ev.append(["md" if e.pressed else "mu", b])
+	elif e is InputEventKey and not e.echo:
+		if e.physical_keycode == KEY_F11 and e.pressed:
+			get_window().mode = Window.MODE_WINDOWED if get_window().mode != Window.MODE_WINDOWED else Window.MODE_FULLSCREEN
+			return
+		if e.physical_keycode == KEY_F3 and e.pressed: hud.stats = not hud.stats
+		var k: int = e.physical_keycode
+		var c := ""
+		if k >= KEY_A and k <= KEY_Z: c = "Key" + char(k)
+		elif k >= KEY_0 and k <= KEY_9: c = "Digit" + char(k)
+		else: c = KEYS.get(k, "")
+		if c == "ShiftLeft" and e.location == KEY_LOCATION_RIGHT: c = "ShiftRight"
+		if c != "": ev.append(["kd" if e.pressed else "ku", c])
+
+# ---------------------------------------------------------------- things to draw
+func _split(b: PackedByteArray) -> Array:
+	var i := b.find(10)
+	return [JSON.parse_string(b.slice(0, i).get_string_from_utf8()), i + 1]
+
+func _tex(b: PackedByteArray) -> void:
+	var q := _split(b)
+	var h: Dictionary = q[0]
+	var d := b.slice(q[1])
+	if h.fmt == "vol":
+		var im: Array[Image] = []
+		var w := int(h.w); var hh := int(h.h); var n := w * hh * 4
+		for z in int(h.d): im.append(Image.create_from_data(w, hh, false, Image.FORMAT_RGBA8, d.slice(z * n, z * n + n)))
+		var t3 := ImageTexture3D.new(); t3.create(Image.FORMAT_RGBA8, w, hh, int(h.d), false, im)
+		tx["vis"] = t3
+		RenderingServer.global_shader_parameter_set("g_vis", t3); RenderingServer.global_shader_parameter_set("g_vo", Vector4(h.o[0], h.o[1], h.o[2], h.o[3])); RenderingServer.global_shader_parameter_set("g_vk", Vector2(h.k, h.ny))
+		return
+	var i := Image.create_from_data(int(h.w), int(h.h), false, Image.FORMAT_RF if h.fmt == "rf" else Image.FORMAT_RGBA8, d)
+	if h.get("mip"): i.generate_mipmaps()
+	var t := ImageTexture.create_from_image(i)
+	tx[h.id] = t
+	if h.id == "height": RenderingServer.global_shader_parameter_set("g_h", t)
+	if h.id == "noise": RenderingServer.global_shader_parameter_set("g_nt", t)
+	if h.id == "cloth": tx["cloth"] = t
+
+func T_(n):
+	if n == null: return null
+	if tx.has(n): return tx[n]
+	for e in [".png", ".jpg"]:
+		var p: String = "res://tx/" + n + e
+		if ResourceLoader.exists(p): tx[n] = load(p); return tx[n]
+	push_warning("no texture " + n)
+	return null
+
+func _sh(n: String) -> Shader: return load("res://sh/" + n + ".gdshader")
+
+func _mat(o: Dictionary) -> void:
+	var m := ShaderMaterial.new()
+	var P := func(k, v): m.set_shader_parameter(k, v)
+	var col := Vector3(o.color[0], o.color[1], o.color[2])
+	match o.sh:
+		"box":
+			m.shader = _sh("box"); P.call("cT", T_(o.map)); P.call("nT", T_(o.nor)); P.call("brick", T_("brick_c")); P.call("k", o.k); P.call("rel", o.rel); P.call("kind", int(o.kind)); P.call("rough", o.rough); P.call("metal", o.metal)
+		"rigid":
+			m.shader = _sh("rigid"); P.call("clT", tx.get("cloth")); P.call("WS", o.o.get("ws", 9)); P.call("fr", int(o.frag))
+			if o.o.has("scan"):
+				var s: Dictionary = o.o.scan
+				P.call("scan", 1); P.call("sC", T_(s.t + "_c")); P.call("sN", T_(s.t + "_n")); P.call("sk", s.k); P.call("sm", Vector3(s.m[0], s.m[1], s.m[2])); P.call("sa", s.a); P.call("sd", s.d); P.call("loc", s.has("local")); P.call("only", int(s.get("only", -1)))
+		"skin":
+			m.shader = _sh("skin"); P.call("clT", tx.get("cloth")); P.call("de", o.de == 1)
+		"land":
+			m.shader = _sh("land"); P.call("su", T_(o.su.t)); P.call("sr", Vector4(o.su.r[0], o.su.r[1], o.su.r[2], o.su.r[3]))
+			for z in [["aC", "road_c"], ["aN", "road_n"], ["tC", "setts_c"], ["tN", "setts_n"], ["mC", "earth_c"], ["mN", "earth_n"], ["gC", "grass_c"], ["gN", "grass_n"]]: P.call(z[0], T_(z[1]))
+		"glass": m.shader = _sh("glass")
+		"foli", "wind", "tuft":
+			m.shader = _sh("foli"); P.call("cT", T_(o.map)); P.call("hn", o.nor != null); P.call("nT", T_(o.nor)); P.call("cutm", o.cutm == 1); P.call("tuft", o.sh == "tuft" ); P.call("col", col); P.call("wk", o.wk); P.call("gr", int(o.gr)); P.call("rough", o.rough)
+		_:
+			m.shader = _sh("decal" if o.po == 1 else "std"); P.call("cT", T_(o.map)); P.call("hn", o.nor != null); P.call("nT", T_(o.nor)); P.call("hr", o.rm != null); P.call("rT", T_(o.rm)); P.call("col", col); P.call("emi", Vector3(o.em[0], o.em[1], o.em[2])); P.call("rough", o.rough); P.call("metal", o.metal); P.call("cut", o.cut); P.call("ns", o.ns)
+	mats[int(o.id)] = [m, o.sh]
+
+func _geo(b: PackedByteArray) -> void:
+	var q := _split(b)
+	var h: Dictionary = q[0]
+	var p: int = q[1]
+	var a := []; a.resize(Mesh.ARRAY_MAX)
+	var fl := 0
+	for x in h.a:
+		var d := b.slice(p, p + int(x[1])); p += int(x[1])
+		match x[0]:
+			"v": a[Mesh.ARRAY_VERTEX] = d.to_vector3_array()
+			"n": a[Mesh.ARRAY_NORMAL] = d.to_vector3_array()
+			"c": a[Mesh.ARRAY_COLOR] = d.to_color_array()
+			"u": a[Mesh.ARRAY_TEX_UV] = d.to_vector2_array()
+			"u2": a[Mesh.ARRAY_TEX_UV2] = d.to_vector2_array()
+			"i": a[Mesh.ARRAY_INDEX] = d.to_int32_array()
+			"c0": a[Mesh.ARRAY_CUSTOM0] = d; fl |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+			"c1": a[Mesh.ARRAY_CUSTOM1] = d; fl |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+			"c2": a[Mesh.ARRAY_CUSTOM2] = d; fl |= Mesh.ARRAY_CUSTOM_RGBA8_SNORM << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
+			"c3": a[Mesh.ARRAY_CUSTOM3] = d; fl |= Mesh.ARRAY_CUSTOM_RGBA8_SNORM << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT
+	var m: ArrayMesh
+	var tri: int = a[Mesh.ARRAY_INDEX].size() / 3
+	if tri > 500 and a[Mesh.ARRAY_TEX_UV] == null and a[Mesh.ARRAY_CUSTOM0] == null:
+		## simpler shapes for further off, picked by Godot as each thing shrinks on the screen
+		var im := ImporterMesh.new()
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", fl); im.generate_lods(25.0, 60.0, [])
+		m = im.get_mesh()
+	else:
+		m = ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, fl)
+	geo[int(h.id)] = m
+	if h.get("morph"): geo_dq[int(h.id)] = h.dq
+
+func _obj(o: Dictionary) -> void:
+	var id := int(o.id); var mesh: ArrayMesh = geo[int(o.g)]; var mt = mats[int(o.m)]
+	var e := {"k": int(o.k), "mesh": mesh, "mat": mt[0], "sh": int(o.sh), "vis": true, "cap": int(o.cap), "base": int(o.base), "cell": maxf(float(o.cell), 7.0), "near": float(o.near), "far": float(o.far), "inst": RID(), "mm": RID(), "ch": [], "of": PackedInt32Array(), "lo": PackedInt32Array(), "xf": Transform3D(), "vm": o.vm == 1}
+	obj[id] = e
+	match e.k:
+		0: e.inst = _inst(mesh.get_rid(), e)
+		2, 3:
+			var mm := RenderingServer.multimesh_create()
+			RenderingServer.multimesh_allocate_data(mm, maxi(1, e.cap), RenderingServer.MULTIMESH_TRANSFORM_3D, e.k == 2, e.k == 3)
+			RenderingServer.multimesh_set_mesh(mm, mesh.get_rid()); RenderingServer.multimesh_set_custom_aabb(mm, AABB(Vector3(-400, -60, -400), Vector3(800, 200, 800)))
+			e.mm = mm
+			if e.k == 3:
+				var m: ShaderMaterial = e.mat.duplicate(); e.mat = m
+				m.set_shader_parameter("morph", geo_dq.has(int(o.g))); m.set_shader_parameter("dq", geo_dq.get(int(o.g), 0.0))
+				if sk_tex.size(): m.set_shader_parameter("skA", sk_tex[0]); m.set_shader_parameter("skB", sk_tex[1])
+			e.inst = _inst(mm, e)
+
+func _inst(base: RID, e: Dictionary) -> RID:
+	var i := RenderingServer.instance_create2(base, scen)
+	RenderingServer.instance_geometry_set_material_override(i, e.mat.get_rid())
+	RenderingServer.instance_geometry_set_cast_shadows_setting(i, RenderingServer.SHADOW_CASTING_SETTING_ON if e.sh else RenderingServer.SHADOW_CASTING_SETTING_OFF)
+	if e.far > 0 or e.near > 0: _range(i, e)
+	return i
+
+func _range(i: RID, e: Dictionary) -> void:
+	RenderingServer.instance_geometry_set_visibility_range(i, e.near, e.far, 1.0 if e.near > 0 else 0.0, 1.0 if e.far > 1 else 0.0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+
+func _free(id: int) -> void:
+	var e = obj.get(id)
+	if e == null: return
+	if e.inst.is_valid(): RenderingServer.free_rid(e.inst)
+	if e.mm.is_valid(): RenderingServer.free_rid(e.mm)
+	for c in e.ch: again.erase(c.mm); RenderingServer.free_rid(c.inst); RenderingServer.free_rid(c.mm)
+	obj.erase(id)
+
+## a large set of copies is cut into squares, each found or skipped as a whole
+func _full(e: Dictionary, n: int, f: PackedFloat32Array) -> void:
+	var base := mini(e.base, n)
+	if e.ch.is_empty():
+		var K := {}; var c: float = e.cell
+		e.of.resize(e.cap); e.lo.resize(e.cap)
+		for i in base:
+			var k := Vector2i(int(floor(f[i * 16 + 3] / c)), int(floor(f[i * 16 + 11] / c)))
+			if not K.has(k): K[k] = PackedInt32Array()
+			K[k].append(i)
+		var L := []
+		for k in K: L.append(K[k])
+		var extra: int = e.cap - base
+		for l in L:
+			var mm := RenderingServer.multimesh_create()
+			RenderingServer.multimesh_allocate_data(mm, l.size(), RenderingServer.MULTIMESH_TRANSFORM_3D, true, false); RenderingServer.multimesh_set_mesh(mm, e.mesh.get_rid())
+			var ci: int = e.ch.size()
+			for j in l.size(): e.of[l[j]] = ci; e.lo[l[j]] = j
+			e.ch.append({"mm": mm, "l": l, "inst": RID()})
+		if extra > 0:
+			var mm := RenderingServer.multimesh_create()
+			RenderingServer.multimesh_allocate_data(mm, extra, RenderingServer.MULTIMESH_TRANSFORM_3D, true, false); RenderingServer.multimesh_set_mesh(mm, e.mesh.get_rid()); RenderingServer.multimesh_set_custom_aabb(mm, AABB(Vector3(-200, -20, -200), Vector3(400, 60, 400)))
+			var ci: int = e.ch.size()
+			for j in extra: e.of[base + j] = ci; e.lo[base + j] = j
+			RenderingServer.multimesh_set_visible_instances(mm, 0)
+			e.ch.append({"mm": mm, "l": PackedInt32Array(), "inst": RID(), "tail": true})
+	for c in e.ch:
+		var b := PackedFloat32Array()
+		if c.get("tail"):
+			b = f.slice(base * 16, n * 16); b.resize((e.cap - base) * 16)
+			RenderingServer.multimesh_set_visible_instances(c.mm, maxi(0, n - base))
+		else:
+			for i in c.l: b.append_array(f.slice(i * 16, i * 16 + 16))
+		c.b = b; _touch(c)
+		if not c.inst.is_valid(): c.inst = _inst(c.mm, e)
+
+## Godot keeps two copies of every set, to know how things moved between frames; a single change can be left in only one of them, so it is repeated
+var again := {}
+func _touch(c: Dictionary) -> void: again[c.mm] = [c, 3]
+
+func _resend() -> void:
+	for k in again.keys():
+		var a = again[k]
+		if a[0].mm.is_valid(): RenderingServer.multimesh_set_buffer(a[0].mm, a[0].b)
+		a[1] -= 1
+		if a[1] <= 0: again.erase(k)
+
+func _some(e: Dictionary, n: int, ids: PackedInt32Array, f: PackedFloat32Array) -> void:
+	for q in ids.size():
+		var c = e.ch[e.of[ids[q]]]; var o: int = e.lo[ids[q]] * 16; var b: PackedFloat32Array = c.b
+		for z in 16: b[o + z] = f[q * 16 + z]
+		c.b = b; _touch(c)
+	if e.ch.size() and e.ch[-1].get("tail"): RenderingServer.multimesh_set_visible_instances(e.ch[-1].mm, maxi(0, n - e.base))
+
+func _xf(f: PackedFloat32Array, o: int) -> Transform3D:
+	return Transform3D(Vector3(f[o], f[o + 4], f[o + 8]), Vector3(f[o + 1], f[o + 5], f[o + 9]), Vector3(f[o + 2], f[o + 6], f[o + 10]), Vector3(f[o + 3], f[o + 7], f[o + 11]))
+
+func _frame(b: PackedByteArray) -> void:
+	var f := b.slice(0, 43 * 4).to_float32_array()
+	cam.global_transform = _xf(f, 0); cam.fov = clampf(f[12], 1, 120)
+	var S := Vector3(f[14], f[15], f[16])
+	if S != skym.get_shader_parameter("sun"):
+		skym.set_shader_parameter("sun", S); RenderingServer.global_shader_parameter_set("g_sun", S)
+		sun.global_transform = Transform3D(Basis.looking_at(-S, Vector3.UP), Vector3.ZERO)
+		sun.light_color = Color(f[17], f[18], f[19]).linear_to_srgb(); sun.light_energy = f[20] / PI
+		RenderingServer.global_shader_parameter_set("g_bnc", Vector3(f[21], f[22], f[23]))
+	flash.position = Vector3(f[24], f[25], f[26]); flash.light_energy = f[27] / PI; flash.visible = f[27] > 0.0
+	fire.position = Vector3(f[28], f[29], f[30]); fire.light_energy = f[31] / PI
+	RenderingServer.global_shader_parameter_set("g_fl", Vector4(f[24], f[25], f[26], f[27]))
+	hud.post(f[32], f[33], f[34], f[35], f[36], f[37], f[38])
+	env.tonemap_exposure = f[42] * expo_k
+	var p := 43 * 4
+	var sw := b.decode_u32(p); var sh := b.decode_u32(p + 4); p += 8
+	var n := sw * sh * 16
+	var bones := b.slice(p, p + n); p += n
+	var par := b.decode_u32(p); p += 4
+	if sk_tex.is_empty():
+		for i in 2:
+			sk_img.append(Image.create_from_data(sw, sh, false, Image.FORMAT_RGBAF, bones)); sk_tex.append(ImageTexture.create_from_image(sk_img[i]))
+		for id in obj:
+			if obj[id].k == 3: obj[id].mat.set_shader_parameter("skA", sk_tex[0]); obj[id].mat.set_shader_parameter("skB", sk_tex[1])
+	sk_img[par].set_data(sw, sh, false, Image.FORMAT_RGBAF, bones); sk_tex[par].update(sk_img[par])
+	var ops := b.decode_u32(p); p += 4
+	for q in ops:
+		var k := b.decode_u32(p)
+		if k == 7:
+			var cnt := b.decode_u32(p + 4); p += 8
+			if not smoke_mm.is_valid():
+				smoke_mm = RenderingServer.multimesh_create(); RenderingServer.multimesh_allocate_data(smoke_mm, 900, RenderingServer.MULTIMESH_TRANSFORM_3D, true, true)
+				var qm := QuadMesh.new(); geo["smoke"] = qm; RenderingServer.multimesh_set_mesh(smoke_mm, qm.get_rid()); RenderingServer.multimesh_set_custom_aabb(smoke_mm, AABB(Vector3(-400, -60, -400), Vector3(800, 200, 800)))
+				var m := ShaderMaterial.new(); m.shader = _sh("smoke"); mats["smoke"] = m; m.render_priority = 10
+				smoke_inst = RenderingServer.instance_create2(smoke_mm, scen); RenderingServer.instance_geometry_set_material_override(smoke_inst, m.get_rid()); RenderingServer.instance_geometry_set_cast_shadows_setting(smoke_inst, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+			RenderingServer.multimesh_set_buffer(smoke_mm, b.slice(p, p + 900 * 80).to_float32_array()); RenderingServer.multimesh_set_visible_instances(smoke_mm, cnt)
+			p += 900 * 80
+			continue
+		var id := b.decode_u32(p + 4); p += 8
+		var e = obj.get(id)
+		match k:
+			1:
+				e.vis = b.decode_u32(p) == 1; p += 4
+				if e.inst.is_valid(): RenderingServer.instance_set_visible(e.inst, e.vis)
+				for c in e.ch: if c.inst.is_valid(): RenderingServer.instance_set_visible(c.inst, e.vis)
+			2:
+				var m := _xf(b.slice(p, p + 48).to_float32_array(), 0); p += 48
+				if e.inst.is_valid(): RenderingServer.instance_set_transform(e.inst, m)
+			3:
+				var c := b.decode_u32(p); p += 4
+				_full(e, c, b.slice(p, p + c * 64).to_float32_array()); p += c * 64
+			4:
+				var c := b.decode_u32(p); var m := b.decode_u32(p + 4); p += 8
+				var ids := PackedInt32Array(); var d := PackedFloat32Array()
+				for i in m: ids.append(b.decode_u32(p)); d.append_array(b.slice(p + 4, p + 68).to_float32_array()); p += 68
+				_some(e, c, ids, d)
+			5, 6:
+				var c := b.decode_u32(p); var cap := b.decode_u32(p + 4); p += 8
+				RenderingServer.multimesh_set_buffer(e.mm, b.slice(p, p + cap * 64).to_float32_array()); p += cap * 64
+				RenderingServer.multimesh_set_visible_instances(e.mm, c)
+			8: _free(id)
+			9:
+				e.near = b.decode_float(p); e.far = b.decode_float(p + 4); p += 8
+				for c in e.ch: if c.inst.is_valid(): _range(c.inst, e)
+				if e.inst.is_valid(): _range(e.inst, e)
+	_resend()

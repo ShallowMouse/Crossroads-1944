@@ -1,0 +1,13 @@
+{
+ "name": "crossroads-1944",
+ "private": true,
+ "type": "module",
+ "dependencies": {
+  "esbuild": "0.28.2",
+  "linkedom": "0.18.15",
+  "node-web-audio-api": "2.3.0",
+  "onnxruntime-web": "1.31.1",
+  "sherpa-onnx-node": "2.0.4",
+  "three": "0.170.0"
+ }
+}

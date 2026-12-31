@@ -1,0 +1,67 @@
+import re,shutil,os,subprocess
+os.chdir('/home/claude');D='/home/claude/gdc/';subprocess.run(['python3','fps/build.py'],check=True,stdout=subprocess.DEVNULL)
+s=open('/tmp/chk.mjs').read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:120]);s=s.replace(a,b)
+r("import * as T from 'three';","import * as T from 'three';import './shim.mjs';import{Bridge,StubRen,NT,CTX}from'./bridge.mjs';import{send}from'./net.mjs';")
+r("lprog=t=>{const g=$('go');if(g&&g.disabled)g.textContent=t}","lprog=t=>{send(7,t)}");r("new T.WebGLRenderer(","new StubRen(");r("new T.PMREMGenerator(ren)","{fromScene:()=>({texture:null,dispose(){}})}")
+i=s.index("async function tex(n,rep=1){");j=s.index("TXS[n]={c:set(ct,true),n:nt}}",i)+len("TXS[n]={c:set(ct,true),n:nt}}");s=s[:i]+"async function tex(n){TXS[n]={c:NT(n+'_c',1),n:NT(n+'_n')}}"+s[j:]
+i=s.index("const skyT=await(async()=>");j=s.index("return t})();",i)+len("return t})();");s=s[:i]+"const skyT=NT('sky');"+s[j:]
+def fn(a,new):
+    global s
+    i=s.index(a);j=s.index('\n',i);s=s[:i]+new+s[j:]
+fn("const imgT=async n=>{","const imgT=async n=>NT(n.split('.')[0],1);");fn("const jpgT=async n=>{","const jpgT=async n=>NT(n.split('.')[0],1);")
+i=s.index("['leaf_oak_n.jpg','leaf_hed_n.jpg'].map(");j=s.index("return t}));",i)+len("return t}));");s=s[:i]+"['leaf_oak_n','leaf_hed_n'].map(n=>NT(n)));"+s[j:]
+i=s.index("{const PT=async(n,s)=>{");j=s.index("return t},LP={}",i);s=s[:i]+"{const PT=async(n,s)=>{return NT(`p_${n}_${s}`,s=='c'?1:0)"+s[j+8:]
+r("const t=fin(new T.DataTexture(d,w,h),true);t.wrapS=t.wrapT=T.ClampToEdgeWrapping;return t}","return CTX(d&&0)}");r("f(c.getContext('2d'),w,h);return fin(new T.CanvasTexture(c),true)}","f(c.getContext('2d'),w,h);return CTX()}")
+# large sets stay whole: Godot does the sorting out of what is in view
+i=s.index("const CULL=[];function culled(m,o={}){");j=s.index("\n",s.index("return d}",i));s=s[:i]+"const CULL=[];function culled(m,o={}){m.gdc=o;return m}"+s[j:]
+i=s.index("function cull(cam,sunv,ctr,half){");j=s.index("/* ---------- models and textures made outside",i);s=s[:i]+"function cull(){}\n"+s[j:]
+# trees: full crowns close by, light ones further off
+r("if(a.length){inst(leafG(k+'L'),lf,a);inst(pgeo(k+'B').clone(),barkM,a)}","if(a.length){const D_=k=='bush'?24:34;inst(leafG(k+'L'),lf,a).gdc={cell:12,far:()=>D_};inst(leafG(k+'FL'),lf,a).gdc={cell:12,near:()=>D_};inst(pgeo(k+'B').clone(),barkM,a).gdc={cell:12}}")
+r("({Low:0,Medium:9,High:14,Ultra:19}[S.quality])","({Low:6,Medium:13,High:22,Ultra:34}[S.quality])")
+# what each material is, in words Godot understands
+r("m.customProgramCacheKey=()=>k+frag+rel;return m}","m.gd={sh:'box',k,rel,frag};return m}");r("m.customProgramCacheKey=()=>'rig'+JSON.stringify(o);return m}","m.gd={sh:'rigid',o};return m}")
+r("m.customProgramCacheKey=()=>'skin'+de+(m.defines?.MORPH??'');return m}","m.gd={sh:'skin',de};return m}");r("m.customProgramCacheKey=()=>'fol'+k+cut+gr+(nm?1:0);return m};","m.gd={sh:'foli',k:+k,cut,gr,nm};return m};")
+r("m.customProgramCacheKey=()=>'w'+k+gr;return m};","m.gd={sh:'wind',k:+k,gr};return m};");r("const landM=std({roughness:.95});","const landM=std({roughness:.95});landM.gd={sh:'land',su:SU};")
+r("const ID1={value:.55},vmat=o=>{const m=std(o);","const ID1={value:.55},vmat=o=>{const m=std(o);m.gd={sh:'vm'};")
+r("glM.defines.GLASS='';","glM.gd={sh:'glass'};");s=s.replace("m.customProgramCacheKey=()=>'tuftcard'","m.gd={...m.gd,sh:'tuft'}")
+for a in["m.instanceMatrix.array.set(m.home)","MESH[k].instanceMatrix.array.set(MESH[k].home)","bagsMesh.instanceMatrix.array.set(bagHome)"]:
+    assert a in s,a;s=s.replace(a,a+";"+a.split('.instanceMatrix')[0]+"._full=1")
+# the picture itself is Godot's; this only gathers what moved
+i=s.index("function draw(dt){frameN++;");j=s.index("/* ---------- sound, all synthesised",i)
+s=s[:i]+"""function draw(dt){frameN++;cam.updateMatrixWorld();cam.updateProjectionMatrix();placeVM();P.grit=max(0,(P.grit||0)-dt*.15);BRG.post={hurt:G.mode=='play'||G.mode=='dead'?clamp(max((55-P.hp)/55,P.pain*.30*(P.mor>0?.3:1))):0,sp:G.mode=='play'?P.sup*.8:0,gr:G.mode=='play'?P.grit:0,dn:G.mode=='dead'?ss(.6,2.6,G.deadT):0,ring:P.ring||0,ads:P.ads,focus,time:G.t,cut};BRG.meter(dt,cut);cut=false}
+"""+s[j:]
+r("lprog('Preparing graphics');try{ren.setRenderTarget(RTs.main);","lprog('Preparing graphics');try{throw 0;")
+r("catch(e){console.warn('compile',e)}","catch(e){}")
+s=s.replace("const G=window.G={","const G=window.G={",1)
+r("requestAnimationFrame(t=>{last=t;loop(t);","const BRG=new Bridge({T,G,S,scene,cam,SUN,sun,flashL,fireL,BNC,VMg,smk,P,FM,skT,ROWT,hTx,VISB,noiseT,CLT,smU,cast,castAll,RES,H,OPT,sync,save,size,WEP,keys,aids,nades,lots});\nrequestAnimationFrame(t=>{last=t;loop(t);")
+s=s.replace("import('./a/","import('./a/")
+# spoken orders
+r("/* one team fires while the other moves, then they swap */",open(D+'orders.js').read()+"/* one team fires while the other moves, then they swap */")
+r("function sendOrder(o){","function sendOrder(o,mu=1){");r("reach(P.p.x,P.p.y+P.eye,P.p.z,s,1)","reach(P.p.x,P.p.y+P.eye,P.p.z,s,mu)");r("s.ord={...o};if(!s.rd&&(s.st=='hide'","s.ord=typeof o=='function'?o(s):{...o};s.od=null;if(!s.rd&&(s.st=='hide'")
+r("const canSup=s=>s.src=='see'&&G.t-(s.sT??-99)<5;","const canSup=s=>s.src=='see'&&G.t-(s.sT??-99)<5||!!s.od&&s.od.f&&G.t<s.od.t;")
+r("else{s.lx=s.ly=s.lz=undefined;s.src=null}}}","else{s.lx=s.ly=s.lz=undefined;s.src=null}if(s.od){if(G.t>s.od.t)s.od=null;else if(!(s.src=='see'&&G.t-s.sT<2)){s.lx=s.od.x;s.ly=s.od.y;s.lz=s.od.z;s.src='told';s.sT=G.t}}}}")
+r("function fire(s,blind){","function fire(s,blind){if(s.hf&&s.f=='us'&&!(s.see&&s.lx!==undefined&&hypot(s.lx-s.x,s.lz-s.z)<9))return false;")
+r("if(s.f=='us'&&s.ord?.m=='go'&&s.tm!==G.bd&&canSup(s)){","if(s.f=='us'&&(s.od?.f&&canSup(s)||s.ord?.m=='go'&&s.tm!==G.bd&&canSup(s))){")
+r("function callFire(){","function callFire(pt){");r("castAll(cam.position,d,220);const p=cam.position.clone().addScaledVector(d,min(RES.t,170));","castAll(cam.position,d,220);const p=pt?.q?V(pt.q.x,pt.q.y,pt.q.z):cam.position.clone().addScaledVector(d,min(RES.t,170));")
+r("Math.random()<(s.f=='de'?.12:","Math.random()<(s.ord?.up?.95:s.f=='de'?.12:")
+r("function ctxOf(s,key,o){const c={};","function ctxOf(s,key,o){const c={};if(s!==pl&&s.f=='us'&&(key=='rep'||key=='amm')){c.me=nameOf(s);c.hurt=s.hits>0||s.limp;c.am=clamp(1-(s.nr||0)/9)}")
+r("s.rl=0;s.am=AM[s.gun][0];","s.rl=0;s.am=AM[s.gun][0];s.nr=(s.nr||0)+1;")
+r("if(e.code=='KeyV')order('go');","if(e.code=='Tab')talk(true);if(e.code=='KeyV')order('go');");r("addEventListener('keyup',e=>{keys[e.code]=0});","addEventListener('keyup',e=>{keys[e.code]=0;if(e.code=='Tab')talk(false)});");r("addEventListener('blur',()=>{for(const k in keys)","addEventListener('blur',()=>{talk(false);for(const k in keys)")
+r("voice:'On',subs:'Off'","voice:'On',mic:'On',subs:'Off'");r("voice:['On','Fewer cries','Off'],","voice:['On','Fewer cries','Off'],mic:['On','Off'],")
+r("Object.assign(G,{HATCH,","Object.assign(G,{micTick,HATCH,")
+os.makedirs(D+'a',exist_ok=True)
+open(D+'core.mjs','w').write(s)
+h=open('fps/head.html').read();h=re.sub(r'<script.*?</script>','',h,flags=re.S);h=re.sub(r'<script type="module">','',h);open(D+'page.html','w').write(h+'</body></html>')
+print(len(s))
+A=D+'a';
+if os.path.islink(A):os.unlink(A)
+shutil.rmtree(A,ignore_errors=True);os.makedirs(A)
+for f in os.listdir('fps/a'):
+    if f.endswith('.bin') or f in('nav.js','cellar.mp3'):shutil.copy('fps/a/'+f,A)
+shutil.copytree('fps/a/sa',A+'/sa');p=A+'/sa/world-Bk9sEgRW.js';w=open(p).read()
+for k in('workletUrl','ambisonicWorkletUrl'):
+    assert f'addModule({k})' in w;w=w.replace(f'addModule({k})',f'addModule(decodeURIComponent({k}.pathname).replace(/^\\/([A-Za-z]:)/,"$1"))')
+open(p,'w').write(w);open(A+'/package.json','w').write('{"type":"module"}')

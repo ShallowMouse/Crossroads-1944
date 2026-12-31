@@ -1,0 +1,17 @@
+/dl/
+/gd/
+/gdo/
+/desk/
+/dist/
+node_modules/
+__pycache__/
+/fps/index.html
+/gdc/dist/
+/gdc/a/
+/gdc/tts/
+/gdc/win/
+/gdc/core.mjs
+/gdc/page.html
+/gdc/package-lock.json
+/gdc/ear/model.int8.onnx
+/gdp/.godot/
