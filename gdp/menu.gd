@@ -27,7 +27,7 @@ var load_t := "Loading"
 var load_p := 0.0
 var binding = null
 var picker = null
-var cfg := {"mode": "Fullscreen", "vsync": "On", "cap": "Off", "fov": 62.0, "bright": 1.0, "psens": 1.0, "dead": .12, "pinv": "Off", "rumble": "On", "sticks": "Normal", "trig": "Normal", "glyph": "Auto", "lay": "Default", "pad": "Any", "mus": .6}
+var cfg := {"mode": "Fullscreen", "vsync": "On", "cap": "Off", "fov": 62.0, "bright": 1.0, "psens": 1.0, "dead": .12, "pinv": "Off", "rumble": "On", "sticks": "Normal", "trig": "Normal", "glyph": "Auto", "lay": "Default", "pad": "Any", "mus": .6, "duck": "On"}
 var binds := {}
 var des := Label.new()
 var dtt := Label.new()
@@ -467,7 +467,7 @@ func _settings() -> void:
 			var lv := func(x): hud.lvt = _t("", b5, 20, DIM, 560); x.add_child(hud.lvt); hud.lvl = ProgressBar.new(); hud.lvl.show_percentage = false; hud.lvl.max_value = 1.0; hud.lvl.step = .005; hud.lvl.custom_minimum_size = Vector2(560, 14); hud.lvl.add_theme_stylebox_override("background", _flat(Color(BONE, .14))); hud.lvl.add_theme_stylebox_override("fill", _flat(BONE)); x.add_child(hud.lvl); hud._level()
 			var a := _pick("mic", "Speak your orders", "Hold the key, say what you want done, and let go. Your men hear you if they are close enough. Nothing is recorded or sent anywhere."); a.extra = ex
 			var k := _row("Key to hold", "key", "Tab", func(q): binding = q; q.queue_redraw(), "Press Enter or click, then press the new key. The side buttons of the mouse always work too."); k.show_ = keyname
-			var d := _devrow("inp", "Listen with"); d.extra = lv; rows = [a, d, k]
+			var d := _devrow("inp", "Listen with"); d.extra = lv; rows = [a, d, k, _loc("duck", "Quiet the game while you speak", ["On", "Off"], "Turns the battle right down while you hold the talk button, so the microphone hears you and not the guns. Off is best left for headphones.")]
 		5:
 			var lay := func(x): _layout(x)
 			var names := ["Any"]; for q in main.pad.list(): names.append(q[1])
@@ -482,7 +482,7 @@ func _layout(x: VBoxContainer) -> void:
 	var p = main.pad; var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 22); g.add_theme_constant_override("v_separation", 3); x.add_child(g)
 	var L: Dictionary = p.layout(); var sw: bool = cfg.trig == "Swapped"; var R := [[p.named("LB" if sw else "LT"), "Aim"], [p.named("RB" if sw else "RT"), "Fire"]]
 	for k in ["lb", "rb", "a", "b", "x", "y", "r3"]: R.append(["Right stick in" if k == "r3" else p.named({"lb": "LT" if sw else "LB", "rb": "RT" if sw else "RB"}.get(k, k.to_upper())), p.DO[L[k]]])
-	R.append_array([["Left stick in", "Run. While aiming, steady your aim"], ["D-pad", "Up send, left hold, down follow, right mortars"], ["D-pad, aiming", "Left and right to lean"], [p.named("VIEW") + (" or touchpad" if p.sony() else ""), "Hold for the compass, smoke, morphine, drag"], [p.named("MENU"), "Pause"]])
+	R.append_array([["Left stick in", "Run. While aiming, steady your aim"], ["D-pad", "Up send, left follow, down hold, right mortars"], ["D-pad, aiming", "Left and right to lean"], [p.named("VIEW") + (" or touchpad" if p.sony() else ""), "Hold for the compass, smoke, morphine, drag"], [p.named("MENU"), "Pause"]])
 	for q in R:
 		var a := _t(q[0], b6, 19, BONE); a.custom_minimum_size.x = 128; g.add_child(a); g.add_child(_t(q[1], b5, 19, DIM, 400))
 

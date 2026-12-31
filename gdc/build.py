@@ -86,6 +86,20 @@ r("w=min(1.5,w+dl*(s.alert?2.7:1.15)*","w=min(1.5,w+dl*(s.sk===undefined?1:.6+.7
 r("s.rl-=dt","s.rl-=dt*(s.sk===undefined?1:.72+.5*s.sk)")
 s=s.replace("s.sup=max(0,s.sup-dt);if(s.sup>1.3","if(s.man&&s.sup>.6)s.man.xp+=dt*.012;s.sup=max(0,s.sup-dt*(s.sk===undefined?1:.6+.8*s.sk));if(s.sup>1.3",1)
 r("['Casualties you brought back',G.evac||0]","['Casualties you brought back',G.evac||0],['Men you started with, still here',SQD.men.filter(m=>m.org&&m.st=='fit'&&!m.s?.dead).length+' of '+SQD.first],['Those who fell',[...SQD.fell,...SQD.men.filter(m=>m.st=='fit'&&m.s?.dead).map(m=>m.n)].map(n=>n.split(' ')[1]).join(', ')||'Nobody']")
+# stones: every one its own shape, laid in rough courses, coming loose one by one
+i=s.index("const chipG=(()=>{");j=s.index("for(const k of['stone','stone2','brick'])if(MAT[k]){MAT[k+'_c']=MAT[k];LIST[k+'_c']=[]}",i);k=j+len("for(const k of['stone','stone2','brick'])if(MAT[k]){MAT[k+'_c']=MAT[k];LIST[k+'_c']=[]}")
+s=s[:i]+"""const NCH=6,CHIPS=Array.from({length:NCH},(_,n)=>{/* a lump filling a unit box, split along a few flat faces the way quarried stone is */let sd=n*77.7+3;const rr=()=>{sd=(sd*16807+11)%2147483647;return sd/2147483647},g=new T.IcosahedronGeometry(1,3),p=g.attributes.position,pl=[];for(const[a,b,c]of[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])pl.push([V(a+(rr()-.5)*.34,b+(rr()-.5)*.26,c+(rr()-.5)*.34).normalize(),.44+rr()*.05]);for(let i=0;i<5;i++)pl.push([V(rr()-.5,rr()-.5,rr()-.5).normalize(),.56+rr()*.09]);const v=V();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).normalize();let t=9;for(const[q,d]of pl){const c=v.dot(q);if(c>.02)t=min(t,d/c)}v.multiplyScalar(t*(.97+.05*vn(v.x*5+n*9,v.y*5+v.z*4+7)));p.setXYZ(i,clamp(v.x,-.53,.53),clamp(v.y,-.53,.53),clamp(v.z,-.53,.53))}g.computeVertexNormals();return g}),chipG=CHIPS[0],isC=k=>/_c\\d?$/.test(k),chipOf=m=>{const n=m.startsWith('stone')?Math.random()*NCH|0:0;return m+'_c'+(n||'')};for(const k of['stone','stone2','brick'])if(MAT[k])for(let n=0;n<(k=='brick'?1:NCH);n++){const q=k+'_c'+(n||'');MAT[q]=MAT[k];LIST[q]=[]}"""+s[k:]
+r("PIECE.includes(k)?pgeo(k).clone():k.endsWith('_c')?chipG:UB","PIECE.includes(k)?pgeo(k).clone():isC(k)?CHIPS[+k.slice(k.lastIndexOf('_c')+2)||0]:UB")
+r("const mk=o.chip&&MESH[m+'_c']?m+'_c':m,me=MESH[mk]","const mk=o.chip&&MESH[m+'_c']?chipOf(m):m,me=MESH[mk]")
+r("const M=MBd(m),th=m=='lime';if(th)vol*=.35;const k0=(M.core||m)+'_c',me=MESH[k0]||MESH.stone_c,","const M=MBd(m),th=m=='lime';if(th)vol*=.35;const k0=chipOf(M.core||m),me=MESH[k0]||MESH.stone_c,")
+i=s.index("function crack(b){");j=s.index("\n",i)
+s=s[:i]+"""function crack(b){const X=b.la!==undefined?!b.la:b.hx>=b.hz,Ln=X?b.hx:b.hz,th=X?b.hz:b.hx,st=/^stone|^lime|^plaster/.test(b.m)&&!(b.m=='plaster'||b.m=='lime'),A=Ln*b.hy*4;if(A<.055)return false;if(!b.sp)broken.push(b);unreg(b);hideInst(b);
+ /* how fine: single stones, unless so much is coming down that nobody could count them */const big=max(1,sqrt(A/(st?6.5:4))),cu=(st?.215:.16)*big,su=(st?.33:.36)*big,ny=max(1,Math.round(b.hy*2/cu));let y=-b.hy;const at=(l,yy,w,h,d,e)=>{const m=block(b.m,b.x+(X?l*b.c+e*b.s:l*b.s+e*b.c),b.y+yy,b.z+(X?-l*b.s+e*b.c:l*b.c-e*b.s),X?w:d,h,X?d:w,b.c,b.s,st?_c.set(b.col||'#ffffff').offsetHSL(rnd(.012),0,rnd(.07)).getStyle():b.col,{la:b.la,lo:b.lo,lc:b.lc,half:st&&e*(b.lo||1)>0,chip:st});if(m)m.ck=1};
+ for(let j=0;j<ny;j++){const h=j==ny-1?b.hy-y:min(b.hy-y,cu*RR(.78,1.25));if(h<.03)break;let a=-Ln+(j%2?0:-su*.4);while(a<Ln-.02){const e=min(Ln,a+su*RR(.65,1.45)),a0=max(-Ln,a),w=e-a0;a=e;if(w<.05)continue;const l=(a0+e)/2,yy=y+h/2;/* a thick wall is two faces of stone with rubble between */if(st&&th>.19&&big<1.6){const f=RR(.44,.56);at(l,yy,w,h,th*2*f,-th*(1-f));at(l+rnd(.03),yy,w,h,th*2*(1-f),th*f)}else at(l,yy,w,h,th*2,0)}y+=h}return true}"""+s[j:]
+r("b.hx*b.hy*b.hz*8/min(b.hx,b.hz)/2>.22&&crack(b)","b.hx*b.hy*b.hz*8/min(b.hx,b.hz)/2>.10&&crack(b)")
+# the ragged edge of a hole: stones standing proud or gone, not a stair of squares
+r("chip:k==3&&th>.07&&hypot(l-l0,y-y0)<sc*1.12})}","chip:k==3&&th>.07&&hypot(l-l0,y-y0)<sc*1.45})}")
+r("if(w/M.u>h/M.v){const m=a+w*(w>M.u*2.7?RR(.42,.58):RR(.40,.60));","if(w/M.u>h/M.v){const m=a+w*(w>M.u*2.7?RR(.38,.62):RR(.33,.67));")
 # doors, and room to move
 r("const WINS=[],O_=o=>o.out||1;","const WINS=[],DOORS=[],O_=o=>o.out||1;")
 i=s.index("q=sign(ag);G_('door',")+len("q=sign(ag);");s=s[:i]+"DOORS.push({f,ax,c:p.c,pw:p.w,x,z,O,t,y:yb,h:yt-yb-.04,i:LIST.door.length,q});"+s[i:]
@@ -133,7 +147,7 @@ r("P.fT=G.t;P.cd=w.rate;G.shots++;","P.fT=G.t;P.cd=w.rate;G.shots++;rum(w.auto?.
 r("function harm(d,from){if(G.mode!='play'||G.god)return;","function harm(d,from){if(G.mode!='play'||G.god)return;rum(.8,1,.28);")
 r("br=.16*pw){","br=.16*pw){{const k=clamp(1.25-hypot(p.x-P.p.x,p.z-P.p.z)/(26*pw));if(k>.05)rum(k,k*.6,.18+.35*k)}")
 r("if(e.code=='KeyR')reload();","if(e.code=='KeyR')reload();if(e.code=='Swap')swap(P.have[P.w==P.have[0]?1:0]);")
-r("Object.assign(G,{HATCH,","Object.assign(G,{SQD,sqList,skillOf,next,FB,Soldier,PW,V,hear:hearRoom,DOORS,stepDoors,micTick,snd,note,RS,LEAF,PH,GUNS,menuScene,pause,explode,shotTo:(i,t)=>{shI=i;shT=t},HATCH,")
+r("Object.assign(G,{HATCH,","Object.assign(G,{IT,LOAD,radioM,acts,assign,kd:c=>c=='KeyC'?crouchKey():proneKey(),SQD,sqList,skillOf,next,FB,Soldier,PW,V,hear:hearRoom,DOORS,stepDoors,micTick,snd,note,RS,LEAF,PH,GUNS,menuScene,pause,explode,shotTo:(i,t)=>{shI=i;shT=t},HATCH,")
 r("const c=new(window.AudioContext||webkitAudioContext)(),o=c.createGain()","const c=new Ctx(),o=c.createGain()")
 # sound: Steam Audio's web build answers the sound card from JavaScript and came too late one time in eight, which was heard as crackle. Direction, walls and echo are now worked out by compiled code.
 r("if(A){loadVoices();steam()}","if(A){SA=0;loadVoices();for(const k in BUF)bufKey(BUF[k])}")
@@ -146,6 +160,36 @@ s=s[:i]+m+"v.h=sndPlay({b:bufKey(buf,at,dur,!!buf.live),v:1.5*+S.vvol*loud/(1+(d
 r("if(v&&v.g&&A){v.g.gain.setTargetAtTime(0,A.c.currentTime,t)}","if(v&&v.h&&A)SQ.push({h:v.h,t});")
 i=s.index("function tankSound(){if(!A)return;");j=s.index("\n",i);s=s[:i]+"""function tankSound(){if(!A)return;const on=TK.on&&TK.alive&&!G.paused;if(!on){if(tkA){SQ.push({k:'tank',v:0});tkA=null}return}const c=A.c;if(!BUF.tank){const n=c.sampleRate*4,b=BUF.tank=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let l=0,q=0;for(let i=0;i<n;i++){const t=i/c.sampleRate;l+=((Math.random()*2-1)-l)*.09;const w=l*2.4*(.55+.45*abs(sin(t*2*PI*9.5)))+.5*((t*43%1)*2-1)+.4*(t*21.5%1<.5?1:-1);q+=(w-q)*.09;d[i]=q*.8*min(1,i/900,(n-i)/900)}}tkA=1;const d=hypot(TK.x-cam.position.x,TK.z-cam.position.z);SQ.push({k:'tank',b:bufKey(BUF.tank),v:+(.9/(1+(d/14)**2)).toFixed(4),r:+(.75+TK.v*.24).toFixed(3),f:max(420,3000*exp(-d/45)),p:[TK.x,TK.gy+1,TK.z]})}"""+s[j:]
 s=s.replace("if(A&&A.lp)A.lp.frequency.setTargetAtTime(20000*(1-.965*min(1,P.ring||0)),A.c.currentTime,.1)}","if(A&&(G.enT=(G.enT||0)-dt)<0){G.enT=.12;const e=G.env||[.1,0,0,20];SQ.push({e:e.map(v=>+v.toFixed(2)),lp:Math.round(20000*(1-.965*min(1,P.ring||0))),vol:S.sound=='On'?+S.vol:0})}}")
+# giving up: men of a good regiment do it singly, when they are cut off, hurt and have somebody on top of them; not because they are the last two
+r("if(l.length<=2&&(G.ph!=3||G.wave>=3))for(const q of l)if(q.gun!='mg'&&!q.rd&&hypot(q.x-P.p.x,q.z-P.p.z)<24&&Math.random()<.45)later(RR(.6,2),()=>yieldUp(q))","")
+r("function yieldUp(s){","""const giveIn=(s,lone,d)=>{let p=.02;if(s.rd)p+=.35;if(lone)p+=.10;if(s.hits)p+=.12;if(s.sup>1)p+=.06;if(!s.see)p+=.08;if(d<5)p+=.08;return p*(PH[G.ph].will??1)};
+let gvT=0;function giveUps(dt){if((gvT-=dt)>0)return;gvT=2;const de=fighting('de');for(const s of de){if(s.gun=='mg'||s.rd||!s.alert)continue;let d=1e9;for(const u of fighting('us'))d=min(d,hypot(u.x-s.x,u.z-s.z));if(G.mode=='play')d=min(d,hypot(P.p.x-s.x,P.p.z-s.z));if(d>13)continue;const lone=!de.some(q=>q!==s&&hypot(q.x-s.x,q.z-s.z)<14);if(!lone||!(s.hits||s.sup>1.4||de.length<3))continue;if(Math.random()<giveIn(s,lone,d)*.16)yieldUp(s)}}
+function yieldUp(s){""")
+r("function mission(dt){","function mission(dt){giveUps(dt);")
+# what they carry
+r("/* patch up a wounded squadmate yourself */",open(D+'gear.js').read()+"/* patch up a wounded squadmate yourself */")
+r("const need=r=>!l.some(s=>s.role==r);","const need=r=>!l.some(s=>s.role==r)&&!IT.some(i=>i.k==r)&&!(r=='radio'&&P.radio)&&(G.t-(G.t0||0)<20||r=='barmate');")
+r("let t=a[1];s.hot=","s.rsv??=LOAD[s.gun]??9;if(s.rsv<=0&&!resupply(s)){if(Math.random()<.02)say(s,'amm',{cd:12});return true}s.rsv--;let t=a[1];s.hot=")
+r("else for(const k in WEP)while(P.mags[k].length<4)P.mags[k].push(WEP[k].mag);P.nade=max(P.nade,2);P.smk=max(P.smk,1);","")
+r("if(n)G.mort=min(3,G.mort+1);","")
+r("Array({garand:10,thompson:5,carbine:8,bazooka:3,pistol:2}[k])","Array({garand:15,thompson:7,carbine:7,bazooka:3,pistol:2}[k])")
+r("function radioNear(){return ","function radioNear(){return P.radio?pl:")
+r("c.am=clamp(1-(s.nr||0)/9)","c.am=clamp((s.rsv??LOAD[s.gun]??9)/(LOAD[s.gun]||9))")
+r("const s=close_(l.filter(s=>s.gun==P.w));if(!s||hypot(s.x-P.p.x,s.z-P.p.z)>9)return ans(rep,'noam');P.mags[P.w].push(WEP[P.w].mag);snd('clack',null,.6);later(.9,()=>note(P.w=='garand'?'He throws you a clip':'He throws you a magazine'));return ans(s,'toss',.3)","const s=close_(l.filter(s=>s.gun==P.w&&(s.rsv??LOAD[s.gun])>1));if(!s||hypot(s.x-P.p.x,s.z-P.p.z)>11)return ans(rep,'noam');return giveClip(s)")
+r("aidCheck(dt);battlefield(dt);","aidCheck(dt);acts(dt);stepGear(dt);battlefield(dt);")
+r("if(re){fit();kit();","if(re){IT.length=0;P.radio=0;for(const s of soldiers)s.fetch=null;fit();kit();")
+s=s.replace("manUp(s,m)}}\n const fit=","manUp(s,m)}}\n const fit=")
+# the gun comes back against you when there is a wall in the way, instead of going through it
+r("const a=ss(0,1,P.ads);VMg.visible=G.mode=='play';" if "const a=ss(0,1,P.ads);VMg.visible=G.mode=='play';" in s else "a=ss(0,1,P.ads);VMg.visible=G.mode=='play';","a=ss(0,1,P.ads);VMg.visible=G.mode=='play';")
+r("const b=P.kb>.35?1:0,open=","{const d_=t1;cam.getWorldDirection(d_);const hb=cast(cam.position.x,cam.position.y-.12,cam.position.z,d_.x,d_.y,d_.z,1.05),k_=hb?clamp((1.0-RES.t)/.62):0;P.wl=lerp(P.wl||0,k_,.22);const u=P.wl;if(u>.01){g.position.z+=u*.20;g.position.y-=u*.05;g.position.x-=u*.03;g.rotation.x+=u*.62;g.rotation.y+=u*.42}if(u>.55)P.wantAds=false}const b=P.kb>.35?1:0,open=")
+# movement
+r("if(e.code=='KeyC'){P.cr=P.pr||!P.cr;P.pr=false}if(e.code=='KeyZ'){P.pr=!P.pr;P.cr=false}","if(e.code=='KeyC')crouchKey();if(e.code=='KeyZ')proneKey();")
+r("let psN=0,psV=1;function padSlow(){",open(D+'move.js').read()+"let psN=0,psV=1;function padSlow(){")
+r("const sp=(run?5.2:P.pr?.75:P.cr?1.5:2.9)*","if(P.man){stepMan(dt);P.hurtT+=dt;P.kp*=exp(-dt*7.5);P.kb*=exp(-dt*13);P.shake*=exp(-dt*4.2);P.eye=lerp(P.eye,1.5,.15);return}if(P.sl>0){P.sl-=dt;if(P.sl<=0||!P.gr&&P.v.y<-2){P.sl=0;P.cr=!(run_&&keys.ShiftLeft)}}const sp=(run?5.8:P.pr?.95:P.cr?1.9:3.35)*")
+r("if(P.gr&&keys.Space&&!keys.sp0){if(P.pr)","if(P.sl>0){const k=6.9*(.45+.55*P.sl/.78);P.v.x=P.sld[0]*k;P.v.z=P.sld[1]*k}if(P.div&&P.gr){P.div=0;P.v.x*=.35;P.v.z*=.35;P.shake=max(P.shake,.35);snd('thud',null,.7);rum(.6,.6,.18)}if(keys.Space&&!keys.sp0&&!P.pr&&vault()){keys.sp0=1;return}if(P.gr&&keys.Space&&!keys.sp0){if(P.sl>0){P.sl=0;P.cr=false;P.v.y=3.9;P.gr=false}else if(P.pr)")
+r("else if(P.stm>.15&&P.leg<.3){P.v.y=3.5;","else if(P.stm>.15&&P.leg<.3){P.v.y=3.9;")
+r("P.eye=lerp(P.eye,P.pr?.36:P.cr?1.02:","P.eye=lerp(P.eye,P.pr?.36:P.sl>0?.74:P.cr?1.02:")
+s=s.replace("(run_&&keys.ShiftLeft)","keys.ShiftLeft&&(keys.KeyW||(navigator.getGamepads?.()?.[0]?.axes[1]??0)<-.4)")
 os.makedirs(D+'a',exist_ok=True)
 open(D+'core.mjs','w').write(s)
 h=open('fps/head.html').read();h=re.sub(r'<script.*?</script>','',h,flags=re.S);h=re.sub(r'<script type="module">','',h);open(D+'page.html','w').write(h+'</body></html>')

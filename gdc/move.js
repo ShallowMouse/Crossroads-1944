@@ -1,0 +1,12 @@
+/* ---------- quick feet: slide, dive, vault ---------- */
+const running=()=>P.run>.35&&P.spd>4||P.sl>0;
+function slide(){if(!P.gr||P.lad||P.dr_||P.leg>.3||P.stm<.12)return false;const c=cos(P.yaw),n=sin(P.yaw),l=hypot(P.v.x,P.v.z)||1;P.sl=.78;P.sld=[P.v.x/l,P.v.z/l];P.cr=true;P.pr=false;P.stm-=.10;snd('hit',null,.35,.6);rum(.25,.35,.25);return true}
+function dive(){if(P.lad||P.dr_||P.leg>.3||P.stm<.12)return false;const q=P.sl>0?P.sld:null,l=hypot(P.v.x,P.v.z)||1,d=q||[P.v.x/l,P.v.z/l];P.sl=0;P.cr=false;P.pr=true;P.v.x=d[0]*6;P.v.z=d[1]*6;P.v.y=2.5;P.gr=false;P.div=1;P.stm-=.14;P.rel=0;snd('breath',null,.5,1.3);return true}
+function crouchKey(){if(P.sl>0){P.sl=0;P.cr=false;return}if(running()&&slide())return;P.cr=P.pr||!P.cr;P.pr=false}
+function proneKey(){if(running()&&dive())return;P.pr=!P.pr;P.cr=false;P.sl=0}
+/* something to get over straight in front: how high it is, and whether there is room on top or beyond */
+function ledge(){const c=cos(P.yaw),n=sin(P.yaw),dx=-n,dz=-c,y=P.p.y;if(!cast(P.p.x,y+.55,P.p.z,dx,0,dz,.95)&&!cast(P.p.x,y+1.05,P.p.z,dx,0,dz,.95))return null;const t=RES.t,b0=RES.b;if(!b0||b0.door)return null;
+ let top=-1;for(const e of[.12,.3]){const X=P.p.x+dx*(t+e),Z=P.p.z+dz*(t+e);const a=grid.get(gk(floor(X/CELL),floor(Z/CELL)));if(a)for(const b of a){if(b.door)continue;const px=X-b.x,pz=Z-b.z;if(abs(px*b.c-pz*b.s)<b.hx&&abs(px*b.s+pz*b.c)<b.hz&&b.y-b.hy<y+1.8)top=max(top,b.y+b.hy)}}const h=top-y;if(h<.48||h>1.95)return null;
+ if(cast(P.p.x,top+.35,P.p.z,dx,0,dz,t+.75))return null;/* over a thin wall to the ground behind it, or up on to something deep */for(const e of[1.0,.72,.45]){const X=P.p.x+dx*(t+e),Z=P.p.z+dz*(t+e),q=V(X,0,Z),f=floorAt(X,Z,top+.1,.05);if(f<y-2.2||!inside(X,Z,1))continue;q.y=f;const w=q.clone();pushOut(w,.22,1.2);if(hypot(w.x-X,w.z-Z)<.06)return{h,top,to:[X,f,Z]}}return null}
+function vault(){const L=ledge();if(!L||P.stm<.08)return false;P.man={t:0,d:.34+.24*L.h,a:[P.p.x,P.p.y,P.p.z],b:L.to,top:L.top};P.stm-=.08;P.sl=0;P.pr=false;P.cr=false;P.rel=0;snd('step',null,.5,.8);return true}
+function stepMan(dt){const m=P.man;m.t+=dt/m.d;const k=min(1,m.t),u=ss(0,.62,k),f=ss(.38,1,k);P.p.x=lerp(m.a[0],m.b[0],f);P.p.z=lerp(m.a[2],m.b[2],f);P.p.y=k<.7?lerp(m.a[1],m.top+.04,u):lerp(m.top+.04,m.b[1],ss(.7,1,k));P.kr+=0;P.v.set((m.b[0]-m.a[0])*1.2,0,(m.b[2]-m.a[2])*1.2);P.gr=true;P.wantAds=false;P.ads=max(0,P.ads-dt*6);P.run=lerp(P.run||0,1,.25);if(k>=1){P.man=null;snd('step',null,.55,.9)}}

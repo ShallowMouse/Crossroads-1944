@@ -17,14 +17,15 @@ var rn := 0
 const XB := {"A": "A", "B": "B", "X": "X", "Y": "Y", "LB": "LB", "RB": "RB", "LT": "LT", "RT": "RT", "LS": "Left stick", "RS": "Right stick", "VIEW": "View", "MENU": "Menu"}
 const PS := {"A": "Cross", "B": "Circle", "X": "Square", "Y": "Triangle", "LB": "L1", "RB": "R1", "LT": "L2", "RT": "R2", "LS": "Left stick", "RS": "Right stick", "VIEW": "Create", "MENU": "Options"}
 
-const DO := {"jump": "Climb over", "crouch": "Crouch. Hold to lie down", "use": "Reload or use. Hold to check ammunition", "swap": "Other weapon", "smoke": "Throw smoke", "nade": "Throw grenade", "talk": "Hold and speak an order", "map": "Hold for the compass"}
+const DO := {"jump": "Jump, or climb over a wall", "crouch": "Crouch, hold to lie down. Running: slide, hold to dive", "use": "Reload or use. Hold to check ammunition", "swap": "Other weapon", "smoke": "Throw smoke", "nade": "Throw grenade", "talk": "Hold and speak an order", "map": "Hold for the compass"}
 const LAY := {
 	"Default": {"a": "jump", "b": "crouch", "x": "use", "y": "swap", "lb": "smoke", "rb": "nade", "r3": "talk"},
 	"Tactical": {"a": "jump", "b": "talk", "x": "use", "y": "swap", "lb": "smoke", "rb": "nade", "r3": "crouch"},
 	"Bumper jumper": {"a": "smoke", "b": "crouch", "x": "use", "y": "swap", "lb": "jump", "rb": "nade", "r3": "talk"},
 	"Bumper jumper tactical": {"a": "smoke", "b": "talk", "x": "use", "y": "swap", "lb": "jump", "rb": "nade", "r3": "crouch"},
 	"One hand on the sights": {"a": "crouch", "b": "nade", "x": "use", "y": "swap", "lb": "jump", "rb": "smoke", "r3": "talk"},
-	"Squad leader": {"a": "jump", "b": "crouch", "x": "use", "y": "swap", "lb": "talk", "rb": "nade", "r3": "map"}}
+	"Squad leader": {"a": "jump", "b": "crouch", "x": "use", "y": "swap", "lb": "talk", "rb": "nade", "r3": "map"},
+	"Squad leader tactical": {"a": "jump", "b": "map", "x": "use", "y": "swap", "lb": "talk", "rb": "nade", "r3": "crouch"}}
 func layout() -> Dictionary: return LAY.get(hud.menu.cfg.lay, LAY.Default)
 ## which button does this, by its printed name
 func who(act: String) -> String:
@@ -109,7 +110,9 @@ func step(dt: float):
 	var ask := func(k: String) -> bool: return does.get(k, false) and not wd.get(k, false)
 	var end := func(k: String) -> bool: return not does.get(k, false) and wd.get(k, false)
 	for k in ["crouch", "use"]:
-		if ask.call(k): t[k] = 0.0
+		if ask.call(k):
+			t[k] = 0.0
+			if k == "crouch" and run and mv.length() > .5: _tap("KeyC"); t.slid = true
 		elif does.get(k, false) and t.has(k): t[k] += dt
 	card = n.v
 	if hit.call("s"): _tap("Escape")
@@ -125,17 +128,19 @@ func step(dt: float):
 	if ask.call("nade"): _tap("KeyG")
 	if ask.call("smoke"): _tap("KeyH")
 	if t.has("crouch"):
-		if end.call("crouch"): _tap("KeyC"); t.erase("crouch")
-		elif t.crouch > .33: _tap("KeyZ"); t.erase("crouch")
+		if end.call("crouch"):
+			if not t.get("slid", false): _tap("KeyC")
+			t.erase("crouch"); t.erase("slid")
+		elif t.crouch > (.22 if t.get("slid", false) else .33): _tap("KeyZ"); t.erase("crouch"); t.erase("slid")
 	if ask.call("use") and hud.o.get("use", "") != "": using = true; t.erase("use")
 	if t.has("use"):
 		if end.call("use"): _tap("KeyR"); t.erase("use")
 		elif t.use > .45: _tap("KeyT"); t.erase("use")
 	if not n.v:
 		if hit.call("u"): _tap("KeyV")
-		if hit.call("d"): _tap("KeyB")
+		if hit.call("d"): _tap("KeyX")
 		if not aim:
-			if hit.call("l"): _tap("KeyX")
+			if hit.call("l"): _tap("KeyB")
 			if hit.call("r"): _tap("KeyN")
 	if not does.get("use", false): using = false
 	_key("KeyF", using); _key("Tab", does.get("talk", false)); _key("KeyM", does.get("map", false) or n.v)

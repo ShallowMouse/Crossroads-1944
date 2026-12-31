@@ -2,7 +2,7 @@
    A leaf on its hinges: walk into it and it gives way, run into it and it flies open and bangs off the wall. */
 for(const D of DOORS){const c=cos(D.f.a),s=sin(D.f.a),W=(x,z)=>[x*c+z*s,-x*s+z*c],e=D.t/2-.07,al=D.c+D.q*(D.pw/2-.02),[hx,hz]=D.ax?W(D.x-D.O*e,al):W(al,D.z-D.O*e);D.hx=D.f.x+hx;D.hz=D.f.z+hz;[D.dx,D.dz]=D.ax?W(0,-D.q):W(-D.q,0);[D.nx,D.nz]=D.ax?W(-D.O,0):W(0,-D.O);D.w=D.pw*.95;D.Y=(D.f.y||0)+D.y+D.h/2+.02;
  /* how far it can swing before it meets something */
- const solid=(x,y,z)=>{const a=grid.get(gk(floor(x/CELL),floor(z/CELL)));if(a)for(const b of a){if(b.door||abs(y-b.y)>b.hy)continue;const px=x-b.x,pz=z-b.z;if(abs(px*b.c-pz*b.s)<b.hx+.02&&abs(px*b.s+pz*b.c)<b.hz+.02)return true}return H(x,z)>y},go=sg=>{for(let a=.25;a<2;a+=.08){const x=D.dx*cos(a)+D.nx*sin(a)*sg,z=D.dz*cos(a)+D.nz*sin(a)*sg;for(const k of[.55,.97])for(const y of[-.6,.3])if(solid(D.hx+x*D.w*k,D.Y+y,D.hz+z*D.w*k))return max(0,a-.12)}return 1.95};D.hi=go(1);D.lo=-go(-1);
+ const solid=(x,y,z)=>{const a=grid.get(gk(floor(x/CELL),floor(z/CELL)));if(a)for(const b of a){if(b.door||abs(y-b.y)>b.hy)continue;const px=x-b.x,pz=z-b.z;if(abs(px*b.c-pz*b.s)<b.hx+.02&&abs(px*b.s+pz*b.c)<b.hz+.02)return true}return H(x,z)>y},go=sg=>{for(let a=.25;a<2;a+=.08){const x=D.dx*cos(a)+D.nx*sin(a)*sg,z=D.dz*cos(a)+D.nz*sin(a)*sg;for(const k of[.55,.97])for(const y of[-.6,.3])if(solid(D.hx+x*D.w*k,D.Y+y,D.hz+z*D.w*k))return max(0,a-.12)}return 1.95};D.hi=go(1);D.lo=0;/* it opens one way, into the house */
  const r=Math.random();D.th0=r<.42?0:r<.6?RR(.15,.7):RR(.9,1.8);D.th0=min(D.th0,D.hi);D.om=0;D.th=D.th0;D.box=null}
 function doorShow(D,solid=true){const a=D.th,x=D.dx*cos(a)+D.nx*sin(a),z=D.dz*cos(a)+D.nz*sin(a),X=D.hx+x*D.w/2,Z=D.hz+z*D.w/2,g=LIST.door[D.i];g.x=X;g.z=Z;g.a=Math.atan2(-z,x);D.lx=x;D.lz=z;M4.compose(t1.set(X,D.Y,Z),qi.setFromAxisAngle(UP,g.a),t2.set(D.w,g.h,g.d));MESH.door.setMatrixAt(D.i,M4);MESH.door.instanceMatrix.needsUpdate=true;if(solid&&(D.bth===undefined||abs(D.bth-a)>.05)){if(D.box)unreg(D.box);D.bth=a;D.box=reg({x:X,y:D.Y,z:Z,hx:D.w/2,hy:g.h/2,hz:.025,c:cos(g.a),s:sin(g.a),m:'wood',i:-1,hp:0,nonav:true,door:D})}}
 function doorsReset(){for(const D of DOORS){D.th=D.th0;D.om=0;D.gone=false;D.bth=undefined;if(D.box&&D.box.dead)D.box=null;doorShow(D)}}
@@ -12,9 +12,9 @@ function doorHit(D,x,z,y,vx,vz,r,me){if(y>D.Y+1||y<D.Y-1.9)return 0;const px=x-D
  const need=Math.atan2(pen,arm),t=clamp(D.th+sg*need,D.lo,D.hi),got=abs(t-D.th);D.th=t;D.mv=1;return got<need-.01?[(need-got)*arm,-sg*tx,-sg*tz]:0}
 function stepDoors(dt){const cx=cam.position.x,cz=cam.position.z;for(const D of DOORS){if(D.gone)continue;if(LIST.door[D.i].gone){D.gone=true;if(D.box)unreg(D.box);D.box=null;continue}const near=hypot(D.hx-cx,D.hz-cz)<45;if(!near&&!D.om)continue;if(D.lock)continue;
   if(G.mode=='play'&&P.hp>0&&hypot(P.p.x-D.hx,P.p.z-D.hz)<1.7){const m=doorHit(D,P.p.x,P.p.z,P.p.y,P.v.x,P.v.z,.25,true);if(m){P.p.x+=m[1]*m[0];P.p.z+=m[2]*m[0]}}
-  for(const s of soldiers)if(!s.dead&&!s.rd&&abs(s.x-D.hx)<1.6&&abs(s.z-D.hz)<1.6)doorHit(D,s.x,s.z,s.y,s.vx||0,s.vz||0,.24,false);
+  for(const s of soldiers)if(!s.dead&&!s.rd&&abs(s.x-D.hx)<1.6&&abs(s.z-D.hz)<1.6){const m=doorHit(D,s.x,s.z,s.y,s.vx||0,s.vz||0,.24,false);/* a man on the inside pulls it open */if(m&&s.spd>.3&&D.om<1){D.om=4.2;snd('clack',V(D.hx,D.Y,D.hz),.5)}}
   if(D.om){D.th+=D.om*dt;D.om*=exp(-dt*1.7);D.mv=1;if(D.th>D.hi||D.th<D.lo){D.th=clamp(D.th,D.lo,D.hi);if(abs(D.om)>2.4)snd('thud',V(D.hx+D.lx*D.w,D.Y,D.hz+D.lz*D.w),min(1,abs(D.om)*.12),1.3);D.om*=-.32}if(abs(D.om)<.05)D.om=0}
   if(D.mv){D.mv=0;doorShow(D)}}}
 function doorBlast(p,pw){for(const D of DOORS)if(!D.gone&&!D.lock){const X=D.hx+D.lx*D.w*.6-p.x,Z=D.hz+D.lz*D.w*.6-p.z,d=hypot(X,Z,(D.Y-p.y)*.5);if(d<9*pw){const tx=D.nx*cos(D.th)-D.dx*sin(D.th),tz=D.nz*cos(D.th)-D.dz*sin(D.th);D.om=clamp(D.om+(X*tx+Z*tz)/(d||1)*16*pw/(1+d*.6),-14,14)}}}
 /* a doorway that gives on to a wall is kept shut */
-for(const D of DOORS)if(D.lo>-.05&&D.hi<.4)D.lock=true,D.th0=0;doorsReset();
+for(const D of DOORS)if(D.hi<.45)D.lock=true,D.th0=0;doorsReset();

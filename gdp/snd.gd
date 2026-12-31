@@ -16,6 +16,8 @@ var dev := "?"
 var mus: AudioStreamPlayer
 var mvol := 0.0
 var mgoal := 0.0
+var duck := 0.0
+var vol := 1.0
 var rest := 0.6
 
 func _bus(n: String, to: String) -> int:
@@ -59,7 +61,7 @@ func queue(L: Array) -> void:
 		elif o.has("e"):
 			for i in 4: env[i] = lerpf(env[i], float(o.e[i]), .45)
 			_room(); ring.cutoff_hz = maxf(500, o.lp); AudioServer.set_bus_effect_enabled(1, 0, o.lp < 19000)
-			AudioServer.set_bus_volume_db(1, linear_to_db(maxf(.0001, float(o.vol))))
+			vol = float(o.vol)
 		elif o.has("k"):
 			if o.v <= .003: tank.stop(); continue
 			if not tank.playing and st.has(int(o.b)):
@@ -95,6 +97,8 @@ func _process(dt: float) -> void:
 	var now := Time.get_ticks_usec() / 1e6
 	for i in range(wait.size() - 1, -1, -1):
 		if wait[i][0] <= now: _play(wait[i][1]); wait.remove_at(i)
+	var t := 1.0 if main.hud and int(main.hud.o.get("talk", 0)) == 1 and main.hud.menu.cfg.duck == "On" else 0.0
+	duck = move_toward(duck, t, dt * (14.0 if t > duck else 2.4)); AudioServer.set_bus_volume_db(1, linear_to_db(maxf(.0001, vol)) - 26.0 * duck)
 	if mus.stream:
 		mvol = move_toward(mvol, mgoal, dt * (.45 if mgoal > mvol else .6)); mus.volume_db = linear_to_db(maxf(.0005, mvol))
 		if mvol > .001 and not mus.playing:
