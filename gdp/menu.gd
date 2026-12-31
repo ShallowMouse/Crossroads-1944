@@ -1,0 +1,514 @@
+extends Control
+## Title, briefing, settings, pause and debrief. One screen at a time over the live scene.
+## Orders are drawn on the map the way they were in 1944: ourselves in blue pencil, the enemy in red.
+
+const BONE := Color("ece6d6")
+const DIM := Color("a8a496")
+const FAINT := Color("ece6d6", .16)
+const COAL := Color("0c0d0a")
+const RED := Color("d5482f")
+const BLUE := Color("2c56a0")
+const CFG := "user://options.cfg"
+var hud
+var main
+var st: FontFile
+var b5: FontFile
+var b6: FontFile
+var bg := ColorRect.new()
+var hold := Control.new()          # the screen now showing
+var foot := HBoxContainer.new()
+var now := ""
+var back_to := ""
+var ready_ := false
+var pad := false
+var tab := 0
+var bad := ""
+var load_t := "Loading"
+var load_p := 0.0
+var binding = null
+var picker = null
+var cfg := {"mode": "Fullscreen", "vsync": "On", "cap": "Off", "fov": 62.0, "bright": 1.0}
+var binds := {}
+var des := Label.new()
+var dtt := Label.new()
+var dex := VBoxContainer.new()
+var amt := {"blur": 0.0, "dim": 1.0, "side": 0.0}
+var goal := {"blur": 0.0, "dim": 1.0, "side": 0.0}
+
+const ACT := [["KeyW", "Forward"], ["KeyS", "Back"], ["KeyA", "Left"], ["KeyD", "Right"], ["ShiftLeft", "Run, or steady your aim"], ["KeyC", "Crouch"], ["KeyZ", "Lie down"], ["Space", "Climb over"], ["KeyQ", "Lean left"], ["KeyE", "Lean right"], ["KeyR", "Reload"], ["KeyT", "Check ammunition"], ["Digit1", "First weapon"], ["Digit2", "Second weapon"], ["KeyG", "Throw grenade"], ["KeyH", "Throw smoke"], ["KeyF", "Use, treat or pick up"], ["KeyJ", "Take morphine"], ["KeyY", "Drag a wounded man"], ["Tab", "Speak an order"], ["KeyV", "Send the squad"], ["KeyX", "Squad, hold"], ["KeyB", "Squad, follow"], ["KeyN", "Call the mortars"], ["KeyM", "Compass"]]
+const GUN := {"Rifle": ["garand", "M1 Garand", "Eight rounds, one shot for each pull of the trigger. It hits hard right across this town, and the empty clip rings out when it is done."], "Carbine": ["carbine", "M1A1 carbine", "Fifteen light rounds and a folding stock, made for men who jump. Quick to bring up, weaker at a distance."], "Thompson": ["thompson", "M1A1 Thompson", "Thirty rounds, fully automatic. The best thing to be holding inside a house, and little use down a long street."]}
+
+# ---------------------------------------------------------------- drawing by hand
+static func _h(n: int) -> float: return fposmod(sin(float(n) * 127.1) * 43758.5453, 1.0) - .5
+## a soft wax pencil line, drawn as far as t
+static func pencil(c: CanvasItem, p: PackedVector2Array, col: Color, w: float, t := 1.0, sd := 1) -> void:
+	var L := 0.0; for i in range(1, p.size()): L += p[i].distance_to(p[i - 1])
+	if L < 1 or t <= 0: return
+	var q := PackedVector2Array(); var step := 7.0; var left := L * minf(t, 1.0); var i := 1; var a := p[0]; q.append(a)
+	while left > 0 and i < p.size():
+		var d := a.distance_to(p[i])
+		if d <= step: a = p[i]; left -= d; i += 1
+		else: a = a.move_toward(p[i], minf(step, left)); left -= step
+		q.append(a)
+	if q.size() < 2: return
+	for k in 3:
+		var o := PackedVector2Array()
+		for j in q.size(): o.append(q[j] + Vector2(_h(sd * 31 + k * 977 + j / 3), _h(sd * 57 + k * 613 + j / 3 + 9)) * w * .62)
+		c.draw_polyline(o, Color(col, [.50, .42, .38][k]), w * [1.0, .62, .34][k], true)
+
+class MapView extends Control:
+	var m
+	var tx: Texture2D = load("res://tx/map.jpg")
+	var t := 0.0
+	var hot := -1
+	var you = null
+	var yaw := 0.0
+	var ph := -1            # -1 shows all four
+	var pan := false
+	const X0 := -118.0
+	const X1 := 104.0
+	const Z0 := -132.0
+	const Z1 := 84.0
+	const WAY := [[[-78, 18.4], [-17.3, 3.6], [-4, .6]], [[-1, -3], [15, -29], [30, -55]], [[34.4, -63], [45, -80], [49, -88]], []]
+	const AIM := [[4, -3], [33, -60], [50.6, -92.2], [0, 3]]
+	func at(x: float, z: float) -> Vector2: return Vector2((x - X0) / (X1 - X0) * size.x, (z - Z0) / (Z1 - Z0) * size.y)
+	func _process(dt: float) -> void:
+		t += dt; queue_redraw()
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		for i in 9: draw_rect(r.grow(3 + i * 5).grow_individual(0, -6, 0, 8), Color(0, 0, 0, .055))
+		draw_texture_rect(tx, r, false); draw_rect(r, Color(.05, .05, .02, .16))
+		var k := size.x / 1000.0
+		for i in 4:
+			if ph >= 0 and i != ph: continue
+			var s := (t - .5 - i * .75) if ph < 0 else t - .3
+			var strong := hot < 0 or hot == i
+			var bl := Color(m.BLUE, 1.0 if strong else .35); var rd := Color(m.RED.darkened(.1), 1.0 if strong else .35)
+			var w := PackedVector2Array(); for q in WAY[i]: w.append(at(q[0], q[1]))
+			if w.size():
+				m.pencil(self, w, bl, 9 * k, s / .7, i + 3)
+				if s > .7:
+					var e := w[-1]; var d := (e - w[-2]).normalized(); m.pencil(self, PackedVector2Array([e - d.rotated(.55) * 30 * k, e, e - d.rotated(-.55) * 30 * k]), bl, 9 * k, (s - .7) / .15, i + 9)
+			if i == 3:
+				for a in [[[-52, 102], [-31, 62], [-9, 17]], [[-90, 36], [-52, 27], [-20, 13]]]:
+					var v := PackedVector2Array(); for q in a: v.append(at(q[0], q[1]))
+					if v[0].y > size.y: v[0] = v[0].lerp(v[1], (v[0].y - size.y + 14) / (v[0].y - v[1].y))
+					m.pencil(self, v, rd, 8 * k, s / .7, 21); var e := v[-1]; var d := (e - v[-2]).normalized()
+					if s > .7: m.pencil(self, PackedVector2Array([e - d.rotated(.55) * 28 * k, e, e - d.rotated(-.55) * 28 * k]), rd, 8 * k, (s - .7) / .15, 22)
+			var c := at(AIM[i][0], AIM[i][1]); var ring := PackedVector2Array(); var R := (44.0 if i != 3 else 72.0) * k
+			for j in 34: var a := j / 30.0 * TAU - 1.9; ring.append(c + Vector2(cos(a), sin(a) * .9) * R * (1 + .05 * sin(a * 2 + i) + j * .0028))
+			m.pencil(self, ring, bl if i == 3 else rd, 7 * k, (s - .75) / .5, i + 40)
+			if s > 1.1 and ph < 0:
+				var n: Vector2 = c + ([Vector2(-20, -62), Vector2(-104, 16), Vector2(64, 24), Vector2(84, 74)][i]) * k
+				draw_string(m.st, n, str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, int(62 * k), Color(m.BLUE.darkened(.25) if i == 3 else rd.darkened(.12), .92 if strong else .35))
+		if you != null:
+			var p := at(you[0], you[1]).clamp(Vector2(20, 20), size - Vector2(20, 20)); var f := Vector2(-sin(yaw), -cos(yaw)); var g := f.orthogonal(); var u := 26 * k
+			var w := u * 1.5
+			var q := func(z: float) -> PackedVector2Array: return PackedVector2Array([p + f * z * 1.25, p - f * z * .8 + g * z * .78, p - f * z * .35, p - f * z * .8 - g * z * .78])
+			var o: PackedVector2Array = q.call(w * 1.28); draw_colored_polygon(o, m.COAL); draw_colored_polygon(q.call(w), m.BONE)
+
+## a line of the main menus
+class Item extends Control:
+	var m
+	var text := ""
+	var hint := ""
+	var act: Callable
+	var size_ := 40
+	var a := 0.0
+	var off := false
+	var strong := false
+	func _init(_m, t: String, f: Callable, h := "", s := 40) -> void:
+		m = _m; text = t; act = f; hint = h; size_ = s; focus_mode = FOCUS_ALL; mouse_filter = MOUSE_FILTER_STOP; mouse_default_cursor_shape = CURSOR_POINTING_HAND; custom_minimum_size = Vector2(520, s * 1.55)
+		mouse_entered.connect(func(): if not off: grab_focus()); focus_entered.connect(func(): m.moved(self)); focus_exited.connect(queue_redraw)
+	func _gui_input(e: InputEvent) -> void:
+		if off: return
+		if e.is_action_pressed("ui_accept") or e is InputEventMouseButton and e.pressed and e.button_index == 1: accept_event(); m.ui("ok"); act.call()
+	func _process(dt: float) -> void:
+		var g := 1.0 if has_focus() and not off else 0.0
+		if a != g: a = lerpf(a, g, 1 - exp(-dt * 16)); queue_redraw(); if absf(a - g) < .004: a = g
+	func _draw() -> void:
+		var y := size.y * .5 + size_ * .35; var x := 26 * a
+		if strong:
+			var w: float = m.b6.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_).x + 76
+			draw_rect(Rect2(0, 0, w, size.y), Color(m.BONE, .92 + .08 * a)); draw_string(m.b6, Vector2(38, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, m.COAL)
+			if a > .02: m.pencil(self, PackedVector2Array([Vector2(0, size.y + 9), Vector2(w * a, size.y + 6)]), m.RED, 6, 1, 4)
+			return
+		if a > .02: m.pencil(self, PackedVector2Array([Vector2(2, size.y * .5 - size_ * .30), Vector2(6, size.y * .5 + size_ * .36 * a)]), m.RED, size_ * .17, 1, 7)
+		draw_string(m.b6, Vector2(x, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_, Color(m.DIM, .35) if off else m.DIM.lerp(m.BONE, a))
+
+## one setting: name on the left, what it is set to on the right
+class Row extends Control:
+	var m
+	var name_ := ""
+	var kind := "pick"        # pick, slide, key, act, list
+	var opts: Array = []
+	var val
+	var lo := 0.0
+	var hi := 1.0
+	var st_ := .05
+	var show_: Callable
+	var put: Callable
+	var hint := ""
+	var extra: Callable
+	var a := 0.0
+	var drag := false
+	func _init() -> void:
+		focus_mode = FOCUS_ALL; mouse_filter = MOUSE_FILTER_STOP; custom_minimum_size = Vector2(0, 58); size_flags_horizontal = SIZE_EXPAND_FILL
+		focus_entered.connect(func(): m.moved(self)); mouse_entered.connect(func(): if m.picker == null and m.binding == null: grab_focus())
+	func _process(dt: float) -> void:
+		var g := 1.0 if has_focus() else 0.0
+		if a != g: a = lerpf(a, g, 1 - exp(-dt * 18)); queue_redraw(); if absf(a - g) < .004: a = g
+	func _x0() -> float: return size.x * .50
+	func step(d: int) -> void:
+		if kind == "pick":
+			var i := opts.find(val); var n := clampi(i + d, 0, opts.size() - 1) if i >= 0 else 0
+			if n != i: val = opts[n]; m.ui("move"); put.call(val); queue_redraw()
+		elif kind == "slide": setv(val + d * st_, true)
+	func setv(v: float, snd := false) -> void:
+		v = clampf(snappedf(v, st_), lo, hi)
+		if v != val: val = v; put.call(v); queue_redraw(); if snd: m.ui("move")
+	func _track() -> Rect2: return Rect2(_x0(), size.y / 2 - 3, size.x * .5 - 118, 6)
+	func _gui_input(e: InputEvent) -> void:
+		if e.is_action_pressed("ui_left", true): accept_event(); step(-1)
+		elif e.is_action_pressed("ui_right", true): accept_event(); step(1)
+		elif e.is_action_pressed("ui_accept"):
+			accept_event()
+			if kind == "pick": val = opts[(opts.find(val) + 1) % opts.size()]; m.ui("ok"); put.call(val); queue_redraw()
+			elif kind != "slide": m.ui("ok"); put.call(self)
+		elif e is InputEventMouseButton and e.button_index == 1:
+			accept_event()
+			if not e.pressed: drag = false; return
+			if kind == "slide":
+				if e.position.x > _x0() - 20: drag = true; var t := _track(); setv(lerpf(lo, hi, (e.position.x - t.position.x) / t.size.x))
+			elif kind == "pick":
+				if e.position.x > _x0(): step(-1 if e.position.x < _x0() + size.x * .22 else 1)
+			else: m.ui("ok"); put.call(self)
+		elif e is InputEventMouseMotion and drag: var t := _track(); setv(lerpf(lo, hi, (e.position.x - t.position.x) / t.size.x))
+	func _draw() -> void:
+		var y := size.y * .5 + 8; var c: Color = m.DIM.lerp(m.BONE, a); var x := _x0()
+		draw_rect(Rect2(0, 0, size.x, size.y - 4), Color(m.BONE, .035 + .075 * a))
+		if a > .02: m.pencil(self, PackedVector2Array([Vector2(3, 9), Vector2(5, 9 + (size.y - 22) * a)]), m.RED, 6, 1, 5)
+		draw_string(m.b5, Vector2(24, y), name_, HORIZONTAL_ALIGNMENT_LEFT, x - 34, 22, c)
+		var w := size.x - x - 22; var v: String = show_.call(val) if show_.is_valid() else str(val)
+		match kind:
+			"slide":
+				var t := _track(); var k: float = (val - lo) / (hi - lo)
+				draw_rect(t, Color(m.BONE, .18)); draw_rect(Rect2(t.position, Vector2(t.size.x * k, t.size.y)), c); draw_rect(Rect2(t.position.x + t.size.x * k - 4, t.position.y - 8, 8, 22), m.BONE)
+				draw_string(m.b6, Vector2(size.x - 104, y), v, HORIZONTAL_ALIGNMENT_RIGHT, 82, 21, c)
+			"pick":
+				var i := opts.find(val); draw_string(m.b6, Vector2(x + 30, y - (4 if opts.size() > 2 else 0)), v, HORIZONTAL_ALIGNMENT_CENTER, w - 60, 21, c)
+				for d in [-1, 1]:
+					var on: bool = (i > 0) if d < 0 else (i < opts.size() - 1); var q := Vector2(x + 10 if d < 0 else size.x - 32, size.y / 2 - 2)
+					draw_polyline(PackedVector2Array([q + Vector2(-5 * d, -8), q + Vector2(4 * d, 0), q + Vector2(-5 * d, 8)]), Color(c, 1.0 if on else .18), 2.5, true)
+				if opts.size() > 2:
+					var n := opts.size(); var pw := minf(26, (w - 80) / n)
+					for j in n: draw_rect(Rect2(x + 30 + (w - 60) / 2 - n * pw / 2 + j * pw + 2, size.y - 16, pw - 4, 3), Color(m.BONE, .9 if j == i else .2))
+			_:
+				if kind == "key": draw_rect(Rect2(x + w / 2 - 84, 8, 168, size.y - 20), Color(m.BONE, .10 + .06 * a))
+				draw_string(m.b6, Vector2(x + 10, y), "Press a key" if m.binding == self else v, HORIZONTAL_ALIGNMENT_CENTER, w - 20, 21, m.RED.lightened(.25) if m.binding == self else c)
+
+# ---------------------------------------------------------------- set up
+func _ready() -> void:
+	st = hud.st; b5 = hud.b5; b6 = hud.b6; main = hud.main
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE
+	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT); bg.mouse_filter = MOUSE_FILTER_IGNORE; var sm := ShaderMaterial.new(); sm.shader = load("res://sh/menu.gdshader"); bg.material = sm; add_child(bg)
+	hold.set_anchors_and_offsets_preset(PRESET_FULL_RECT); hold.mouse_filter = MOUSE_FILTER_IGNORE; add_child(hold)
+	foot.add_theme_constant_override("separation", 34); foot.anchor_left = 0; foot.anchor_right = 1; foot.anchor_top = 1; foot.anchor_bottom = 1; foot.offset_left = 120; foot.offset_right = -120; foot.offset_top = -66; foot.offset_bottom = -30; add_child(foot)
+	var c := ConfigFile.new()
+	if c.load(CFG) == OK:
+		for k in cfg: cfg[k] = c.get_value("display", k, cfg[k])
+		if c.has_section("keys"): for k in c.get_section_keys("keys"): binds[k] = int(c.get_value("keys", k))
+	for q in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		var j := InputEventJoypadButton.new(); j.button_index = q[1]; j.device = -1; if not InputMap.action_has_event(q[0], j): InputMap.action_add_event(q[0], j)
+	display(); show_("load")
+
+func keep() -> void:
+	var c := ConfigFile.new(); for k in cfg: c.set_value("display", k, cfg[k])
+	for k in binds: c.set_value("keys", k, binds[k])
+	c.save(CFG)
+
+func display() -> void:
+	var w := get_window(); var want := Window.MODE_WINDOWED if cfg.mode == "Window" else Window.MODE_FULLSCREEN
+	if not OS.has_environment("CR_TEST"):
+		if w.mode != want: w.mode = want
+		DisplayServer.window_set_vsync_mode({"On": DisplayServer.VSYNC_ENABLED, "Low delay": DisplayServer.VSYNC_MAILBOX, "Off": DisplayServer.VSYNC_DISABLED}.get(cfg.vsync, DisplayServer.VSYNC_ENABLED))
+	Engine.max_fps = 0 if cfg.cap == "Off" else int(cfg.cap)
+
+func fov(f: float) -> float: return rad_to_deg(2 * atan(tan(deg_to_rad(f) / 2) * tan(deg_to_rad(cfg.fov) / 2) / tan(deg_to_rad(62.0) / 2))) if now == "" or now == "pause" else f
+
+func ui(k: String) -> void: main.tell({"ui": k})
+func moved(c: Control) -> void:
+	ui("move"); c.queue_redraw()
+	if now in ["main", "pause"] and des.is_inside_tree(): des.text = c.hint
+	if now == "settings" and c is Row:
+		dtt.text = c.name_; des.text = c.hint
+		for x in dex.get_children(): x.queue_free()
+		hud.lvl = null
+		if c.extra.is_valid(): c.extra.call(dex)
+
+# ---------------------------------------------------------------- which screen
+func update(o: Dictionary) -> void:
+	if not ready_ or now in ["load", "title"]: return
+	var want := ""
+	if o.get("menu", false): want = "main"
+	elif o.get("end", false): want = "end"
+	elif o.get("dead", false): want = "dead"
+	elif o.get("panel", false): want = "pause"
+	if want == "":
+		if now != "": show_("")
+		return
+	var fresh := now == ""                                             # straight out of the fighting
+	fresh = fresh or want in ["dead", "end"] and now != want
+	fresh = fresh or want == "pause" and not now in ["pause", "settings"]
+	fresh = fresh or want == "main" and (now in ["pause", "dead", "end"] or now == "settings" and back_to == "pause")
+	if fresh: back_to = ""; show_(want)
+
+func open() -> bool: return now != ""
+
+func show_(s: String) -> void:
+	var old := hold; now = s; picker = null; binding = null
+	if old.get_child_count():
+		hold = Control.new(); hold.set_anchors_and_offsets_preset(PRESET_FULL_RECT); hold.mouse_filter = MOUSE_FILTER_IGNORE; add_child(hold); move_child(foot, -1)
+		old.process_mode = PROCESS_MODE_DISABLED; var w := create_tween(); w.tween_property(old, "modulate:a", 0.0, .16); w.tween_callback(old.queue_free)
+		for c in old.find_children("*", "Control", true, false): c.focus_mode = FOCUS_NONE; c.mouse_filter = MOUSE_FILTER_IGNORE
+	for c in foot.get_children(): c.queue_free()
+	des = Label.new(); dtt = Label.new(); dex = VBoxContainer.new(); hud.lvl = null
+	var gl: Array = {"load": [0, 1, 0], "title": [0, 0, .55], "main": [0, .04, 1], "brief": [4.2, .66, .3], "settings": [4.6, .74, 0], "pause": [3.4, .5, .8], "dead": [4.4, .72, .3], "end": [4.2, .6, .5], "": [0, 0, 0]}[s]; goal = {"blur": float(gl[0]), "dim": float(gl[1]), "side": float(gl[2])}
+	main.tell({"mon": s == "settings" and tab == 4})
+	match s:
+		"load": _load()
+		"title": _title()
+		"main": _main()
+		"brief": _brief()
+		"settings": main.tell({"dev": 1}); _settings()
+		"pause": _pause()
+		"dead": _dead()
+		"end": _end()
+	_foot()
+
+func _foot() -> void:
+	for c in foot.get_children(): c.queue_free()
+	var L: Array = {"main": [["Enter", "A", "Select"]], "brief": [["Enter", "A", "Select"], ["Esc", "B", "Back"]], "settings": [["Q  E", "LB  RB", "Change page"], ["Left  Right", "Left  Right", "Change"], ["Esc", "B", "Back"]], "pause": [["Enter", "A", "Select"], ["Esc", "B", "Back to it"]], "dead": [["Enter", "A", "Select"]], "end": [["Enter", "A", "Select"]]}.get(now, [])
+	for q in L:
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); var k := _t(q[1] if pad else q[0], b6, 17, COAL); k.add_theme_stylebox_override("normal", _flat(Color(DIM, .9), 9, 2)); h.add_child(k); h.add_child(_t(q[2], b5, 18, DIM)); foot.add_child(h)
+	if now == "main":
+		var s := Control.new(); s.size_flags_horizontal = SIZE_EXPAND_FILL; foot.add_child(s); foot.add_child(_t("Version " + hud.upd.mine(), b5, 18, DIM))
+
+func _flat(c: Color, px := 0.0, py := 0.0) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new(); s.bg_color = c; s.content_margin_left = px; s.content_margin_right = px; s.content_margin_top = py; s.content_margin_bottom = py; return s
+func _t(t: String, f: FontFile, s: int, c := BONE, wrap := 0.0) -> Label:
+	var l := Label.new(); l.text = t; l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", s); l.add_theme_color_override("font_color", c); l.mouse_filter = MOUSE_FILTER_IGNORE
+	if wrap > 0: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = wrap
+	return l
+func _dress(l: Label, f: FontFile, s: int, c: Color, wrap: float) -> Label:
+	l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", s); l.add_theme_color_override("font_color", c); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = wrap; return l
+
+## things arrive one after another, from the left
+func _enter(l: Array, from := .05, gap := .045, dx := -26.0) -> void:
+	for i in l.size():
+		var c: Control = l[i]; c.modulate.a = 0.0; var w := create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		w.tween_property(c, "modulate:a", 1.0, .32).set_delay(from + i * gap)
+		if not c.get_parent() is Container: var x := c.position.x; c.position.x = x + dx; w.tween_property(c, "position:x", x, .42).set_delay(from + i * gap)
+
+func _name(big: int) -> Control:
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", int(-big * .34)); v.mouse_filter = MOUSE_FILTER_IGNORE; v.add_child(_t("Crossroads", st, big)); v.add_child(_t("1944", st, big)); return v
+
+func _load() -> void:
+	var m := MapView.new(); m.m = self; m.t = -99; m.size = Vector2(2300, 2238); m.position = Vector2(-120, -620); m.modulate = Color(.30, .31, .27); hold.add_child(m)
+	create_tween().tween_property(m, "position", Vector2(-330, -760), 40.0)
+	var n := _name(132); n.position = Vector2(116, 590); hold.add_child(n)
+	var l := _t(load_t, b5, 22, DIM); l.position = Vector2(122, 912); l.name = "say"; hold.add_child(l)
+	var b := Control.new(); b.position = Vector2(122, 966); b.name = "line"; b.set_meta("p", 0.0); b.draw.connect(func(): pencil(b, PackedVector2Array([Vector2(0, 0), Vector2(1676, 2)]), Color(BONE, .16), 5, 1, 2); pencil(b, PackedVector2Array([Vector2(0, 0), Vector2(1676, 2)]), RED, 7, b.get_meta("p"), 2)); hold.add_child(b)
+
+func progress(t: String) -> void:
+	load_t = t; load_p = minf(load_p + (.96 - load_p) * .16, .96)
+func loaded() -> void:
+	ready_ = true; load_p = 1.0
+	await get_tree().create_timer(.35).timeout
+	if now == "load": show_("title"); if OS.has_environment("CR_TEST"): return
+func fatal(t: String) -> void:
+	bad = t; if now != "load": show_("load")
+	hold.get_node("say").queue_free(); var l := _t("The game could not start.\n" + t + "\nPlease send this text.", b5, 22, BONE, 1100); l.position = Vector2(122, 200); hold.add_child(l)
+
+func _title() -> void:
+	var n := _name(190); n.position = Vector2(112, 452); hold.add_child(n)
+	var d := _t("Carentan, Normandy. 12 June 1944.", b5, 28, BONE); d.position = Vector2(122, 890); hold.add_child(d)
+	var p := _t("Press any key", b6, 24, BONE); p.position = Vector2(122, 966); p.name = "any"; hold.add_child(p); _enter([n, d, p], .3, .25)
+
+func _main() -> void:
+	var n := _name(118); n.position = Vector2(114, 92); hold.add_child(n)
+	var L: Array = [["Fight for Carentan", func(): show_("brief"), "Take the junction with the 506th, street by street, and hold it against the counter-attack."], ["Settings", func(): back_to = "main"; show_("settings"), "Picture, sound, controls and your microphone."]]
+	var v := VBoxContainer.new(); v.position = Vector2(120, 430); v.add_theme_constant_override("separation", 4); hold.add_child(v); var it: Array = []
+	for q in L: var i := Item.new(self, q[0], q[1], q[2]); v.add_child(i); it.append(i)
+	var u: Item = Item.new(self, "Update", hud.upd.press, ""); u.name = "upd"; v.add_child(u); it.append(u); hud.upd.item = u; hud.upd.paint()
+	var x := Item.new(self, "Quit", func(): get_tree().quit(), "Leave the game."); v.add_child(x); it.append(x)
+	_dress(des, b5, 22, BONE, 520); des.position = Vector2(122, 790); hold.add_child(des); _enter([n] + it + [des]); it[0].grab_focus.call_deferred()
+
+func _brief() -> void:
+	var mv := MapView.new(); mv.m = self; mv.size = Vector2(900, 876); mv.position = Vector2(908, 92); mv.pivot_offset = mv.size / 2; mv.rotation = deg_to_rad(1.1); hold.add_child(mv)
+	mv.modulate.a = 0.0; create_tween().tween_property(mv, "modulate:a", 1.0, .4)
+	var t := _t("The road junction", st, 74); t.position = Vector2(116, 72); hold.add_child(t)
+	var d := _t("The 506th comes down the road from Auvers at first light. The junction outside Carentan has to be ours, and stay ours. If you fall, the next man carries on.", b5, 22, DIM, 700); d.position = Vector2(120, 172); hold.add_child(d)
+	var ob := VBoxContainer.new(); ob.position = Vector2(120, 290); ob.add_theme_constant_override("separation", 6); hold.add_child(ob)
+	for i in 4:
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 20); h.mouse_filter = MOUSE_FILTER_STOP; var num := _t(str(i + 1), st, 32, RED.lightened(.12) if i < 3 else BLUE.lightened(.42)); num.custom_minimum_size.x = 26; h.add_child(num)
+		h.add_child(_t(["Get down the road and into the houses at the fork", "Clear the Rue de l’Octroi, house by house", "Put a charge on the anti-tank gun", "Hold the junction until the 2nd Armored arrives"][i], b5, 23)); h.mouse_entered.connect(func(): mv.hot = i); h.mouse_exited.connect(func(): mv.hot = -1); ob.add_child(h)
+	var g := Control.new(); g.position = Vector2(120, 486); g.size = Vector2(700, 236); hold.add_child(g); var im := TextureRect.new(); im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; im.position = Vector2(0, 0); im.size = Vector2(700, 160); g.add_child(im)
+	var gt := _t("", b5, 20, DIM, 700); gt.position = Vector2(0, 168); g.add_child(gt)
+	var set_gun := func(k: String): im.texture = load("res://tx/gun_%s.png" % GUN[k][0]); gt.text = GUN[k][2]; im.modulate.a = 0; im.position.x = 30; var w := create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); w.tween_property(im, "modulate:a", 1.0, .25); w.tween_property(im, "position:x", 0.0, .35)
+	var S: Dictionary = main.st.S; var rows := VBoxContainer.new(); rows.position = Vector2(120, 734); rows.size.x = 700; rows.custom_minimum_size.x = 700; rows.add_theme_constant_override("separation", 0); hold.add_child(rows)
+	var a := _row("You carry", "pick", S.arm, func(v): js("arm", v); set_gun.call(v)); a.opts = main.st.OPT.arm; a.show_ = func(v): return GUN[v][1]
+	var b := _row("Difficulty", "pick", S.level, func(v): js("level", v)); b.opts = main.st.OPT.level
+	rows.add_child(a); rows.add_child(b); set_gun.call(S.arm)
+	var go := Item.new(self, "Start mission", func(): main.tell({"click": "go"}), "", 32); go.strong = true; go.position = Vector2(120, 876); go.size = Vector2(320, 66); go.custom_minimum_size = Vector2(320, 66); hold.add_child(go)
+	_enter([t, d, ob, g, rows, go]); go.grab_focus.call_deferred()
+
+func _side(l: Array) -> Array:
+	var v := VBoxContainer.new(); v.position = Vector2(120, 330); v.add_theme_constant_override("separation", 2); hold.add_child(v); var it: Array = []
+	for q in l: var i := Item.new(self, q[0], q[1], q[2], 36); v.add_child(i); it.append(i)
+	_dress(des, b5, 21, DIM, 480); des.position = Vector2(122, 760); hold.add_child(des); it[0].grab_focus.call_deferred(); return it
+
+func _pause() -> void:
+	var o: Dictionary = hud.o; var ph: int = o.get("ph", 0)
+	var t := _t("Paused", st, 92); t.position = Vector2(114, 150); hold.add_child(t)
+	var it := _side([["Back to it", func(): main.tell({"click": "bres"}), "Carry on where you left off."], ["Settings", func(): back_to = "pause"; show_("settings"), "Picture, sound, controls and your microphone."], ["Restart this objective", func(): main.tell({"click": "bcp"}), "Start again from the beginning of this objective."], ["Restart mission", func(): main.tell({"click": "bnew"}), "Go back to the road outside Carentan."], ["Main menu", func(): main.tell({"click": "tomenu"}), "Leave this mission. What you have done so far is lost."], ["Quit to desktop", func(): get_tree().quit(), "Leave the game."]])
+	var mv := MapView.new(); mv.m = self; mv.size = Vector2(640, 623); mv.position = Vector2(1130, 104); mv.pivot_offset = mv.size / 2; mv.rotation = deg_to_rad(-1.2); mv.ph = ph; mv.you = o.get("pos"); mv.yaw = o.get("yaw", 0.0); hold.add_child(mv)
+	var w := _t(str(o.get("bt", "")).replace("'", "’"), st, 34, BONE, 660); w.position = Vector2(1124, 762); hold.add_child(w)
+	var d := _t("%s\n\n%d men still with you." % [o.get("bd", ""), int(o.get("men", 0))], b5, 21, DIM, 640); d.position = Vector2(1126, 820); hold.add_child(d); _enter([t] + it + [mv, w, d], .02, .03)
+
+func _dead() -> void:
+	var t := _t("The platoon is finished", st, 92); t.position = Vector2(114, 250); hold.add_child(t)
+	var d := _t("Nobody is left to carry on. Command can send a fresh group to try this stage again.", b5, 26, DIM, 900); d.position = Vector2(120, 376); hold.add_child(d)
+	var v := VBoxContainer.new(); v.position = Vector2(120, 520); hold.add_child(v); var a := Item.new(self, "Try again", func(): main.tell({"click": "retry"})); var b := Item.new(self, "Main menu", func(): main.tell({"click": "tomenu"})); v.add_child(a); v.add_child(b); _enter([t, d, a, b], .3, .12); a.grab_focus.call_deferred()
+
+func _end() -> void:
+	var t := _t("The junction held", st, 104); t.position = Vector2(112, 130); hold.add_child(t)
+	var d := _t("Shermans of the 2nd Armored are coming up through Carentan. The road between the beaches stays open.", b5, 26, DIM, 900); d.position = Vector2(120, 272); hold.add_child(d)
+	var g := VBoxContainer.new(); g.position = Vector2(120, 392); g.custom_minimum_size.x = 880; g.add_theme_constant_override("separation", 0); hold.add_child(g); var r: Array = []
+	for q in (hud.o.es if hud.o.get("es") is Array else []):
+		var h := PanelContainer.new(); h.add_theme_stylebox_override("panel", _flat(Color(BONE, .05), 22, 9)); var x := HBoxContainer.new(); var n := _t(str(q[0]), b5, 24, DIM); n.size_flags_horizontal = SIZE_EXPAND_FILL; x.add_child(n); x.add_child(_t(str(q[1]), b6, 28)); h.add_child(x); var mg := MarginContainer.new(); mg.add_theme_constant_override("margin_bottom", 4); mg.add_child(h); g.add_child(mg); r.append(mg)
+	var mv := MapView.new(); mv.m = self; mv.size = Vector2(700, 681); mv.position = Vector2(1096, 176); mv.pivot_offset = mv.size / 2; mv.rotation = deg_to_rad(1.3); hold.add_child(mv)
+	var v := HBoxContainer.new(); v.position = Vector2(120, 884); hold.add_child(v); var a := Item.new(self, "Fight again", func(): main.tell({"click": "again"}), "", 34); var b := Item.new(self, "Main menu", func(): main.tell({"click": "tomenu"}), "", 34)
+	for i in [a, b]: i.custom_minimum_size.x = 300; v.add_child(i)
+	_enter([t, d, mv] + r + [a, b], .3, .09); a.grab_focus.call_deferred()
+
+# ---------------------------------------------------------------- settings
+const TABS := ["Game", "Controls", "Picture", "Sound", "Microphone"]
+func js(k: String, v) -> void: main.st.S[k] = v; main.tell({"opt": {"k": k, "v": v}})
+func _row(n: String, k: String, v, f: Callable, h := "") -> Row:
+	var r := Row.new(); r.m = self; r.name_ = n; r.kind = k; r.val = v; r.put = f; r.hint = h; return r
+func _pick(k: String, n: String, h: String) -> Row: var r := _row(n, "pick", main.st.S[k], func(v): js(k, v), h); r.opts = main.st.OPT[k]; return r
+func _loc(k: String, n: String, l: Array, h: String) -> Row: var r := _row(n, "pick", cfg[k], func(v): cfg[k] = v; keep(); display(), h); r.opts = l; return r
+func _slide(n: String, v: float, lo: float, hi: float, s: float, f: Callable, sh: Callable, h: String) -> Row: var r := _row(n, "slide", v, f, h); r.lo = lo; r.hi = hi; r.st_ = s; r.show_ = sh; return r
+
+func _settings() -> void:
+	var t := _t("Settings", st, 74); t.position = Vector2(116, 62); hold.add_child(t)
+	var tb := HBoxContainer.new(); tb.position = Vector2(120, 176); tb.add_theme_constant_override("separation", 44); hold.add_child(tb)
+	for i in TABS.size():
+		var l := _t(TABS[i], b6, 27, BONE if i == tab else DIM); l.mouse_filter = MOUSE_FILTER_STOP; l.mouse_default_cursor_shape = CURSOR_POINTING_HAND; tb.add_child(l)
+		l.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == 1: page(i))
+		if i == tab: l.draw.connect(func(): pencil(l, PackedVector2Array([Vector2(-2, l.size.y + 5), Vector2(l.size.x + 3, l.size.y + 2)]), RED, 6, 1, i + 2))
+	var sc := ScrollContainer.new(); sc.position = Vector2(120, 248); sc.size = Vector2(1010, 740); sc.follow_focus = true; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; hold.add_child(sc)
+	var v := VBoxContainer.new(); v.size_flags_horizontal = SIZE_EXPAND_FILL; v.add_theme_constant_override("separation", 0); sc.add_child(v)
+	var rows: Array = []; var S: Dictionary = main.st.S; var pc := func(x): return "%d%%" % roundi(x * 100)
+	match tab:
+		0: rows = [_pick("level", "Difficulty", "How quickly and how well the enemy shoots. Men on both sides are hurt just as badly either way."), _pick("aids", "Game aids", "Shows a crosshair, an ammunition count and a mark when you hit, and wounds bleed more slowly. Without them you have your eyes and your sights."), _pick("subs", "Subtitles", "Writes out what men near you shout, with German put into English."), _pick("blood", "Blood and wounds", "Full shows wounds as they would be. Reduced leaves out the worst of it.")]
+		1:
+			rows = [_slide("Look speed", float(str(S.sens).trim_suffix("x")), .2, 3.0, .05, func(x): js("sens", "%.2fx" % x), func(x): return "%.2f" % x, "How far you turn when you move the mouse. It slows down by itself while you aim."), _pick("inv", "Turn look up and down around", "Push the mouse forward to look down.")]
+			for a in ACT: var r := _row(a[1], "key", a[0], func(q): binding = q; q.queue_redraw(), "Press Enter or click, then press the new key. If it is already in use, the two swap. Fire, aim and Escape stay where they are."); r.show_ = keyname; rows.append(r)
+			rows.append(_row("Put all keys back", "act", "Reset", func(_q): binds.clear(); keep(); page(1), "Goes back to the keys the game came with."))
+		2:
+			var b := _loc("mode", "Window", ["Fullscreen", "Window"], "F11 changes this at any time."); var q := _pick("quality", "Detail", "Shadows, bounced light, reflections, grass and how far fine detail reaches. High suits an RTX 2070 Super."); var u := _pick("ups", "Upscaling", "Draws fewer pixels and rebuilds the rest. NVIDIA DLSS is used when it is installed, otherwise the built-in upscaler."); u.extra = func(x): hud.dlss_row(x)
+			rows = [b, q, u, _slide("Field of view", cfg.fov, 50, 80, 1, func(x): cfg.fov = x; keep(), func(x): return "%d°" % x, "How wide you see, from top to bottom. 62 is close to what the eye takes in clearly at a desk."), _slide("Brightness", cfg.bright, .6, 1.6, .05, func(x): cfg.bright = x; keep(), pc, "Turn it up if you cannot make out men in dark rooms."), _loc("vsync", "Match the screen’s refresh", ["On", "Low delay", "Off"], "On stops the picture tearing. Low delay does too, on most screens, and answers the mouse sooner. Off is quickest, but the picture may tear."), _loc("cap", "Limit frames a second", ["Off", "60", "90", "120", "144"], "Keeps the graphics card cooler and quieter.")]
+		3: rows = [_slide("Volume", float(S.vol), 0, 1, .05, func(x): js("vol", x); js("sound", "On"), pc, "Everything you hear."), _slide("Voices", float(S.vvol), 0, 1.5, .05, func(x): js("vvol", x), pc, "Shouting, on both sides, against the rest of the sound."), _pick("voice", "Cries of the wounded", "On is how it was. Fewer cries leaves most of them out. Off silences all voices."), _devrow("out", "Play sound through")]
+		4:
+			var ex := func(x):
+				x.add_child(_t("“Squad, move up to that wall”\n“Covering fire on that window”\n“Throw some smoke”\n“First team, flank left”\n“Carrow, hold there”\n“Where are they?”", b5, 21, BONE, 560))
+			var lv := func(x): hud.lvt = _t("", b5, 20, DIM, 560); x.add_child(hud.lvt); hud.lvl = ProgressBar.new(); hud.lvl.show_percentage = false; hud.lvl.max_value = 1.0; hud.lvl.step = .005; hud.lvl.custom_minimum_size = Vector2(560, 14); hud.lvl.add_theme_stylebox_override("background", _flat(Color(BONE, .14))); hud.lvl.add_theme_stylebox_override("fill", _flat(BONE)); x.add_child(hud.lvl); hud._level()
+			var a := _pick("mic", "Speak your orders", "Hold the key, say what you want done, and let go. Your men hear you if they are close enough. Nothing is recorded or sent anywhere."); a.extra = ex
+			var k := _row("Key to hold", "key", "Tab", func(q): binding = q; q.queue_redraw(), "Press Enter or click, then press the new key. The side buttons of the mouse always work too."); k.show_ = keyname
+			var d := _devrow("inp", "Listen with"); d.extra = lv; rows = [a, d, k]
+	for r in rows: v.add_child(r)
+	_dress(dtt, b6, 28, BONE, 560); _dress(des, b5, 22, DIM, 560); var side := VBoxContainer.new(); side.position = Vector2(1220, 252); side.custom_minimum_size.x = 560; side.add_theme_constant_override("separation", 16); dex.add_theme_constant_override("separation", 14); side.add_child(dtt); side.add_child(des); side.add_child(dex); hold.add_child(side)
+	_enter([t, tb, sc, side], .02, .05); rows[0].grab_focus.call_deferred()
+
+func page(i: int) -> void: tab = wrapi(i, 0, TABS.size()); ui("ok"); show_("settings")
+
+func _devrow(k: String, n: String) -> Row:
+	var r := _row(n, "list", main.st.S.get(k, "Windows default"), func(q): _choose(q, k), "The names are the ones Windows uses. If a device is unplugged, the Windows default takes over.")
+	r.show_ = func(v): return v if v == "Windows default" or v in main.st.get("dev", {}).get(k, [v]) else v + " (not connected)"
+	return r
+
+func _choose(r: Row, k: String) -> void:
+	var l: Array = ["Windows default"]; l.append_array(main.st.get("dev", {}).get(k, [])); var p := ColorRect.new(); p.color = Color(0, 0, 0, .55); p.set_anchors_and_offsets_preset(PRESET_FULL_RECT); hold.add_child(p); picker = p
+	var x := PanelContainer.new(); x.add_theme_stylebox_override("panel", _flat(Color("181914"), 44, 34)); x.position = Vector2(560, 220); x.custom_minimum_size.x = 800; p.add_child(x); var v := VBoxContainer.new(); x.add_child(v); v.add_child(_t(r.name_, st, 42)); var done := func(): picker = null; p.queue_free(); r.grab_focus()
+	p.set_meta("done", done); var f: Item = null
+	var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.follow_focus = true; sc.custom_minimum_size.y = minf(l.size() * 46 + 4, 480); v.add_child(sc); var vv := VBoxContainer.new(); vv.size_flags_horizontal = SIZE_EXPAND_FILL; vv.add_theme_constant_override("separation", 0); sc.add_child(vv)
+	for n in l:
+		var i := Item.new(self, n, func(): r.val = n; r.queue_redraw(); js(k, n); done.call(), "", 26); i.custom_minimum_size = Vector2(700, 46); i.clip_contents = true; vv.add_child(i); if n == r.val or f == null: f = i
+	f.grab_focus.call_deferred()
+
+func devices() -> void:
+	if now == "settings": for r in hold.find_children("*", "", true, false): if r is Row: r.queue_redraw()
+
+# ---------------------------------------------------------------- keys
+func code_key(c: String) -> int:
+	if binds.has(c): return binds[c]
+	if c.begins_with("Key"): return c.unicode_at(3)
+	if c.begins_with("Digit"): return c.unicode_at(5)
+	for k in main.KEYS: if main.KEYS[k] == c: return k
+	return 0
+func keyname(c: String) -> String:
+	var k := code_key(c); if k == KEY_SHIFT: return "Shift"
+	if k == KEY_CTRL: return "Ctrl"
+	if k == KEY_TAB: return "Tab"
+	if k == KEY_SPACE: return "Space"
+	var l := DisplayServer.keyboard_get_label_from_physical(k) if DisplayServer.get_name() != "headless" else k; return OS.get_keycode_string(l if l else k)
+## what the game should be told when this key is pressed
+func action(k: int, usual: String) -> String:
+	if binds.is_empty(): return usual
+	for c in binds: if binds[c] == k: return c
+	return "" if binds.has(usual) else usual
+
+func _input(e: InputEvent) -> void:
+	if now == "": return
+	var p := pad
+	if e is InputEventJoypadButton or e is InputEventJoypadMotion and absf(e.axis_value) > .5: pad = true
+	elif e is InputEventKey or e is InputEventMouseButton: pad = false
+	if p != pad: _foot()
+	if binding != null:
+		if e is InputEventKey and e.pressed and not e.echo:
+			get_viewport().set_input_as_handled(); var k: int = e.physical_keycode
+			if k != KEY_ESCAPE and not k in [KEY_F3, KEY_F11, KEY_P]:
+				var c: String = binding.val; var o := code_key(c)
+				for a in ACT: if a[0] != c and code_key(a[0]) == k: binds[a[0]] = o
+				binds[c] = k; keep(); ui("ok")
+			binding = null; for r in hold.find_children("*", "", true, false): if r is Row: r.queue_redraw()
+		elif e is InputEventMouseButton and e.pressed or e is InputEventJoypadButton and e.pressed: var b = binding; binding = null; b.queue_redraw(); get_viewport().set_input_as_handled()
+		return
+	if now == "title":
+		if e is InputEventKey and e.pressed and not e.echo or e is InputEventMouseButton and e.pressed or e is InputEventJoypadButton and e.pressed: get_viewport().set_input_as_handled(); main.tell({"wake": 1}); ui("ok"); show_("main")
+		return
+	if e.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled(); if hud.dl and hud.dl.win and hud.dl.win.visible: hud.dl._close(); return
+		ui("back")
+		if picker: picker.get_meta("done").call()
+		elif now == "settings": var b := back_to if back_to != "" else "main"; back_to = ""; show_(b)
+		elif now == "brief": show_("main")
+		elif now == "pause": main.tell({"click": "bres"})
+	elif now == "settings" and picker == null and not (hud.dl and hud.dl.win and hud.dl.win.visible):
+		var d := 0
+		if e is InputEventKey and e.pressed and not e.echo: d = -1 if e.physical_keycode == KEY_Q else 1 if e.physical_keycode == KEY_E else 0
+		elif e is InputEventJoypadButton and e.pressed: d = -1 if e.button_index == JOY_BUTTON_LEFT_SHOULDER else 1 if e.button_index == JOY_BUTTON_RIGHT_SHOULDER else 0
+		if d: get_viewport().set_input_as_handled(); page(tab + d)
+
+func _process(dt: float) -> void:
+	var m: ShaderMaterial = bg.material; var k := 1 - exp(-dt * 7)
+	for a in goal: amt[a] = lerpf(amt[a], goal[a], k); m.set_shader_parameter(a, amt[a])
+	var fd: float = float(hud.o.get("mf", 0)) if now in ["title", "main"] else 0.0
+	m.set_shader_parameter("fade", fd); bg.visible = now != "" or amt.dim + amt.side + amt.blur > .02
+	if now == "load":
+		var l := hold.get_node_or_null("line"); if l: l.set_meta("p", lerpf(l.get_meta("p"), load_p, 1 - exp(-dt * 4))); l.queue_redraw()
+		var s := hold.get_node_or_null("say"); if s: s.text = load_t
+	elif now == "title":
+		var a := hold.get_node_or_null("any"); if a and Time.get_ticks_msec() % 1 == 0: a.self_modulate.a = .62 + .38 * sin(Time.get_ticks_msec() * .003)

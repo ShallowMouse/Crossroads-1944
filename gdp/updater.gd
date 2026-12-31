@@ -4,7 +4,6 @@ extends Node
 const REPO := "ShallowMouse/Crossroads-1944-Releases"
 const SETUP := "Crossroads-1944-Setup"
 var hud
-var b: Button
 var ver := ""
 var url := ""
 var file := ""
@@ -31,13 +30,13 @@ func _host() -> String:
 func _ready() -> void:
 	var t := Timer.new(); t.wait_time = 1800; t.autostart = true; t.timeout.connect(check); add_child(t); get_tree().create_timer(4).timeout.connect(check); paint()
 
-func button() -> Button:
-	b = hud._btn("Update", press); paint(); return b
-
-func paint() -> void:
-	if b == null: return
-	b.disabled = url == "" or busy; b.modulate.a = .45 if url == "" else 1.0; b.tooltip_text = ("Version %s is out. You have %s.\n%s" % [ver, mine(), notes]) if url != "" else "You have version %s. This lights up when a newer one is out." % mine()
-	b.text = said if said != "" else ("Update to " + ver if url != "" else "Update")
+var item
+var tip := ""
+func paint(t := "") -> void:
+	if item == null or not is_instance_valid(item): return
+	item.off = url == "" and not busy; item.focus_mode = Control.FOCUS_NONE if item.off else Control.FOCUS_ALL
+	item.text = t if t != "" else said if said != "" else ("Update to " + ver if url != "" else "Up to date")
+	item.hint = tip if tip != "" else ("Version %s is out. You have %s.\n%s" % [ver, mine(), notes] if url != "" else ""); item.queue_redraw()
 
 func _get_json(path: String, done: Callable) -> void:
 	var h := HTTPRequest.new(); h.timeout = 15; add_child(h)
@@ -92,7 +91,7 @@ func _fetch() -> void:
 		if why == "": _run(to); return
 		DirAccess.remove_absolute(to)
 		if tries < 3: get_tree().create_timer(1.5 * tries).timeout.connect(_fetch); return
-		busy = false; said = ""; paint(); b.tooltip_text = "The update could not be downloaded (%s). Opening it in your browser instead." % why; OS.shell_open("https://github.com/" + REPO + "/releases/latest"))
+		busy = false; said = ""; tip = "The update could not be downloaded (%s). Opening it in your browser instead." % why; paint(); OS.shell_open("https://github.com/" + REPO + "/releases/latest"))
 	if down.request(url, ["User-Agent: Crossroads1944", "Accept: application/octet-stream"]) != OK: busy = false; said = ""; paint()
 
 func _run(p: String) -> void:
@@ -101,9 +100,9 @@ func _run(p: String) -> void:
 		# closes this game, puts the new one in its place and starts it
 		if OS.create_process(p, ["/SILENT", "/SP-", "/SUPPRESSMSGBOXES", "/CLOSEAPPLICATIONS"]) > 0: get_tree().quit(); return
 	else: print("UPDATE ready ", p); DirAccess.remove_absolute(p)
-	busy = false; said = ""; paint(); b.tooltip_text = "The installer could not be started. It is saved at " + p
+	busy = false; said = ""; tip = "The installer could not be started. It is saved at " + p; paint()
 
 func _process(_d: float) -> void:
-	if down and b:
+	if down:
 		var t := down.get_body_size() if down.get_body_size() > 0 else size
-		if t > 0: b.text = "Downloading %d%%" % int(100.0 * down.get_downloaded_bytes() / t)
+		if t > 0: paint("Downloading %d%%" % int(100.0 * down.get_downloaded_bytes() / t))

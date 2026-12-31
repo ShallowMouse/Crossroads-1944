@@ -176,7 +176,7 @@ func _process(dt: float) -> void:
 		return
 	while peer.get_available_bytes() >= 8: _read()
 	var s := get_window().size
-	tell({"f": {"dt": clampf(dt, .001, .1), "w": s.x, "h": s.y, "ev": ev, "pad": _pad()}}); ev = []
+	tell({"f": {"dt": clampf(dt, .001, .1), "w": s.x, "h": s.y, "ev": ev, "pad": null if hud.menu.open() else _pad()}}); ev = []
 	var t0 := Time.get_ticks_usec()
 	while _read() != 5:
 		if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED: return
@@ -195,6 +195,8 @@ func _pad():
 const KEYS := {KEY_ESCAPE: "Escape", KEY_SPACE: "Space", KEY_SHIFT: "ShiftLeft", KEY_CTRL: "ControlLeft", KEY_ALT: "AltLeft", KEY_TAB: "Tab", KEY_ENTER: "Enter", KEY_UP: "ArrowUp", KEY_DOWN: "ArrowDown", KEY_LEFT: "ArrowLeft", KEY_RIGHT: "ArrowRight"}
 
 func _input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F11: hud.menu.cfg.mode = "Window" if hud.menu.cfg.mode != "Window" else "Fullscreen"; hud.menu.keep(); hud.menu.display(); return
+	if hud.menu.open(): return
 	if e is InputEventMouseMotion:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			if ev.size() and ev[-1][0] == "mm": ev[-1][1] += e.screen_relative.x; ev[-1][2] += e.screen_relative.y
@@ -207,9 +209,6 @@ func _input(e: InputEvent) -> void:
 			var b: int = {MOUSE_BUTTON_LEFT: 0, MOUSE_BUTTON_MIDDLE: 1, MOUSE_BUTTON_RIGHT: 2}.get(e.button_index, 3)
 			ev.append(["md" if e.pressed else "mu", b])
 	elif e is InputEventKey and not e.echo:
-		if e.physical_keycode == KEY_F11 and e.pressed:
-			get_window().mode = Window.MODE_WINDOWED if get_window().mode != Window.MODE_WINDOWED else Window.MODE_FULLSCREEN
-			return
 		if e.physical_keycode == KEY_F3 and e.pressed: hud.stats = not hud.stats
 		var k: int = e.physical_keycode
 		var c := ""
@@ -217,6 +216,7 @@ func _input(e: InputEvent) -> void:
 		elif k >= KEY_0 and k <= KEY_9: c = "Digit" + char(k)
 		else: c = KEYS.get(k, "")
 		if c == "ShiftLeft" and e.location == KEY_LOCATION_RIGHT: c = "ShiftRight"
+		c = hud.menu.action(k, c)
 		if c != "": ev.append(["kd" if e.pressed else "ku", c])
 
 # ---------------------------------------------------------------- things to draw
@@ -404,7 +404,7 @@ func _xf(f: PackedFloat32Array, o: int) -> Transform3D:
 
 func _frame(b: PackedByteArray) -> void:
 	var f := b.slice(0, 43 * 4).to_float32_array()
-	cam.global_transform = _xf(f, 0); cam.fov = clampf(f[12], 1, 120)
+	cam.global_transform = _xf(f, 0); cam.fov = hud.menu.fov(clampf(f[12], 1, 120))
 	var S := Vector3(f[14], f[15], f[16])
 	if S != skym.get_shader_parameter("sun"):
 		skym.set_shader_parameter("sun", S); RenderingServer.global_shader_parameter_set("g_sun", S)
@@ -415,7 +415,7 @@ func _frame(b: PackedByteArray) -> void:
 	fire.position = Vector3(f[28], f[29], f[30]); fire.light_energy = f[31] / PI
 	RenderingServer.global_shader_parameter_set("g_fl", Vector4(f[24], f[25], f[26], f[27]))
 	hud.post(f[32], f[33], f[34], f[35], f[36], f[37], f[38])
-	env.tonemap_exposure = f[42] * expo_k
+	env.tonemap_exposure = f[42] * expo_k * hud.menu.cfg.bright
 	var p := 43 * 4
 	var sw := b.decode_u32(p); var sh := b.decode_u32(p + 4); p += 8
 	var n := sw * sh * 16

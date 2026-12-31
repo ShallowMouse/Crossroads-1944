@@ -45,3 +45,21 @@ func _process(_d):
 			for t in 2: print("INFO ", ["view", "shadow"][t], " tris ", RenderingServer.viewport_get_render_info(get_viewport().get_viewport_rid(), t, 1), " draws ", RenderingServer.viewport_get_render_info(get_viewport().get_viewport_rid(), t, 2), " objs ", RenderingServer.viewport_get_render_info(get_viewport().get_viewport_rid(), t, 0))
 		"gd":
 			var x := Expression.new(); x.parse(s[1], ["main", "RS"]); print("GD ", x.execute([main, RenderingServer], self))
+
+func gunpic(id: int, path: String) -> String:
+	var mesh: ArrayMesh = main.geo[id]; var mt = null
+	for k in main.obj: if main.obj[k].mesh == mesh: mt = main.obj[k].mat; break
+	var ab := mesh.get_aabb(); var v := SubViewport.new(); v.size = Vector2i(1800, 620); v.own_world_3d = true; v.transparent_bg = true; v.msaa_3d = Viewport.MSAA_8X; v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var m := MeshInstance3D.new(); m.mesh = mesh; m.material_override = mt; v.add_child(m)
+	var c := Camera3D.new(); v.add_child(c); c.projection = Camera3D.PROJECTION_PERSPECTIVE; c.fov = 9
+	var q := ab.get_center(); var w := maxf(ab.size.z, ab.size.y * 2.9); var r := w * .54 / tan(deg_to_rad(4.5)) * 620 / 1800
+	c.position = q + Vector3(1, .16, .20).normalized() * r; c.look_at_from_position(c.position, q); c.near = .05; c.far = 60
+	for l in [[Vector3(.6, 1, .5), 2.6, Color(1, .95, .86)], [Vector3(.9, -.1, -.7), .7, Color(.75, .85, 1)], [Vector3(-.5, .9, -.3), 1.8, Color(1, .97, .9)]]:
+		var d := DirectionalLight3D.new(); v.add_child(d); d.look_at_from_position(l[0], Vector3.ZERO); d.light_energy = l[1]; d.light_color = l[2]
+	var e := WorldEnvironment.new(); var n := Environment.new(); n.background_mode = Environment.BG_COLOR; n.background_color = Color(0, 0, 0, 0); n.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; n.ambient_light_color = Color(.8, .85, .95); n.ambient_light_energy = .45
+	n.sky = main.env.sky; n.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; n.tonemap_mode = Environment.TONE_MAPPER_FILMIC; e.environment = n; v.add_child(e)
+	add_child(v); keep_.append([v, path]); return "%s %s" % [ab, mt]
+var keep_ := []
+func gunsave() -> void:
+	for k in keep_: k[0].get_texture().get_image().save_png(k[1]); k[0].queue_free()
+	keep_.clear()

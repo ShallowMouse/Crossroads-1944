@@ -1,0 +1,43 @@
+extends SceneTree
+## shows the menus alone, over a still picture
+func key(k: int, down := true) -> void:
+	for d in [true, false]:
+		var e := InputEventKey.new(); e.keycode = k; e.physical_keycode = k; e.pressed = d; Input.parse_input_event(e); await _w(.12)
+func joy(b: int) -> void:
+	for d in [true, false]:
+		var e := InputEventJoypadButton.new(); e.button_index = b; e.pressed = d; Input.parse_input_event(e); await _w(.12)
+func say(h, t: String) -> void:
+	var f = root.gui_get_focus_owner(); print("AT ", t, " -> ", h.menu.now, " | ", (f.get("name_") if f and f.get("name_") else f.text if f and f.get("text") else f), " = ", f.get("val") if f else "")
+func ways(h) -> void:
+	var u = h.menu; h.state({"mode": "menu", "menu": true}); await say(h, "title"); await key(KEY_B); await _w(.4); await say(h, "any key"); await key(KEY_DOWN); await say(h, "down"); await key(KEY_ENTER); await _w(.4); await say(h, "enter")
+	await key(KEY_RIGHT); await say(h, "right"); await key(KEY_E); await _w(.4); await key(KEY_RIGHT); await say(h, "controls, look speed up"); await key(KEY_DOWN); await key(KEY_DOWN); await say(h, "to Forward"); await key(KEY_ENTER); await say(h, "waiting"); await key(KEY_S); await say(h, "now S"); print("BINDS ", u.binds, " W->", u.action(KEY_W, "KeyW"), " S->", u.action(KEY_S, "KeyS"), " names ", u.keyname("KeyW"), u.keyname("KeyS")); u.binds.clear(); u.keep()
+	await key(KEY_ESCAPE); await _w(.4); await say(h, "esc"); await joy(JOY_BUTTON_DPAD_DOWN); await say(h, "pad down"); await joy(JOY_BUTTON_DPAD_UP); await joy(JOY_BUTTON_A); await _w(.4); await say(h, "pad A"); await joy(JOY_BUTTON_B); await _w(.4); await say(h, "pad B")
+	h.state({"mode": "play", "hud": true}); await _w(.3); await say(h, "playing"); h.state({"mode": "play", "hud": true, "panel": true, "ph": 0}); await _w(.3); await say(h, "paused"); await key(KEY_DOWN); await key(KEY_ENTER); await _w(.3); await say(h, "settings from pause"); await key(KEY_ESCAPE); await _w(.3); await say(h, "back"); await key(KEY_ESCAPE)
+	u.show_("settings"); await _w(.4)
+	var e := InputEventMouseMotion.new(); e.position = Vector2(700, 340); e.global_position = e.position; Input.parse_input_event(e); await _w(.2); await say(h, "mouse over")
+	for d in [true, false]: var c := InputEventMouseButton.new(); c.button_index = 1; c.pressed = d; c.position = Vector2(1090, 340); c.global_position = c.position; Input.parse_input_event(c); await _w(.1)
+	await say(h, "mouse click right arrow"); quit()
+class M extends Node:
+	var st := {}
+	var srv; var t_logic := 0.0; var we
+	const KEYS := {KEY_ESCAPE: "Escape", KEY_SPACE: "Space", KEY_SHIFT: "ShiftLeft", KEY_CTRL: "ControlLeft", KEY_ALT: "AltLeft", KEY_TAB: "Tab"}
+	func tell(o) -> void: if not o.has("ui"): print("TELL ", o)
+func _initialize() -> void:
+	var m := M.new(); root.add_child(m); var im := TextureRect.new(); im.texture = ImageTexture.create_from_image(Image.load_from_file("/tmp/scene1.png")); im.set_anchors_preset(Control.PRESET_FULL_RECT); im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; im.expand_mode = 1
+	var cl := CanvasLayer.new(); cl.layer = -1; cl.add_child(im); m.add_child(cl)
+	m.st = JSON.parse_string(FileAccess.get_file_as_string("/tmp/mst.json"))
+	var h = load("res://hud.gd").new(); h.main = m; m.add_child(h); await _w(.2)
+	var u = h.menu; u.progress("Opening the picture"); await _w(.6); await shot("load"); h.loaded(); await _w(3.0); await shot("title")
+	if OS.has_environment("WAYS"): await ways(h); return
+	var o := {"mode": "menu", "menu": true}; h.state(o); u.show_("main"); await _w(1.2); await shot("main")
+	u.show_("brief"); await _w(4.5); await shot("brief")
+	for i in 5: u.tab = i; u.show_("settings"); await _w(.9); await shot("set%d" % i)
+	for r in u.hold.find_children("*", "", true, false): if r.get("kind") == "list": u._choose(r, "inp"); break
+	h.o.lv = .1; h.o.mst = "ok"; await _w(.5); await shot("pick")
+	var p := {"mode": "play", "hud": true, "panel": true, "paused": true, "ph": 1, "pos": [12.0, -18.0], "yaw": -.5, "men": 9, "bt": "0715. Rue de l'Octroi", "bd": "They have pulled back up the street. Clear it house by house."}
+	u.back_to = ""; u.now = ""; h.state(p); await _w(2.0); await shot("pause")
+	h.state({"mode": "dead", "dead": true}); await _w(1.5); await shot("dead")
+	h.state({"mode": "win", "end": true, "es": [["Time in action", "31 min 12 s"], ["Our dead and wounded", 14], ["Still standing", 9], ["Enemy dead and wounded", 38], ["Casualties you brought back", 2], ["Prisoners", 3], ["Shots fired", 146], ["Hits", 31]]}); await _w(2.0); await shot("end")
+	h.state({"mode": "play", "hud": true, "note": "Squad, move up there", "g": 14, "xo": 0, "talk": 1, "lv": .1}); await _w(1.0); await shot("play"); quit()
+func _w(s: float): await create_timer(s).timeout
+func shot(n: String): await process_frame; await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png("/tmp/k_%s.png" % n)

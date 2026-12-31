@@ -1,5 +1,5 @@
 /* What the game's logic needs from a browser, supplied outside one. The picture, the menus and the controls live in Godot. */
-import fs from 'fs';import path from 'path';import {parseHTML} from 'linkedom';import {fileURLToPath,pathToFileURL} from 'url';
+import fs from 'fs';import path from 'path';import devs from './ear/devs.cjs';import {parseHTML} from 'linkedom';import {fileURLToPath,pathToFileURL} from 'url';
 const D=path.dirname(fileURLToPath(import.meta.url));export const DIR=D;
 const g=globalThis;
 const {document,window:w}=parseHTML(fs.readFileSync(path.join(D,'page.html'),'utf8'));
@@ -26,12 +26,18 @@ let now=1000,raf=[];g.requestAnimationFrame=f=>{raf.push(f);return raf.length};
 export const frame=dt=>{now+=dt*1000;const q=raf;raf=[];for(const f of q)f(now)};
 /* sound: the same Web Audio graph as before, played straight from this process */
 if(process.env.CR_MUTE!=='1')try{const A=await import('node-web-audio-api');for(const k of Object.keys(A))if(k!=='default'&&k!=='mediaDevices'&&!(k in g))g[k]=A[k];g.AudioContext=A.AudioContext}catch(e){console.error('no sound:',e.message)}
+/* which speakers or headphones to play through, and which microphones there are */
+export const dev={out:[],inp:[],gone:false};export async function lookDevices(){try{const A=await import('node-web-audio-api');dev.out=await devs.list(A,'audiooutput');dev.inp=await devs.list(A,'audioinput')}catch(e){console.error('devices:',e.message)}return dev}
+export const DEF='Windows default';const savedOut=()=>{try{return JSON.parse(store.cr44s||'{}').out}catch(e){}};if(savedOut()&&savedOut()!==DEF)await lookDevices();
+/* a new sound engine on the chosen device; if that is unplugged, on the Windows default */
+g.soundOn=(C,n)=>{const d=n&&n!==DEF?dev.out.find(x=>x.name===n):null;dev.gone=!!n&&n!==DEF&&!d;if(d)try{return new C({sinkId:d.id})}catch(e){dev.gone=true;console.error('output:',e.message)}return new C()};
+let swQ=Promise.resolve();export const soundTo=(c,n)=>swQ=swQ.then(async()=>{const d=n!==DEF?dev.out.find(x=>x.name===n):null;dev.gone=n!==DEF&&!d;try{await c.setSinkId(d?d.id:'');return!dev.gone}catch(e){console.error('output:',e.message);dev.gone=true;try{await c.setSinkId('')}catch(_){}return false}});
 /* the soldiers' own words, made as they are needed in a process of their own */
 if(process.env.CR_MUTE!=='1'){const{fork}=await import('child_process');let c=null,ok=null,n=0;const W=new Map();const up=new Promise(r=>{ok=r});try{c=fork(path.join(D,'voice.cjs'),[],{serialization:'advanced',stdio:['ignore','ignore','inherit','ipc']});c.on('message',m=>{if('ready'in m){ok(m.ready);if(!m.ready)console.error('voices:',m.err);return}const f=W.get(m.id);W.delete(m.id);f?.(m.err?null:m)});c.on('exit',()=>{ok(false);for(const f of W.values())f(null);W.clear();c=null});c.on('error',()=>ok(false))}catch(e){ok(false)}
 g.desktop={voice:()=>up,speak:q=>new Promise(r=>{if(!c)return r(null);const id=++n;W.set(id,r);c.send({...q,id})}),quit(){}}}
 /* the player's own voice, heard and understood in a process of its own; nothing is recorded to disk or sent anywhere */
-{const{fork}=await import('child_process');let c=null,f_=()=>{},last=null,open=false,fails=0;const say=m=>{try{c?.send(m)}catch(e){}};
-const start=n=>{last=n;if(c)return;try{c=fork(path.join(D,'ear','ear.cjs'),[],{serialization:'advanced',stdio:['ignore','ignore','inherit','ipc']});c.on('message',m=>f_(m));c.on('exit',k=>{c=null;f_({err:'listening stopped '+k});if(fails++<2&&open)setTimeout(()=>{start(last);say({open:true,dev:null})},1500)});c.on('error',e=>f_({err:String(e)}));say({names:n})}catch(e){f_({err:String(e)})}};
-g.desktop??={};g.desktop.ear={start,open:o=>{open=o;say(o?{open:true}:{close:true})},talk:o=>say({talk:o}),on:f=>{f_=f},send:say}}
+{const{fork}=await import('child_process');let c=null,dv=null,f_=()=>{},last=null,open=false,fails=0;const say=m=>{try{c?.send(m)}catch(e){}};
+const start=n=>{if(n&&!last&&c)say({names:n});last=n||last;if(c)return;try{c=fork(path.join(D,'ear','ear.cjs'),[],{serialization:'advanced',stdio:['ignore','ignore','inherit','ipc']});c.on('message',m=>f_(m));c.on('exit',k=>{c=null;f_({err:'listening stopped '+k});if(fails++<2&&open)setTimeout(()=>{start(last);say({open:true,dev:dv})},1500)});c.on('error',e=>f_({err:String(e)}));if(last)say({names:last})}catch(e){f_({err:String(e)})}};
+g.desktop??={};g.desktop.ear={start,open:(o,d)=>{open=o;dv=d||null;say(o?{open:true,dev:dv}:{close:true})},mon:o=>say({mon:o}),talk:o=>say({talk:o}),on:f=>{f_=f},send:say}}
 g.createImageBitmap=async()=>({width:4,height:4});
 process.on('unhandledRejection',e=>console.error('rejected',e&&e.stack||e));

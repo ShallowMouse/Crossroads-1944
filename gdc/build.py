@@ -36,7 +36,7 @@ s=s[:i]+"""function draw(dt){frameN++;cam.updateMatrixWorld();cam.updateProjecti
 r("lprog('Preparing graphics');try{ren.setRenderTarget(RTs.main);","lprog('Preparing graphics');try{throw 0;")
 r("catch(e){console.warn('compile',e)}","catch(e){}")
 s=s.replace("const G=window.G={","const G=window.G={",1)
-r("requestAnimationFrame(t=>{last=t;loop(t);","const BRG=new Bridge({T,G,S,scene,cam,SUN,sun,flashL,fireL,BNC,VMg,smk,P,FM,skT,ROWT,hTx,VISB,noiseT,CLT,smU,cast,castAll,RES,H,OPT,sync,save,size,WEP,keys,aids,nades,lots});\nrequestAnimationFrame(t=>{last=t;loop(t);")
+r("requestAnimationFrame(t=>{last=t;loop(t);","const BRG=new Bridge({T,G,S,scene,cam,SUN,sun,flashL,fireL,BNC,VMg,smk,P,FM,skT,ROWT,hTx,VISB,noiseT,CLT,smU,cast,castAll,RES,H,OPT,sync,save,size,WEP,keys,aids,nades,lots});G.BRG=BRG;\nrequestAnimationFrame(t=>{last=t;loop(t);")
 s=s.replace("import('./a/","import('./a/")
 # spoken orders
 r("/* one team fires while the other moves, then they swap */",open(D+'orders.js').read()+"/* one team fires while the other moves, then they swap */")
@@ -50,8 +50,17 @@ r("Math.random()<(s.f=='de'?.12:","Math.random()<(s.ord?.up?.95:s.f=='de'?.12:")
 r("function ctxOf(s,key,o){const c={};","function ctxOf(s,key,o){const c={};if(s!==pl&&s.f=='us'&&(key=='rep'||key=='amm')){c.me=nameOf(s);c.hurt=s.hits>0||s.limp;c.am=clamp(1-(s.nr||0)/9)}")
 r("s.rl=0;s.am=AM[s.gun][0];","s.rl=0;s.am=AM[s.gun][0];s.nr=(s.nr||0)+1;")
 r("if(e.code=='KeyV')order('go');","if(e.code=='Tab')talk(true);if(e.code=='KeyV')order('go');");r("addEventListener('keyup',e=>{keys[e.code]=0});","addEventListener('keyup',e=>{keys[e.code]=0;if(e.code=='Tab')talk(false)});");r("addEventListener('blur',()=>{for(const k in keys)","addEventListener('blur',()=>{talk(false);for(const k in keys)")
-r("voice:'On',subs:'Off'","voice:'On',mic:'On',subs:'Off'");r("voice:['On','Fewer cries','Off'],","voice:['On','Fewer cries','Off'],mic:['On','Off'],")
-r("Object.assign(G,{HATCH,","Object.assign(G,{micTick,HATCH,")
+r("voice:'On',subs:'Off'","voice:'On',mic:'On',vol:1,vvol:1,inv:'Off',out:'Windows default',inp:'Windows default',subs:'Off'");r("voice:['On','Fewer cries','Off'],","voice:['On','Fewer cries','Off'],mic:['On','Off'],inv:['Off','On'],")
+r("P.pitch-=dy*m;","if(S.inv=='On')dy=-dy;P.pitch-=dy*m;")
+s=s.replace("S.sound=='On'?.7:0;","S.sound=='On'?.7*+S.vol:0;",1);r("g.gain.value=1.5*loud/","g.gain.value=1.5*+S.vvol*loud/");r("g.gain.value=1.7*loud/","g.gain.value=1.7*+S.vvol*loud/")
+r("if(G.mode=='menu')cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*(innerWidth>innerHeight?.24:.2),innerWidth,innerHeight);else if(cam.view)","if(cam.view)")
+r("{const x=-27.5+sin(t)*1.6,z=5.2-1.0*cos(t*.8);cam.position.set(x,H(x,z)+1.75+.2*sin(t*1.7),z);cam.lookAt(8+sin(t*1.3)*2,2.3,-7)}cam.fov=innerWidth<innerHeight?66:46;","menuCam(dt);")
+r("function menuScene(){","""/* the picture behind the menus: a few slow moves, each fading into the next */
+const SHOT=[{l:17,a:[-29,1.75,5.6],b:[-25.4,1.9,4.7],c:[7,2.6,-7],d:[10,2.4,-6],f:[44,41]},{l:16,a:[-62,9.5,30],b:[-52,7.2,24],c:[2,3.2,-6],d:[8,3,-14],f:[34,34]},{l:16,a:[-3,1.35,7.4],b:[-1.2,1.5,4.6],c:[22,2.6,-40],d:[24,3.2,-44],f:[40,37]}];let shT=0,shI=0;
+function menuCam(dt){shT+=dt;const s=SHOT[shI],k=min(1,shT/s.l),L=(p,q)=>p.map((v,i)=>lerp(v,q[i],k)),p=L(s.a,s.b),q=L(s.c,s.d);cam.position.set(p[0],H(p[0],p[2])+p[1]+.05*sin(G.t*.7),p[2]);cam.lookAt(q[0],q[1],q[2]);cam.fov=lerp(s.f[0],s.f[1],k);G.mfade=max(1-shT/1.1,1-(s.l-shT)/.9,0);if(shT>=s.l){shT=0;shI=(shI+1)%SHOT.length;cut=true}}
+function menuScene(){""")
+r("Object.assign(G,{HATCH,","Object.assign(G,{micTick,snd,note,RS,LEAF,PH,GUNS,menuScene,pause,shotTo:(i,t)=>{shI=i;shT=t},HATCH,")
+r("const c=new(window.AudioContext||webkitAudioContext)(),o=c.createGain()","const c=soundOn(window.AudioContext,S.out),o=c.createGain()")
 os.makedirs(D+'a',exist_ok=True)
 open(D+'core.mjs','w').write(s)
 h=open('fps/head.html').read();h=re.sub(r'<script.*?</script>','',h,flags=re.S);h=re.sub(r'<script type="module">','',h);open(D+'page.html','w').write(h+'</body></html>')
