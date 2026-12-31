@@ -29,6 +29,12 @@ func _initialize() -> void:
 	m.st = JSON.parse_string(FileAccess.get_file_as_string("/tmp/mst.json"))
 	var h = load("res://hud.gd").new(); h.main = m; m.pad.main = m; m.pad.hud = h; m.add_child(h); await _w(.2)
 	var u = h.menu; u.progress("Opening the picture"); await _w(.6); await shot("load"); h.loaded(); await _w(3.0); await shot("title")
+	if OS.has_environment("STICK"):
+		h.state({"mode": "menu", "menu": true}); u.show_("main"); await _w(1.0); await say(h, "start")
+		for v in [.3, .7, .9, 1.0, .95, 1.0, .6, .4, .2, 0.0]: var e := InputEventJoypadMotion.new(); e.axis = 1; e.axis_value = v; Input.parse_input_event(e); await _w(.03)
+		await say(h, "one push down"); u.show_("settings"); await _w(.6); await say(h, "settings")
+		for v in [.5, 1.0, 1.0]: var e := InputEventJoypadMotion.new(); e.axis = 1; e.axis_value = v; Input.parse_input_event(e); await _w(.03)
+		await _w(.9); var e2 := InputEventJoypadMotion.new(); e2.axis = 1; e2.axis_value = 0; Input.parse_input_event(e2); await say(h, "held about a second"); quit(); return
 	if OS.has_environment("WAYS"): await ways(h); return
 	var o := {"mode": "menu", "menu": true}; h.state(o); u.show_("main"); await _w(1.2); await shot("main")
 	u.show_("brief"); await _w(4.5); await shot("brief")

@@ -6,6 +6,7 @@ var wait := 0
 var main
 func _ready(): S = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("CR_TEST"))); process_priority = 100
 var tt := 0
+var rec: AudioEffectRecord
 var ft := 0.0
 var fn := 0
 func _process(_d):
@@ -30,6 +31,8 @@ func _process(_d):
 				var e = main.obj[id]; var sf := RenderingServer.mesh_get_surface(e.mesh.get_rid(), 0); var ic: int = sf.index_count; var r := [ic / 3]
 				for l in sf.get("lods", []): r.append([snappedf(l.edge_length, .001), l.index_data.size() / (2 if sf.vertex_count <= 65536 else 4) / 3])
 				if ic > 1500: print("LOD ", maxi(1, e.base), " ", r, " far ", e.far)
+		"rec": rec = AudioEffectRecord.new(); AudioServer.add_bus_effect(0, rec); rec.set_recording_active(true)
+		"recstop": rec.set_recording_active(false); rec.get_recording().save_to_wav(s[1]); print("REC ", s[1], " players ", main.snd.st.size())
 		"tri2":
 			for id in main.obj:
 				var e = main.obj[id]

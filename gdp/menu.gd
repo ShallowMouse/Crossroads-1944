@@ -27,7 +27,7 @@ var load_t := "Loading"
 var load_p := 0.0
 var binding = null
 var picker = null
-var cfg := {"mode": "Fullscreen", "vsync": "On", "cap": "Off", "fov": 62.0, "bright": 1.0, "psens": 1.0, "dead": .12, "pinv": "Off", "rumble": "On", "sticks": "Normal", "trig": "Normal", "glyph": "Auto"}
+var cfg := {"mode": "Fullscreen", "vsync": "On", "cap": "Off", "fov": 62.0, "bright": 1.0, "psens": 1.0, "dead": .12, "pinv": "Off", "rumble": "On", "sticks": "Normal", "trig": "Normal", "glyph": "Auto", "lay": "Default", "pad": "Any"}
 var binds := {}
 var des := Label.new()
 var dtt := Label.new()
@@ -404,8 +404,9 @@ func _pick(k: String, n: String, h: String) -> Row: var r := _row(n, "pick", mai
 func _loc(k: String, n: String, l: Array, h: String) -> Row: var r := _row(n, "pick", cfg[k], _put_loc.bind(k), h); r.opts = l; return r
 func _put_loc(v, k: String) -> void:
 	cfg[k] = v; keep(); display(); _foot()
-	if k == "glyph": dtt.text = ""; for c in dex.get_children(): c.queue_free()
-	if k == "glyph": _layout(dex); dtt.text = "Button names"
+	if k in ["glyph", "lay", "trig", "sticks"]:
+		for c in dex.get_children(): c.queue_free()
+		_layout(dex)
 func _slide(n: String, v: float, lo: float, hi: float, s: float, f: Callable, sh: Callable, h: String) -> Row: var r := _row(n, "slide", v, f, h); r.lo = lo; r.hi = hi; r.st_ = s; r.show_ = sh; return r
 
 func _settings() -> void:
@@ -427,7 +428,7 @@ func _settings() -> void:
 		2:
 			var b := _loc("mode", "Window", ["Fullscreen", "Window"], "F11 changes this at any time."); var q := _pick("quality", "Detail", "Shadows, bounced light, reflections, grass and how far fine detail reaches. High suits an RTX 2070 Super."); var u := _pick("ups", "Upscaling", "Draws fewer pixels and rebuilds the rest. NVIDIA DLSS is used when it is installed, otherwise the built-in upscaler."); u.extra = func(x): hud.dlss_row(x)
 			rows = [b, q, u, _slide("Field of view", cfg.fov, 50, 80, 1, func(x): cfg.fov = x; keep(), func(x): return "%d°" % x, "How wide you see, from top to bottom. 62 is close to what the eye takes in clearly at a desk."), _slide("Brightness", cfg.bright, .6, 1.6, .05, func(x): cfg.bright = x; keep(), pc, "Turn it up if you cannot make out men in dark rooms."), _loc("vsync", "Match the screen’s refresh", ["On", "Low delay", "Off"], "On stops the picture tearing. Low delay does too, on most screens, and answers the mouse sooner. Off is quickest, but the picture may tear."), _loc("cap", "Limit frames a second", ["Off", "60", "90", "120", "144"], "Keeps the graphics card cooler and quieter.")]
-		3: rows = [_slide("Volume", float(S.vol), 0, 1, .05, func(x): js("vol", x); js("sound", "On"), pc, "Everything you hear."), _slide("Voices", float(S.vvol), 0, 1.5, .05, func(x): js("vvol", x), pc, "Shouting, on both sides, against the rest of the sound."), _pick("lat", "Sound delay", "Safe gives the sound more time to get ready. Choose it if you hear crackle or gaps, then restart the game."), _pick("voice", "Cries of the wounded", "On is how it was. Fewer cries leaves most of them out. Off silences all voices."), _devrow("out", "Play sound through")]
+		3: rows = [_slide("Volume", float(S.vol), 0, 1, .05, func(x): js("vol", x); js("sound", "On"), pc, "Everything you hear."), _slide("Voices", float(S.vvol), 0, 1.5, .05, func(x): js("vvol", x), pc, "Shouting, on both sides, against the rest of the sound."), _pick("voice", "Cries of the wounded", "On is how it was. Fewer cries leaves most of them out. Off silences all voices."), _devrow("out", "Play sound through")]
 		4:
 			var ex := func(x):
 				x.add_child(_t("“Squad, move up to that wall”\n“Covering fire on that window”\n“Throw some smoke”\n“First team, flank left”\n“Carrow, hold there”\n“Where are they?”", b5, 21, BONE, 560))
@@ -437,7 +438,9 @@ func _settings() -> void:
 			var d := _devrow("inp", "Listen with"); d.extra = lv; rows = [a, d, k]
 		5:
 			var lay := func(x): _layout(x)
-			rows = [_slide("Look speed", float(cfg.psens), .3, 2.5, .05, func(x): cfg.psens = x; keep(), func(x): return "%.2f" % x, "How fast the right stick turns you. It is slow near the middle for exact aim, and slows further while you aim."), _slide("Stick dead zone", float(cfg.dead), .04, .35, .01, func(x): cfg.dead = x; keep(), pc, "Raise this if the view drifts when you let go of the stick."), _loc("pinv", "Turn look up and down around", ["Off", "On"], "Push the stick forward to look down."), _pick("help", "Slow down on target", "The view turns a little slower as it passes an enemy you can see. It never moves your aim for you."), _loc("rumble", "Vibration", ["On", "Off"], "Feel your own shots, hits and nearby explosions."), _loc("trig", "Triggers and bumpers", ["Normal", "Swapped"], "Swapped puts aim and fire on the bumpers."), _loc("sticks", "Sticks", ["Normal", "Swapped"], "Swapped moves with the right stick and looks with the left."), _loc("glyph", "Button names", ["Auto", "Xbox", "PlayStation"], "Auto follows the controller. Choose PlayStation if a DualSense is being shown as an Xbox controller.")]
+			var names := ["Any"]; for q in main.pad.list(): names.append(q[1])
+			if not cfg.pad in names: names.append(cfg.pad)
+			rows = [_loc("pad", "Controller", names, "Any uses whichever controller you touch. If two are plugged in, or a program adds a second one, choose the right one here."), _loc("lay", "Button layout", main.pad.LAY.keys(), "What each button does. The list below shows the one chosen."), _slide("Look speed", float(cfg.psens), .3, 2.5, .05, func(x): cfg.psens = x; keep(), func(x): return "%.2f" % x, "How fast the right stick turns you. It is slow near the middle for exact aim, and slows further while you aim."), _slide("Stick dead zone", float(cfg.dead), .04, .35, .01, func(x): cfg.dead = x; keep(), pc, "Raise this if the view drifts when you let go of the stick."), _loc("pinv", "Turn look up and down around", ["Off", "On"], "Push the stick forward to look down."), _pick("help", "Slow down on target", "The view turns a little slower as it passes an enemy you can see. It never moves your aim for you."), _loc("rumble", "Vibration", ["On", "Off"], "Feel your own shots, hits and nearby explosions."), _loc("trig", "Triggers and bumpers", ["Normal", "Swapped"], "Swapped puts aim and fire on the bumpers."), _loc("sticks", "Sticks", ["Normal", "Swapped", "Legacy", "Legacy swapped"], "Swapped (southpaw) moves with the right stick. Legacy turns with the stick you walk with and steps sideways with the other."), _loc("glyph", "Button names", ["Auto", "Xbox", "PlayStation"], "Auto follows the controller. Choose PlayStation if a DualSense is being shown as an Xbox controller.")]
 			for q in rows: q.extra = lay
 	for r in rows: v.add_child(r)
 	_dress(dtt, b6, 28, BONE, 560); _dress(des, b5, 22, DIM, 560); var side := VBoxContainer.new(); side.position = Vector2(1220, 252); side.custom_minimum_size.x = 560; side.add_theme_constant_override("separation", 16); dex.add_theme_constant_override("separation", 14); side.add_child(dtt); side.add_child(des); side.add_child(dex); hold.add_child(side)
@@ -445,7 +448,10 @@ func _settings() -> void:
 
 func _layout(x: VBoxContainer) -> void:
 	var p = main.pad; var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 22); g.add_theme_constant_override("v_separation", 3); x.add_child(g)
-	for q in [[p.named("LT"), "Aim"], [p.named("RT"), "Fire"], [p.named("LB"), "Hold and speak an order"], [p.named("RB"), "Throw grenade"], [p.named("A"), "Climb over"], [p.named("B"), "Crouch. Hold to lie down"], [p.named("X"), "Reload or use. Hold to check ammunition"], [p.named("Y"), "Other weapon"], ["D-pad", "Up send, left hold, down follow, right mortars"], ["D-pad, aiming", "Left and right to lean"], ["Left stick in", "Run. While aiming, steady your aim"], ["Right stick in", "Hold for the compass"], [p.named("VIEW") + (" or touchpad" if p.sony() else ""), "Hold for more: smoke, morphine, drag"], [p.named("MENU"), "Pause"]]:
+	var L: Dictionary = p.layout(); var sw: bool = cfg.trig == "Swapped"; var R := [[p.named("LB" if sw else "LT"), "Aim"], [p.named("RB" if sw else "RT"), "Fire"]]
+	for k in ["lb", "rb", "a", "b", "x", "y", "r3"]: R.append(["Right stick in" if k == "r3" else p.named({"lb": "LT" if sw else "LB", "rb": "RT" if sw else "RB"}.get(k, k.to_upper())), p.DO[L[k]]])
+	R.append_array([["Left stick in", "Run. While aiming, steady your aim"], ["D-pad", "Up send, left hold, down follow, right mortars"], ["D-pad, aiming", "Left and right to lean"], [p.named("VIEW") + (" or touchpad" if p.sony() else ""), "Hold for the compass, smoke, morphine, drag"], [p.named("MENU"), "Pause"]])
+	for q in R:
 		var a := _t(q[0], b6, 19, BONE); a.custom_minimum_size.x = 128; g.add_child(a); g.add_child(_t(q[1], b5, 19, DIM, 400))
 
 func page(i: int) -> void: tab = wrapi(i, 0, TABS.size()); ui("ok"); show_("settings")
@@ -486,8 +492,28 @@ func action(k: int, usual: String) -> String:
 	for c in binds: if binds[c] == k: return c
 	return "" if binds.has(usual) else usual
 
+var push := Vector2.ZERO
+var pdir := ""
+var prep := 0.0
+## one step when the stick is pushed, then a slow repeat while it is held
+func _nav(dt: float) -> void:
+	var d := ""
+	var lim := .35 if pdir != "" else .62
+	if push.length() > lim: d = ("ui_right" if push.x > 0 else "ui_left") if absf(push.x) > absf(push.y) * 1.25 else ("ui_down" if push.y > 0 else "ui_up") if absf(push.y) > absf(push.x) * 1.25 else pdir
+	if d == "": pdir = ""; return
+	if d == pdir:
+		prep -= minf(dt, .05)
+		if prep > 0: return
+		prep = .13
+	else: pdir = d; prep = .48
+	for down in [true, false]: var a := InputEventAction.new(); a.action = d; a.pressed = down; Input.parse_input_event(a)
+
 func _input(e: InputEvent) -> void:
 	if now == "": return
+	if e is InputEventJoypadMotion:                                # a stick is read as one push at a time, in _nav
+		if e.axis < 2: push[e.axis] = e.axis_value
+		if absf(e.axis_value) > .6 and not pad: pad = true; _foot()
+		get_viewport().set_input_as_handled(); return
 	var p := pad
 	if e is InputEventJoypadButton or e is InputEventJoypadMotion and absf(e.axis_value) > .5: pad = true
 	elif e is InputEventKey or e is InputEventMouseButton: pad = false
@@ -520,6 +546,8 @@ func _input(e: InputEvent) -> void:
 		if d: get_viewport().set_input_as_handled(); page(tab + d)
 
 func _process(dt: float) -> void:
+	if now != "" and binding == null: _nav(dt)
+	elif push != Vector2.ZERO: push = Vector2.ZERO; pdir = ""
 	var m: ShaderMaterial = bg.material; var k := 1 - exp(-dt * 7)
 	for a in goal: amt[a] = lerpf(amt[a], goal[a], k); m.set_shader_parameter(a, amt[a])
 	var fd: float = float(hud.o.get("mf", 0)) if now in ["title", "main"] else 0.0

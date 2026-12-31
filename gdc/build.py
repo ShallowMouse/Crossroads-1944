@@ -4,7 +4,7 @@ s=open('/tmp/chk.mjs').read()
 def r(a,b,n=1):
     global s
     assert s.count(a)==n,(s.count(a),a[:120]);s=s.replace(a,b)
-r("import * as T from 'three';","import * as T from 'three';import './shim.mjs';import{Bridge,StubRen,NT,CTX}from'./bridge.mjs';import{send}from'./net.mjs';")
+r("import * as T from 'three';","import * as T from 'three';import './shim.mjs';import{Bridge,StubRen,NT,CTX}from'./bridge.mjs';import{send}from'./net.mjs';import{Ctx,key as bufKey,play as sndPlay,Q as SQ}from'./sound.mjs';")
 r("lprog=t=>{const g=$('go');if(g&&g.disabled)g.textContent=t}","lprog=t=>{send(7,t)}");r("new T.WebGLRenderer(","new StubRen(");r("new T.PMREMGenerator(ren)","{fromScene:()=>({texture:null,dispose(){}})}")
 i=s.index("async function tex(n,rep=1){");j=s.index("TXS[n]={c:set(ct,true),n:nt}}",i)+len("TXS[n]={c:set(ct,true),n:nt}}");s=s[:i]+"async function tex(n){TXS[n]={c:NT(n+'_c',1),n:NT(n+'_n')}}"+s[j:]
 i=s.index("const skyT=await(async()=>");j=s.index("return t})();",i)+len("return t})();");s=s[:i]+"const skyT=NT('sky');"+s[j:]
@@ -38,6 +38,56 @@ r("catch(e){console.warn('compile',e)}","catch(e){}")
 s=s.replace("const G=window.G={","const G=window.G={",1)
 r("requestAnimationFrame(t=>{last=t;loop(t);","const BRG=new Bridge({T,G,S,scene,cam,SUN,sun,flashL,fireL,BNC,VMg,smk,P,FM,skT,ROWT,hTx,VISB,noiseT,CLT,smU,cast,castAll,RES,H,OPT,sync,save,size,WEP,keys,aids,nades,lots});G.BRG=BRG;\nrequestAnimationFrame(t=>{last=t;loop(t);")
 s=s.replace("import('./a/","import('./a/")
+# rigid bodies
+r("HOOK.add=b=>{NVM?.add(b);SA?.wall?.()};HOOK.del=b=>{NVM?.del(b);SA?.wall?.()};","HOOK.add=b=>{NVM?.add(b);SA?.wall?.();G.occ?.(b)};HOOK.del=b=>{NVM?.del(b);SA?.wall?.();G.occ?.(b)};")
+s="import RAPIER from '@dimforge/rapier3d-simd-compat';\n"+s
+r("const qi=new T.Quaternion(),t1=V(),t2=V(),t3=V(),live_=[];","await RAPIER.init();const qi=new T.Quaternion(),t1=V(),t2=V(),t3=V(),live_=[];")
+i=s.index(" spawn(p,q,v,w,s=1,c){this.p.copy(p)");j=s.index(" show(){if(this.obj)",i);s=s[:i]+" spawn(p,q,v,w,s=1,c){this.p.copy(p);this.q.copy(q).normalize();this.v.copy(v);this.w.copy(w);this.lv??=V();this.lv.copy(v);this.s=s;this.t=0;this.z=0;this.hits=0;const h=this.sv?[this.sv.x/2,this.sv.y/2,this.sv.z/2]:this.h.map(x=>x*s);this.rb=phMake(this.p,this.q,v,w,...h,this.sv?1/this.im:s*s*s/this.im,this,this.rb);if(!this.on){this.on=true;live_.push(this)}if(this.obj)this.obj.visible=true;if(c&&this.mesh){this.mesh.setColorAt(this.i,_c.set(c));this.mesh.instanceColor.needsUpdate=true}this.show();return this}\n"+s[j:]
+i=s.index(" step(dt){this.t+=dt;const p=this.p,v=this.v,w=this.w;");j=s.index(" bang(v){",i);s=s[:i]+s[j:]
+r("clear(){for(const b of l){if(b.on)b.off();","clear(){for(const b of l){if(b.on)b.off();if(b.rb){PW.removeRigidBody(b.rb);b.rb=null}")
+r("const n=dt>.02?2:1;for(let q=0;q<n;q++)for(let i=live_.length-1;i>=0;i--)live_[i]&&live_[i].step(dt/n);","physStep(dt);")
+r("for(const b of live_){const d=b.p.distanceTo(p);if(d<4&&d>.05&&b.t>.05)b.v.addScaledVector(t1.copy(b.p).sub(p).normalize(),8*(1-d/4))}","phBlast(p,pw);")
+r("function rebuild(){","function rebuild(){phClear();")
+r("HOOK.add=b=>{NVM?.add(b);",open(D+'phys.js').read()+"HOOK.add=b=>{phAdd(b);NVM?.add(b);");r("HOOK.del=b=>{NVM?.del(b);","HOOK.del=b=>{phDel(b);NVM?.del(b);")
+# walls that lose their support come down as themselves
+i=s.index("f.forEach((b,i)=>later(.12+(b.y-p.y>0?");j=s.index("}))}",i)+4;s=s[:i]+"f.forEach((b,i)=>later(.02+(b.y-p.y>0?(b.y-p.y)*.045:0)+Math.random()*.05,()=>{if(b.dead)return;const v=b.hx*b.hy*b.hz*8;strip(b.x,b.y,b.z,max(b.hx,b.hz)+.2);G.cov=1;if(Math.random()<.4)puff(b.x,b.y,b.z,rnd(.5),-.2,rnd(.5),.4,1.8,2,.4,DU[b.m]||DU.stone);if(!fallB(b,V(rnd(.3),0,rnd(.3)),V(rnd(.7),rnd(.3),rnd(.7)))){if(!b.sp)broken.push(b);unreg(b);hideInst(b);rubble(b.m,b.x,b.z,b.s,b.c,v*.8,H(b.x,b.z))}}))}"+s[j:]
+r("nx=max(1,Math.round(Ln*2/.42)),ny=max(1,Math.round(b.hy*2/.34));if(nx*ny<2)return false","nx=max(1,Math.round(Ln*2/.62)),ny=max(1,Math.round(b.hy*2/.44));if(nx*ny<2)return false")
+r("lump(b,x,Y,z,V((x-p.x)*q,1.2+(Y-p.y)*q*.5,(z-p.z)*q),1,[w,h,th]);cut.push([x,Y,z]);continue}","const vv=V((x-p.x)*q*.8,.6+(Y-p.y)*q*.45,(z-p.z)*q*.8).clampLength(0,7);let bk=null;if(w*h>.012&&FB.length<FBN-20&&MESH[M.core||b.m]&&nfb<26){bk=block(M.core||b.m,x,Y,z,X?w:b.hx*2*.8,h,X?b.hz*2*.8:w,b.c,b.s,M.core?M.c[Math.random()*M.c.length|0]:b.col,{chip:true})}if(bk){nfb++;fallB(bk,vv,V(rnd(5),rnd(3),rnd(5)));vol-=w*h*th*2*.75}else lump(b,x,Y,z,vv,1,[w,h,th]);cut.push([x,Y,z]);continue}")
+r("budget=max(budget,46);const cut=[];","budget=max(budget,46);let nfb=0;const cut=[];")
+# men fall where they are hit: a bullet stops a man, it does not throw him, and a wall holds him without flinging him off
+r("if(t2.x!==x||t2.z!==z){p.x=t2.x;p.z=t2.z}}}","if(t2.x!==x||t2.z!==z){const o=this.o[i],nx=t2.x-x,nz=t2.z-z,l=hypot(nx,nz)||1,vx=x-o.x,vz=z-o.z,vn=min(0,(vx*nx+vz*nz)/l);p.x=t2.x;p.z=t2.z;o.x=p.x-(vx-vn*nx/l)*.7;o.z=p.z-(vz-vn*nz/l)*.7}}\n   for(let i=0;i<15;i++){const p=this.j[i],o=this.o[i],dx=p.x-o.x,dy=p.y-o.y,dz=p.z-o.z,d=hypot(dx,dy,dz),m=(dy<0?7.5:3.2)*h;if(d>m){const k=m/d;o.x=p.x-dx*k;o.y=p.y-dy*k;o.z=p.z-dz*k}}}")
+r("const imp=d.clone().multiplyScalar(2+7*k).setY(1.2+4.2*k)","const imp=d.clone().multiplyScalar(.7+2.1*k).setY(.25+1.1*k)")
+r("if(p.y<f){p.y=f;","if(p.y<f){if(f-p.y>.12){o.y+=min(f-p.y,.5)}p.y=f;")
+r("B=A.c.createBuffer(1,b-a,r.sr)","B=Object.assign(A.c.createBuffer(1,b-a,r.sr),{live:1})")
+# the place decides the echo: its size by rays, what the walls are made of, how much is open (Sabine's formula)
+i=s.index("function hearRoom(){");j=s.index("\n",i);s=s[:i]+"""const SOAK={stone:.05,stone2:.05,brick:.06,plaster:.11,lime:.12,wood:.16,bag:.6,metal:.05,dirt:.5};function hearRoom(){if(!A)return;const x=cam.position.x,y=cam.position.y,z=cam.position.z;let n=0,m=0,nr=45,ab=0;for(let i=0;i<16;i++){const a=i*PI/8+.1;if(cast(x,y,z,cos(a),0,sin(a),34)&&RES.b.hy>.7){n++;m+=RES.t;ab+=SOAK[RES.b.m]??.15;if(RES.t>.8)nr=min(nr,RES.t)}else ab+=.0}let roof=cast(x,y,z,0,1,0,7)?RES.t:0;if(!roof)for(const r of roofs){const a=x-r.f.x,b=z-r.f.z;if(abs(a*cos(r.f.a)-b*sin(r.f.a))<r.w/2&&abs(a*sin(r.f.a)+b*cos(r.f.a))<r.d/2){roof=max(2,r.f.y+r.y+r.h*.5-y);break}}
+ const mean=n?m/n:34,open=1-n/16;if(roof&&open<.6){const L=max(2,mean*1.9),h=1.5+roof,V_=L*L*h,Sf=2*L*L+4*L*h,al=(n?ab/n:.2)*.7+.21/* floor, beds, cloth, people */+open*.55;G.env=[clamp(.161*V_/(Sf*al),.08,1.6),1-open,0,min(nr,8)]}else G.env=[.12,0,clamp(n/16*1.3-.25)*clamp(1.3-mean/30),nr]}"""+s[j:]
+# distant fighting: seldom, low and from every side
+r("if(Math.random()<dt*.13){const n=3+Math.random()*9|0,k=Math.random()<.5?'mg':'kar',x=rnd(90),z=-90-Math.random()*60;for(let i=0;i<n;i++)later(i*(k=='mg'?.075:RR(.3,1.1)),()=>snd(k,V(cam.position.x+x,2,cam.position.z+z),1.6))}if(Math.random()<dt*.10)snd('far',V(cam.position.x+rnd(60),20,cam.position.z-60),RR(1,3));","if(Math.random()<dt*.028){const a=Math.random()*6.28,q=RR(60,110);snd('far',V(cam.position.x+cos(a)*q,20,cam.position.z+sin(a)*q),RR(1,2.6),RR(.7,1.1))}")
+# nobody opens fire the moment you arrive
+r("function look(s){","function look(s){if(G.calm>0){s.see=false;return}")
+r("function battlefield(dt){","function calmT(dt){if(!(G.calm>0))return;G.calm-=dt;let d=1e9;for(const s of fighting('de'))d=min(d,hypot(s.x-P.p.x,s.z-P.p.z));if(d<36||G.shots>0||G.calm<=0){G.calm=0;G.hz=RR(12,26)}}\nfunction battlefield(dt){calmT(dt);if(G.calm>0)return;")
+r("P.trig=P.cr=false;setPhase(n,true);lock()}","P.trig=P.cr=false;setPhase(n,true);G.t0=G.t;G.calm=n==0?75:0;if(n==0)later(7,()=>{if(G.calm>0)note('They have not seen you yet. Look around, give your orders, then move up')});lock()}")
+r("const n=dt>.02?2:1;for(let q=0;q<n;q++)for(let i=live_.length-1","const n=dt>.02?2:1;for(let q=0;q<n;q++)for(let i=live_.length-1") if "const n=dt>.02?2:1;for(let q=0;q<n;q++)for(let i=live_.length-1" in s else 0
+r("const E_=layout(n);spawn(E_);","const away=l=>n||!re?l:l.filter(q=>hypot(q[0]-h.cp[0],q[1]-h.cp[1])>50),E_=away(layout(n));spawn(E_);")
+r("spawn(extra(touch?2:4,h.m))","spawn(away(extra(touch?2:4,h.m)))")
+# doors, and room to move
+r("const WINS=[],O_=o=>o.out||1;","const WINS=[],DOORS=[],O_=o=>o.out||1;")
+i=s.index("q=sign(ag);G_('door',")+len("q=sign(ag);");s=s[:i]+"DOORS.push({f,ax,c:p.c,pw:p.w,x,z,O,t,y:yb,h:yt-yb-.04,i:LIST.door.length,q});"+s[i:]
+r("if(road(x,z).d<.5||inHouse(x,z,.35))continue;","if(road(x,z).d<.5||inHouse(x,z,.35)||byDoor(x,z,1.7))continue;")
+r("function wallLine(","/* the ground just outside a door stays clear */\nconst byDoor=(x,z,r)=>DOORS.some(D=>{const c=cos(D.f.a),s=sin(D.f.a),lx=D.ax?D.x+D.O*1.1:D.c,lz=D.ax?D.c:D.z+D.O*1.1;return hypot(D.f.x+lx*c+lz*s-x,D.f.z-lx*s+lz*c-z)<r});\nfunction wallLine(")
+r("if(road(x,z).d<2.4||inHouse(x,z,.7)||!inside(x,z,-3))continue;","if(road(x,z).d<2.4||inHouse(x,z,.7)||byDoor(x,z,2)||!inside(x,z,-3))continue;")
+r("if(road(x,z).d<2.6||inHouse(x,z,.9))continue;put('bush'","if(road(x,z).d<2.6||inHouse(x,z,.9)||byDoor(x,z,2))continue;put('bush'")
+r("if(!inside(x,z,1))return;(LP[k]??=[])","if(!inside(x,z,1)||o.b&&byDoor(x,z,1.3))return;(LP[k]??=[])")
+r("let a=max(-D,dc-.85),b=min(D,dc+1.55);","let a=max(-D,dc-.95),b=min(D,dc+1.95);");r("z0=z1-.92;","z0=z1-1.16;");r("dx=r.q>0?h.dx[0]:h.dx[1],pw=1.0;","dx=r.q>0?h.dx[0]:h.dx[1],pw=1.18;")
+r("{c:ops[i].c,w:1.12,y0:0,","{c:ops[i].c,w:1.24,y0:0,")
+r("q.door[1]+(r.hall?-q.q*.6:q.q*.6),1.1,1.2)","q.door[1]+(r.hall?-q.q*.8:q.q*.8),1.6,1.6)");r("b=e?box(x,z,w,d,.35):box(x,z,d,w,.35)","b=e?box(x,z,w,d,.72):box(x,z,d,w,.72)")
+r("pushOut(P.p,.32,","pushOut(P.p,.25,")
+i=s.index("function pushOut(p,r,h,vel)");j=s.index("if(b.y+b.hy<=p.y+.46",i);s=s[:j]+"if(b.door)continue;"+s[j:]
+i=s.index("function floorAt(x,z,y,r=.12)");j=s.index("const t=b.y+b.hy;",i);s=s[:j]+"if(b.door)continue;"+s[j:]
+r("menuScene();size();for(let i=0;i<150;i++)",open(D+'doors.js').read()+"menuScene();size();for(let i=0;i<150;i++)")
+r("physStep(dt);for(const b of nades)","physStep(dt);stepDoors(dt);for(const b of nades)");r("phBlast(p,pw);","phBlast(p,pw);doorBlast(p,pw);")
+r("rubH.clear();for(const q of partL)q.free();spallN.clear();","rubH.clear();for(const q of partL)q.free();spallN.clear();doorsReset();")
 # spoken orders
 r("/* one team fires while the other moves, then they swap */",open(D+'orders.js').read()+"/* one team fires while the other moves, then they swap */")
 r("function sendOrder(o){","function sendOrder(o,mu=1){");r("reach(P.p.x,P.p.y+P.eye,P.p.z,s,1)","reach(P.p.x,P.p.y+P.eye,P.p.z,s,mu)");r("s.ord={...o};if(!s.rd&&(s.st=='hide'","s.ord=typeof o=='function'?o(s):{...o};s.od=null;if(!s.rd&&(s.st=='hide'")
@@ -50,7 +100,7 @@ r("Math.random()<(s.f=='de'?.12:","Math.random()<(s.ord?.up?.95:s.f=='de'?.12:")
 r("function ctxOf(s,key,o){const c={};","function ctxOf(s,key,o){const c={};if(s!==pl&&s.f=='us'&&(key=='rep'||key=='amm')){c.me=nameOf(s);c.hurt=s.hits>0||s.limp;c.am=clamp(1-(s.nr||0)/9)}")
 r("s.rl=0;s.am=AM[s.gun][0];","s.rl=0;s.am=AM[s.gun][0];s.nr=(s.nr||0)+1;")
 r("if(e.code=='KeyV')order('go');","if(e.code=='Tab')talk(true);if(e.code=='KeyV')order('go');");r("addEventListener('keyup',e=>{keys[e.code]=0});","addEventListener('keyup',e=>{keys[e.code]=0;if(e.code=='Tab')talk(false)});");r("addEventListener('blur',()=>{for(const k in keys)","addEventListener('blur',()=>{talk(false);for(const k in keys)")
-r("voice:'On',subs:'Off'","voice:'On',mic:'On',vol:1,vvol:1,inv:'Off',help:'On',lat:'Normal',out:'Windows default',inp:'Windows default',subs:'Off'");r("voice:['On','Fewer cries','Off'],","voice:['On','Fewer cries','Off'],mic:['On','Off'],inv:['Off','On'],help:['On','Off'],lat:['Normal','Safe'],")
+r("voice:'On',subs:'Off'","voice:'On',mic:'On',vol:1,vvol:1,inv:'Off',help:'On',out:'Windows default',inp:'Windows default',subs:'Off'");r("voice:['On','Fewer cries','Off'],","voice:['On','Fewer cries','Off'],mic:['On','Off'],inv:['Off','On'],help:['On','Off'],")
 r("P.pitch-=dy*m;","if(S.inv=='On')dy=-dy;P.pitch-=dy*m;")
 s=s.replace("S.sound=='On'?.7:0;","S.sound=='On'?.7*+S.vol:0;",1);r("g.gain.value=1.5*loud/","g.gain.value=1.5*+S.vvol*loud/");r("g.gain.value=1.7*loud/","g.gain.value=1.7*+S.vvol*loud/")
 r("if(G.mode=='menu')cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*(innerWidth>innerHeight?.24:.2),innerWidth,innerHeight);else if(cam.view)","if(cam.view)")
@@ -59,7 +109,6 @@ r("function menuScene(){","""/* the picture behind the menus: a few slow moves, 
 const SHOT=[{l:17,a:[-29,1.75,5.6],b:[-25.4,1.9,4.7],c:[7,2.6,-7],d:[10,2.4,-6],f:[44,41]},{l:16,a:[-62,9.5,30],b:[-52,7.2,24],c:[2,3.2,-6],d:[8,3,-14],f:[34,34]},{l:16,a:[-3,1.35,7.4],b:[-1.2,1.5,4.6],c:[22,2.6,-40],d:[24,3.2,-44],f:[40,37]}];let shT=0,shI=0;
 function menuCam(dt){shT+=dt;const s=SHOT[shI],k=min(1,shT/s.l),L=(p,q)=>p.map((v,i)=>lerp(v,q[i],k)),p=L(s.a,s.b),q=L(s.c,s.d);cam.position.set(p[0],H(p[0],p[2])+p[1]+.05*sin(G.t*.7),p[2]);cam.lookAt(q[0],q[1],q[2]);cam.fov=lerp(s.f[0],s.f[1],k);G.mfade=max(1-shT/1.1,1-(s.l-shT)/.9,0);if(shT>=s.l){shT=0;shI=(shI+1)%SHOT.length;cut=true}}
 function menuScene(){""")
-r("HOOK.add=b=>{NVM?.add(b);SA?.wall?.()};HOOK.del=b=>{NVM?.del(b);SA?.wall?.()};","HOOK.add=b=>{NVM?.add(b);SA?.wall?.();G.occ?.(b)};HOOK.del=b=>{NVM?.del(b);SA?.wall?.();G.occ?.(b)};")
 # controller: sticks come ready shaped from Godot; the look slows while aiming and, lightly, as it passes a man he can see
 r("if(gp){const z=x=>abs(x)>.15?x:0;f-=z(gp.axes[1]);s+=z(gp.axes[0]);P.yaw-=z(gp.axes[2])*dt*2.6;P.pitch-=z(gp.axes[3])*dt*1.9}","if(gp){f-=gp.axes[1];s+=gp.axes[0];if(gp.axes[2]||gp.axes[3]){const k=padSlow()*dt;P.yaw-=gp.axes[2]*k;P.pitch=clamp(P.pitch-gp.axes[3]*k,-1.45,1.45)}}")
 r("function stepPlayer(dt){","""let psN=0,psV=1;function padSlow(){if(S.help=='On'&&++psN%4==0){psV=1;const o=cam.position,d=V();cam.getWorldDirection(d);for(const s of fighting('de')){const x=s.x-o.x,y=s.y+1.25-(s.rd||s.low?.6:0)-o.y,z=s.z-o.z,l=hypot(x,y,z);if(l<1||l>120)continue;const c=(x*d.x+y*d.y+z*d.z)/l;if(c>cos(.022+.55/l)&&clear(o.x,o.y,o.z,s.x,s.y+1.3,s.z)){psV=.55;break}}}else if(S.help!='On')psV=1;return lerp(1,.36,P.ads)*psV}
@@ -69,23 +118,19 @@ r("P.fT=G.t;P.cd=w.rate;G.shots++;","P.fT=G.t;P.cd=w.rate;G.shots++;rum(w.auto?.
 r("function harm(d,from){if(G.mode!='play'||G.god)return;","function harm(d,from){if(G.mode!='play'||G.god)return;rum(.8,1,.28);")
 r("br=.16*pw){","br=.16*pw){{const k=clamp(1.25-hypot(p.x-P.p.x,p.z-P.p.z)/(26*pw));if(k>.05)rum(k,k*.6,.18+.35*k)}")
 r("if(e.code=='KeyR')reload();","if(e.code=='KeyR')reload();if(e.code=='Swap')swap(P.have[P.w==P.have[0]?1:0]);")
-r("Object.assign(G,{HATCH,","Object.assign(G,{micTick,snd,note,RS,LEAF,PH,GUNS,menuScene,pause,explode,shotTo:(i,t)=>{shI=i;shT=t},HATCH,")
-r("const c=new(window.AudioContext||webkitAudioContext)(),o=c.createGain()","const c=soundOn(window.AudioContext,S.out,S.lat=='Safe'),o=c.createGain()")
+r("Object.assign(G,{HATCH,","Object.assign(G,{FB,Soldier,PW,V,hear:hearRoom,DOORS,stepDoors,micTick,snd,note,RS,LEAF,PH,GUNS,menuScene,pause,explode,shotTo:(i,t)=>{shI=i;shT=t},HATCH,")
+r("const c=new(window.AudioContext||webkitAudioContext)(),o=c.createGain()","const c=new Ctx(),o=c.createGain()")
 # sound: Steam Audio's web build answers the sound card from JavaScript and came too late one time in eight, which was heard as crackle. Direction, walls and echo are now worked out by compiled code.
-r("if(A){loadVoices();steam()}","if(A){SA=0;loadVoices()}")
+r("if(A){loadVoices();steam()}","if(A){SA=0;loadVoices();for(const k in BUF)bufKey(BUF[k])}")
 i=s.index("function snd(n,p,vol=1,rate=1){");j=s.index("\n",i)
-s=s[:i]+"""/* A fixed set of channels, used over and over: ten that place a sound around the head, twenty-four plain ones. Making new ones for every shot let finished ones pile up until the sound broke. */
-let CHN=null;function chan(ear,dur){const c=A.c,t=c.currentTime;if(!CHN){CHN=[];for(let i=0;i<34;i++){const f=c.createBiquadFilter(),p=i<10?c.createPanner():c.createStereoPanner(),g=c.createGain(),w=c.createGain();f.type='lowpass';if(i<10){p.panningModel='HRTF';p.distanceModel='linear';p.rolloffFactor=0}w.gain.value=0;f.connect(p).connect(g).connect(A.o);g.connect(w).connect(A.v);CHN.push({f,p,g,w,ear:i<10,t:0,s:null})}}
- let b=null;if(ear)for(const h of CHN)if(h.ear&&h.t<t){b=h;break}if(!b)for(const h of CHN)if(!h.ear&&(h.t<t||!b||b.t>=t&&h.t<b.t)){b=h;if(h.t<t)break}if(b.s){try{b.s.onended=null;b.s.stop()}catch(e){}b.s.disconnect();b.s=null}b.t=t+dur+.08;b.own=null;b.g.gain.cancelScheduledValues(0);const s=c.createBufferSource();b.s=s;s.connect(b.f);s.onended=()=>{s.onended=null;s.disconnect();if(b.s===s)b.s=null};return b}
-const erQ=new T.Quaternion(),erV=V();
-/* where it comes from, as two ears hear it */
-function face3(h,x,y,z,pan){if(h.ear){erV.set(x,y,z).normalize().applyQuaternion(erQ.copy(cam.quaternion).invert());h.p.positionX.value=erV.x;h.p.positionY.value=erV.y;h.p.positionZ.value=erV.z}else h.p.pan.value=pan}
-function snd(n,p,vol=1,rate=1){if(!A||!BUF[n]||S.sound!='On')return;const c=A.c;let d=0,pan=0,hid=false;if(p){t1.copy(p).sub(cam.position);d=t1.length();const r=cos(P.yaw)*t1.x-sin(P.yaw)*t1.z;pan=clamp(r/(d+2),-.85,.85);hid=d>2.5&&d<160&&!clear(cam.position.x,cam.position.y,cam.position.z,p.x,p.y+.3,p.z)}let gl=vol/(1+d*d/(n=='boom'?900:260));if(gl<.004)return;if(hid)gl*=.62;const rt=rate*RR(.95,1.05),h=chan(!!p&&d>1.2&&gl>.01,d/340+BUF[n].duration/rt);h.s.buffer=BUF[n];h.s.playbackRate.value=rt;h.g.gain.value=gl;h.w.gain.value=vol>.4?1:0;h.f.frequency.value=max(420,17000*exp(-d/38)*(hid?.18:1));if(p&&d>.05)t1.copy(p).sub(cam.position);face3(h,t1.x,t1.y,t1.z,pan);h.s.start(c.currentTime+d/340)}"""+s[j:]
-cut_=s.index("const a=A.c,n=a.createBufferSource(),g=a.createGain(),f=a.createBiquadFilter(),p=a.createStereoPanner();n.buffer=buf;f.type='lowpass';let hid=false,pan=0;");s=s.replace("const a=A.c,n=a.createBufferSource(),g=a.createGain(),f=a.createBiquadFilter(),p=a.createStereoPanner();n.buffer=buf;f.type='lowpass';let hid=false,pan=0;","const a=A.c,h=chan(!me&&!o.radio&&d>1.2,dur+d/340),n=h.s,g=h.g,f=h.f;n.buffer=buf;let hid=false,pan=0;")
-r("p.pan.value=pan;const loud=","face3(h,x-cam.position.x,me?0:s.y+1.4-cam.position.y,z-cam.position.z,pan);const loud=")
-i=s.index("v.g=g;if(!me&&!o.radio&&d>2&&SA?.take){");j=s.index("n.start(a.currentTime+(me?0:d/340),at,dur+.05)}",i);s=s[:i]+"v.g=g;v.h=h;h.own=v;h.w.gain.value=o.radio?0:.35+min(1,d/30);"+s[j:]
-r("if(v&&v.g&&A){","if(v&&v.g&&A&&v.h?.own===v){")
-r("o.connect(lpf).connect(cp).connect(c.destination);","cp.threshold.value=-16;cp.knee.value=12;cp.ratio.value=5;cp.attack.value=.002;cp.release.value=.16;const lim=c.createWaveShaper(),lin=c.createGain(),lc=new Float32Array(2049);/* loud peaks are rounded off, never cut square */for(let i=0;i<2049;i++){const x=(i/1024-1)*4,a=abs(x);lc[i]=sign(x)*(a<.6?a:.6+.37*Math.tanh((a-.6)/.37))}lim.curve=lc;lin.gain.value=.25;o.connect(lpf).connect(cp).connect(lin).connect(lim).connect(c.destination);c.out=lim;try{const q=c.renderCapacity;q.addEventListener('update',e=>{G.aud=[e.averageLoad,e.peakLoad,e.underrunRatio]});q.start({updateInterval:2})}catch(e){}")
+s=s[:i]+"""function snd(n,p,vol=1,rate=1){if(!A||!BUF[n]||S.sound!='On')return;let d=0,hid=false;if(p){t1.copy(p).sub(cam.position);d=t1.length();hid=d>2.5&&d<160&&!clear(cam.position.x,cam.position.y,cam.position.z,p.x,p.y+.3,p.z)}let gl=vol/(1+d*d/(n=='boom'?900:260));if(gl<.004)return;if(hid)gl*=.62;sndPlay({b:bufKey(BUF[n]),v:gl,r:rate*RR(.95,1.05),d:d/340,f:p?max(420,17000*exp(-d/38)*(hid?.18:1)):20000,l:vol>.4?1:0,p:p&&d>1?[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2)]:0})}"""+s[j:]
+r("const a=A.c,n=a.createBufferSource(),g=a.createGain(),f=a.createBiquadFilter(),p=a.createStereoPanner();n.buffer=buf;f.type='lowpass';let hid=false,pan=0;","let hid=false,pan=0;")
+i=s.index("f.frequency.value=max(700,(hid?2300:11500)*exp(-d/60));p.pan.value=pan;const loud=");j=s.index("n.start(a.currentTime+(me?0:d/340),at,dur+.05)}",i)+len("n.start(a.currentTime+(me?0:d/340),at,dur+.05)}")
+m=re.search(r"const loud=.*?\(hid\?\.6:1\);",s[i:j]).group(0)
+s=s[:i]+m+"v.h=sndPlay({b:bufKey(buf,at,dur,!!buf.live),v:1.5*+S.vvol*loud/(1+(d/13)**2),r:1,d:me?0:d/340,f:max(700,(hid?2300:11500)*exp(-d/60)),l:o.radio?0:2,p:me||o.radio?0:[+x.toFixed(2),+(s.y+1.5).toFixed(2),+z.toFixed(2)]})}"+s[j:]
+r("if(v&&v.g&&A){v.g.gain.setTargetAtTime(0,A.c.currentTime,t)}","if(v&&v.h&&A)SQ.push({h:v.h,t});")
+i=s.index("function tankSound(){if(!A)return;");j=s.index("\n",i);s=s[:i]+"""function tankSound(){if(!A)return;const on=TK.on&&TK.alive&&!G.paused;if(!on){if(tkA){SQ.push({k:'tank',v:0});tkA=null}return}const c=A.c;if(!BUF.tank){const n=c.sampleRate*4,b=BUF.tank=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let l=0,q=0;for(let i=0;i<n;i++){const t=i/c.sampleRate;l+=((Math.random()*2-1)-l)*.09;const w=l*2.4*(.55+.45*abs(sin(t*2*PI*9.5)))+.5*((t*43%1)*2-1)+.4*(t*21.5%1<.5?1:-1);q+=(w-q)*.09;d[i]=q*.8*min(1,i/900,(n-i)/900)}}tkA=1;const d=hypot(TK.x-cam.position.x,TK.z-cam.position.z);SQ.push({k:'tank',b:bufKey(BUF.tank),v:+(.9/(1+(d/14)**2)).toFixed(4),r:+(.75+TK.v*.24).toFixed(3),f:max(420,3000*exp(-d/45)),p:[TK.x,TK.gy+1,TK.z]})}"""+s[j:]
+s=s.replace("if(A&&A.lp)A.lp.frequency.setTargetAtTime(20000*(1-.965*min(1,P.ring||0)),A.c.currentTime,.1)}","if(A&&(G.enT=(G.enT||0)-dt)<0){G.enT=.12;const e=G.env||[.1,0,0,20];SQ.push({e:e.map(v=>+v.toFixed(2)),lp:Math.round(20000*(1-.965*min(1,P.ring||0))),vol:S.sound=='On'?+S.vol:0})}}")
 os.makedirs(D+'a',exist_ok=True)
 open(D+'core.mjs','w').write(s)
 h=open('fps/head.html').read();h=re.sub(r'<script.*?</script>','',h,flags=re.S);h=re.sub(r'<script type="module">','',h);open(D+'page.html','w').write(h+'</body></html>')

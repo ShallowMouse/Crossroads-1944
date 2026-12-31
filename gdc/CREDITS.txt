@@ -3,7 +3,7 @@ Crossroads 1944
 Godot Engine, MIT licence, godotengine.org
 godot-latency-upscaling, MIT licence, github.com/xscorpion01/godot-latency-upscaling
 Node.js, MIT licence. three.js, MIT licence. linkedom, ISC licence. recast-navigation-js, MIT licence.
-node-web-audio-api, BSD-3-Clause. Steam Audio, Apache 2.0, Valve; web build by three-steam-audio.
+node-web-audio-api, BSD-3-Clause. Rapier physics, Apache 2.0, Dimforge.
 sherpa-onnx, Apache 2.0. Supertonic voices, Supertone Inc.: licence in logic/tts.
 Spoken orders: Parakeet TDT-CTC 110M speech model, NVIDIA NeMo and Suno, CC BY 4.0, converted to int8 by k2-fsa. ONNX Runtime, MIT licence.
 Town plan: IGN BD TOPO, Licence Ouverte 2.0. Textures and sky: Poly Haven and ambientCG, CC0.

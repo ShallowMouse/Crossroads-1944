@@ -21,6 +21,7 @@ var geo_dq := {}
 var obj := {}
 var sk_img: Array[Image] = []
 var sk_tex: Array[ImageTexture] = []
+var snd := preload("res://snd.gd").new()
 var sk_now := PackedFloat32Array()
 var sk_w := 64
 var smoke_mm: RID
@@ -41,6 +42,7 @@ var slow := 0.0
 var expo_k := 1.3
 
 func _ready() -> void:
+	snd.main = self; add_child(snd)
 	scen = get_world_3d().scenario
 	Engine.max_fps = 0
 	for g in [["g_nt", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null], ["g_h", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null], ["g_vis", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, null], ["g_vo", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4()], ["g_vk", RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(1, 1)], ["g_bnc", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3()], ["g_sun", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3(0, 1, 0)], ["g_fl", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4()]]:
@@ -155,6 +157,8 @@ func _read() -> int:
 		7: hud.progress(b.get_string_from_utf8())
 		8: _opts(JSON.parse_string(b.get_string_from_utf8()))
 		9: ready_ = true; tell({"hello": 1}); hud.loaded()
+		12: snd.queue(JSON.parse_string(b.get_string_from_utf8()))
+		13: snd.sample(b)
 		11: _walls(JSON.parse_string(b.get_string_from_utf8()))
 		10: if eval_cb: eval_cb.call(JSON.parse_string(b.get_string_from_utf8()).r)
 	return k
@@ -173,6 +177,7 @@ func _walls(o: Dictionary) -> void:
 		RenderingServer.occluder_set_mesh(occ[k][0], v, x)
 
 func _opts(o: Dictionary) -> void:
+	o.dev.out = snd.outputs(); snd.use(str(o.S.get("out", "Windows default")))
 	var a = st.S.get("quality"); var b = st.S.get("ups")
 	st = o; hud.options()
 	if a != o.S.quality: quality(o.S.quality)

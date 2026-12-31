@@ -132,7 +132,7 @@ func _process(dt: float) -> void:
 	draw_.modulate.a = move_toward(draw_.modulate.a, 0.0 if o.get("blk", false) else 1.0, dt * 1.7)
 	if stats != stat.visible: RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), stats)
 	stat.visible = stats
-	if stats: stat.text = "%d frames a second, graphics %.1f ms, logic %.1f ms, %s, %s\n%s" % [Engine.get_frames_per_second(), RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), main.t_logic, "%d x %d" % [get_window().size.x, get_window().size.y], RenderingServer.get_video_adapter_name(), dl.status() if dl else ""]; if stats and o.has("aud"): stat.text += "\nSound: %d%% busy, highest %d%%, late %d%%" % [int(o.aud[0]), int(o.aud[1]), int(o.aud[2])]
+	if stats: stat.text = "%d frames a second, graphics %.1f ms, logic %.1f ms, %s, %s\n%s" % [Engine.get_frames_per_second(), RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), main.t_logic, "%d x %d" % [get_window().size.x, get_window().size.y], RenderingServer.get_video_adapter_name(), dl.status() if dl else ""]
 
 func _draw_marks() -> void:
 	if not o.get("hud", false) or menu.open(): return

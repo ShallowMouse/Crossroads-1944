@@ -24,15 +24,10 @@ g.fetch=async u=>{u=String(u);const p=u.startsWith('file:')?fileURLToPath(u):u.s
 /* time moves only when Godot asks for a frame */
 let now=1000,raf=[];g.requestAnimationFrame=f=>{raf.push(f);return raf.length};
 export const frame=dt=>{now+=dt*1000;const q=raf;raf=[];for(const f of q)f(now)};
-/* sound: the same Web Audio graph as before, played straight from this process */
-if(process.env.CR_MUTE!=='1')try{const A=await import('node-web-audio-api');for(const k of Object.keys(A))if(k!=='default'&&k!=='mediaDevices'&&!(k in g))g[k]=A[k];g.AudioContext=A.AudioContext}catch(e){console.error('no sound:',e.message)}
 /* which speakers or headphones to play through, and which microphones there are */
-export const dev={out:[],inp:[],gone:false};export async function lookDevices(){try{const A=await import('node-web-audio-api');dev.out=await devs.list(A,'audiooutput');dev.inp=await devs.list(A,'audioinput')}catch(e){console.error('devices:',e.message)}return dev}
-export const DEF='Windows default';const savedOut=()=>{try{return JSON.parse(store.cr44s||'{}').out}catch(e){}};if(savedOut()&&savedOut()!==DEF)await lookDevices();
-/* a new sound engine on the chosen device; if that is unplugged, on the Windows default */
-let LAT=process.env.CR_LAT||'balanced';try{(await import('os')).setPriority(-7)}catch(e){}
-g.soundOn=(C,n,safe)=>{if(safe)LAT='playback';const d=n&&n!==DEF?dev.out.find(x=>x.name===n):null;dev.gone=!!n&&n!==DEF&&!d;if(d)try{return new C({sinkId:d.id,latencyHint:LAT})}catch(e){dev.gone=true;console.error('output:',e.message)}return new C({latencyHint:LAT})};
-let swQ=Promise.resolve();export const soundTo=(c,n)=>swQ=swQ.then(async()=>{const d=n!==DEF?dev.out.find(x=>x.name===n):null;dev.gone=n!==DEF&&!d;try{await c.setSinkId(d?d.id:'');return!dev.gone}catch(e){console.error('output:',e.message);dev.gone=true;try{await c.setSinkId('')}catch(_){}return false}});
+export const dev={out:[],inp:[],gone:false};export async function lookDevices(){try{const A=await import('node-web-audio-api');dev.inp=await devs.list(A,'audioinput')}catch(e){console.error('devices:',e.message)}return dev}
+try{(await import('os')).setPriority(-7)}catch(e){}
+export const DEF='Windows default';
 /* the soldiers' own words, made as they are needed in a process of their own */
 if(process.env.CR_MUTE!=='1'){const{fork}=await import('child_process');let c=null,ok=null,n=0;const W=new Map();const up=new Promise(r=>{ok=r});try{c=fork(path.join(D,'voice.cjs'),[],{serialization:'advanced',stdio:['ignore','ignore','inherit','ipc']});c.on('message',m=>{if('ready'in m){ok(m.ready);if(!m.ready)console.error('voices:',m.err);return}const f=W.get(m.id);W.delete(m.id);f?.(m.err?null:m)});c.on('exit',()=>{ok(false);for(const f of W.values())f(null);W.clear();c=null});c.on('error',()=>ok(false))}catch(e){ok(false)}
 g.desktop={voice:()=>up,speak:q=>new Promise(r=>{if(!c)return r(null);const id=++n;W.set(id,r);c.send({...q,id})}),quit(){}}}
