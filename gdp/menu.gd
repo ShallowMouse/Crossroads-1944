@@ -27,7 +27,7 @@ var load_t := "Loading"
 var load_p := 0.0
 var binding = null
 var picker = null
-var cfg := {"mode": "Fullscreen", "vsync": "On", "cap": "Off", "fov": 62.0, "bright": 1.0, "psens": 1.0, "dead": .12, "pinv": "Off", "rumble": "On", "sticks": "Normal", "trig": "Normal", "glyph": "Auto", "lay": "Default", "pad": "Any"}
+var cfg := {"mode": "Fullscreen", "vsync": "On", "cap": "Off", "fov": 62.0, "bright": 1.0, "psens": 1.0, "dead": .12, "pinv": "Off", "rumble": "On", "sticks": "Normal", "trig": "Normal", "glyph": "Auto", "lay": "Default", "pad": "Any", "mus": .6}
 var binds := {}
 var des := Label.new()
 var dtt := Label.new()
@@ -377,7 +377,18 @@ func _pause() -> void:
 	var it := _side([["Back to it", func(): main.tell({"click": "bres"}), "Carry on where you left off."], ["Settings", func(): back_to = "pause"; show_("settings"), "Picture, sound, controls and your microphone."], ["Restart this objective", func(): main.tell({"click": "bcp"}), "Start again from the beginning of this objective."], ["Restart mission", func(): main.tell({"click": "bnew"}), "Go back to the road outside Carentan."], ["Main menu", func(): main.tell({"click": "tomenu"}), "Leave this mission. What you have done so far is lost."], ["Quit to desktop", func(): get_tree().quit(), "Leave the game."]])
 	var mv := MapView.new(); mv.m = self; mv.size = Vector2(640, 623); mv.position = Vector2(1130, 104); mv.pivot_offset = mv.size / 2; mv.rotation = deg_to_rad(-1.2); mv.ph = ph; mv.you = o.get("pos"); mv.yaw = o.get("yaw", 0.0); hold.add_child(mv)
 	var w := _t(str(o.get("bt", "")).replace("'", "’"), st, 34, BONE, 660); w.position = Vector2(1124, 762); hold.add_child(w)
-	var d := _t("%s\n\n%d men still with you." % [o.get("bd", ""), int(o.get("men", 0))], b5, 21, DIM, 640); d.position = Vector2(1126, 820); hold.add_child(d); _enter([t] + it + [mv, w, d], .02, .03)
+	var d := _t(str(o.get("bd", "")), b5, 21, DIM, 640); d.position = Vector2(1126, 820); hold.add_child(d)
+	var ro := _roster(o.get("sq", [])); ro.position = Vector2(560, 300); hold.add_child(ro); _enter([t] + it + [ro, mv, w, d], .02, .03)
+
+## the men: name, job, how much they have been through, and whom they have accounted for
+func _roster(L: Array) -> Control:
+	var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 26); g.add_theme_constant_override("v_separation", 7)
+	for h in ["Your squad", "", "", "Hits"]: g.add_child(_t(h, b6, 19, BONE))
+	for q in L:
+		var off: bool = q[2] in ["Killed", "Sent back"]; var c := Color(DIM, .5) if off else DIM
+		g.add_child(_t(str(q[0]), b6, 20, Color(BONE, .45) if off else BONE)); g.add_child(_t(str(q[1]), b5, 19, c))
+		var w := _t(str(q[2]), b5, 19, Color("#c4543c") if q[2] in ["Killed", "Down", "Hit"] else c); w.custom_minimum_size.x = 92; g.add_child(w); g.add_child(_t(str(int(q[4])) if int(q[4]) else "", b5, 19, c))
+	return g
 
 func _dead() -> void:
 	var t := _t("The platoon is finished", st, 92); t.position = Vector2(114, 250); hold.add_child(t)
@@ -409,6 +420,26 @@ func _put_loc(v, k: String) -> void:
 		_layout(dex)
 func _slide(n: String, v: float, lo: float, hi: float, s: float, f: Callable, sh: Callable, h: String) -> Row: var r := _row(n, "slide", v, f, h); r.lo = lo; r.hi = hi; r.st_ = s; r.show_ = sh; return r
 
+## times the graphics card on the scene behind the menus. A fight costs about half as much again, so room is left for it.
+var tuning := false
+const TRY := [["Ultra", "Quality"], ["High", "Quality"], ["High", "Balanced"], ["High", "Performance"], ["Medium", "Balanced"], ["Medium", "Performance"], ["Low", "Performance"]]
+func tune() -> void:
+	if tuning: return
+	tuning = true; var vp := get_viewport().get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(vp, true); var keep_goal := goal.duplicate(); goal = {"blur": 0.0, "dim": .1, "side": 0.0}; hold.modulate.a = 0.0
+	var l := _t("", st, 40, BONE, 1200); l.position = Vector2(120, 880); l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .7)); l.add_theme_constant_override("outline_size", 8); add_child(l); var pick: Array = TRY[-1]; var got := 0.0
+	for t in TRY:
+		l.text = "Trying %s detail, %s upscaling" % [t[0], t[1].to_lower()]; js("quality", t[0]); js("ups", t[1])
+		for i in 40: await get_tree().process_frame
+		var a := []
+		for i in 50: await get_tree().process_frame; a.append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
+		a.sort(); var ms: float = a[int(a.size() * .8)]; print("TUNE ", t, " ", snappedf(ms, .1)); if ms <= .01: got = -1; break
+		if ms * 1.5 <= 16.2: pick = t; got = ms; break
+		got = ms
+	if got < 0: pick = ["High", "Balanced"]
+	js("quality", pick[0]); js("ups", pick[1]); RenderingServer.viewport_set_measure_render_time(vp, hud.stats); l.queue_free(); goal = keep_goal; tuning = false; show_("settings"); hold.modulate.a = 1.0
+	await get_tree().create_timer(.3).timeout
+	if now == "settings": dtt.text = "Done"; des.text = "Chosen: %s detail with %s upscaling.%s" % [pick[0], pick[1].to_lower(), "" if got <= 0 else " Your graphics card needed %.0f thousandths of a second for each picture." % got]
+
 func _settings() -> void:
 	var t := _t("Settings", st, 74); t.position = Vector2(116, 62); hold.add_child(t)
 	var tb := HBoxContainer.new(); tb.position = Vector2(120, 176); tb.add_theme_constant_override("separation", 44); hold.add_child(tb)
@@ -427,8 +458,9 @@ func _settings() -> void:
 			rows.append(_row("Put all keys back", "act", "Reset", func(_q): binds.clear(); keep(); page(1), "Goes back to the keys the game came with."))
 		2:
 			var b := _loc("mode", "Window", ["Fullscreen", "Window"], "F11 changes this at any time."); var q := _pick("quality", "Detail", "Shadows, bounced light, reflections, grass and how far fine detail reaches. High suits an RTX 2070 Super."); var u := _pick("ups", "Upscaling", "Draws fewer pixels and rebuilds the rest. NVIDIA DLSS is used when it is installed, otherwise the built-in upscaler."); u.extra = func(x): hud.dlss_row(x)
-			rows = [b, q, u, _slide("Field of view", cfg.fov, 50, 80, 1, func(x): cfg.fov = x; keep(), func(x): return "%d°" % x, "How wide you see, from top to bottom. 62 is close to what the eye takes in clearly at a desk."), _slide("Brightness", cfg.bright, .6, 1.6, .05, func(x): cfg.bright = x; keep(), pc, "Turn it up if you cannot make out men in dark rooms."), _loc("vsync", "Match the screen’s refresh", ["On", "Low delay", "Off"], "On stops the picture tearing. Low delay does too, on most screens, and answers the mouse sooner. Off is quickest, but the picture may tear."), _loc("cap", "Limit frames a second", ["Off", "60", "90", "120", "144"], "Keeps the graphics card cooler and quieter.")]
-		3: rows = [_slide("Volume", float(S.vol), 0, 1, .05, func(x): js("vol", x); js("sound", "On"), pc, "Everything you hear."), _slide("Voices", float(S.vvol), 0, 1.5, .05, func(x): js("vvol", x), pc, "Shouting, on both sides, against the rest of the sound."), _pick("voice", "Cries of the wounded", "On is how it was. Fewer cries leaves most of them out. Off silences all voices."), _devrow("out", "Play sound through")]
+			var tu := _row("Optimise for this PC", "act", "Start", func(_v): tune(), "Tries the picture at different settings for about twenty seconds, times your graphics card, and keeps the best one that should hold 60 frames a second in a fight.")
+			rows = [b, tu, q, u, _slide("Field of view", cfg.fov, 50, 80, 1, func(x): cfg.fov = x; keep(), func(x): return "%d°" % x, "How wide you see, from top to bottom. 62 is close to what the eye takes in clearly at a desk."), _slide("Brightness", cfg.bright, .6, 1.6, .05, func(x): cfg.bright = x; keep(), pc, "Turn it up if you cannot make out men in dark rooms."), _loc("vsync", "Match the screen’s refresh", ["On", "Low delay", "Off"], "On stops the picture tearing. Low delay does too, on most screens, and answers the mouse sooner. Off is quickest, but the picture may tear."), _loc("cap", "Limit frames a second", ["Off", "60", "90", "120", "144"], "Keeps the graphics card cooler and quieter.")]
+		3: rows = [_slide("Volume", float(S.vol), 0, 1, .05, func(x): js("vol", x); js("sound", "On"), pc, "Everything you hear."), _slide("Voices", float(S.vvol), 0, 1.5, .05, func(x): js("vvol", x), pc, "Shouting, on both sides, against the rest of the sound."), _slide("Music", float(cfg.mus), 0, 1, .05, func(x): cfg.mus = x; keep(), pc, "The band on the menus. It stops when the mission starts."), _pick("voice", "Cries of the wounded", "On is how it was. Fewer cries leaves most of them out. Off silences all voices."), _devrow("out", "Play sound through")]
 		4:
 			var ex := func(x):
 				x.add_child(_t("“Squad, move up to that wall”\n“Covering fire on that window”\n“Throw some smoke”\n“First team, flank left”\n“Carrow, hold there”\n“Where are they?”", b5, 21, BONE, 560))
@@ -509,6 +541,7 @@ func _nav(dt: float) -> void:
 	for down in [true, false]: var a := InputEventAction.new(); a.action = d; a.pressed = down; Input.parse_input_event(a)
 
 func _input(e: InputEvent) -> void:
+	if tuning: get_viewport().set_input_as_handled(); return
 	if now == "": return
 	if e is InputEventJoypadMotion:                                # a stick is read as one push at a time, in _nav
 		if e.axis < 2: push[e.axis] = e.axis_value
@@ -546,6 +579,7 @@ func _input(e: InputEvent) -> void:
 		if d: get_viewport().set_input_as_handled(); page(tab + d)
 
 func _process(dt: float) -> void:
+	if main.get("snd"): main.snd.mgoal = float(cfg.mus) * .8 if now in ["title", "main", "brief", "end"] or now == "settings" and back_to != "pause" else 0.0
 	if now != "" and binding == null: _nav(dt)
 	elif push != Vector2.ZERO: push = Vector2.ZERO; pdir = ""
 	var m: ShaderMaterial = bg.material; var k := 1 - exp(-dt * 7)

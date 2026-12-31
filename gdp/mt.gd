@@ -42,7 +42,7 @@ func _initialize() -> void:
 	for r in u.hold.find_children("*", "", true, false): if r.get("kind") == "list": u._choose(r, "inp"); break
 	h.o.lv = .1; h.o.mst = "ok"; await _w(.5); await shot("pick")
 	var p := {"mode": "play", "hud": true, "panel": true, "paused": true, "ph": 1, "pos": [12.0, -18.0], "yaw": -.5, "men": 9, "bt": "0715. Rue de l'Octroi", "bd": "They have pulled back up the street. Clear it house by house."}
-	u.back_to = ""; u.now = ""; h.state(p); await _w(2.0); await shot("pause")
+	p.sq = [["Sgt. Holloway", "Machine gun", "Veteran", .84, 5], ["Pfc. Jarrett", "Radio", "Seasoned", .7, 1], ["Pvt. Brill", "Rifle", "Hit", .6, 2], ["Pvt. Orr", "Bazooka", "Killed", .5, 0], ["Pvt. Abbott", "Rifle", "New", .2, 0], ["Pvt. Pell", "Rifle", "New", .2, 0], ["Cpl. Vance", "Rifle", "Steady", .5, 0], ["Pvt. Upton", "Rifle", "Steady", .5, 3], ["Pvt. Sayer", "Rifle", "Sent back", .5, 0], ["Pfc. Pruitt", "Ammunition", "Down", .5, 1], ["Pvt. Tolland", "Rifle", "Steady", .5, 0]]; u.back_to = ""; u.now = ""; h.state(p); await _w(2.0); await shot("pause")
 	h.state({"mode": "dead", "dead": true}); await _w(1.5); await shot("dead")
 	h.state({"mode": "win", "end": true, "es": [["Time in action", "31 min 12 s"], ["Our dead and wounded", 14], ["Still standing", 9], ["Enemy dead and wounded", 38], ["Casualties you brought back", 2], ["Prisoners", 3], ["Shots fired", 146], ["Hits", 31]]}); await _w(2.0); await shot("end")
 	m.pad.card = true; m.pad.on = true; h.state({"mode": "play", "hud": true, "use": "Hold F to treat his wound", "note": "Squad, move up there", "g": 14, "xo": 0, "talk": 1, "lv": .1}); await _w(1.0); await shot("play"); quit()

@@ -1,0 +1,15 @@
+/* ---------- the squad ----------
+   The same men from stage to stage. Whoever is killed stays dead; the badly hurt go back and do not return; new men come up who have never been shot at.
+   What a man has lived through makes him see sooner, shoot straighter, load faster and keep his head. */
+NAMES.push(...['Pvt. Abbott','Pvt. Baines','Pvt. Coyle','Pvt. Drury','Pfc. Esposito','Pvt. Finch','Pvt. Garza','Pvt. Hobbs','Pvt. Irwin','Pvt. Jessup','Pvt. Kowalski','Pvt. Lindqvist','Pvt. McCabe','Pvt. Novak','Pvt. Oakes','Pvt. Pell','Pvt. Reyes','Pvt. Schaefer','Pvt. Tate','Pvt. Urban','Pvt. Voss','Pvt. Whitlock','Pvt. Yancey','Pvt. Zeller']);
+const SQD={men:[],snap:null,first:0,used:new Set()},skillOf=m=>clamp(1-.80*exp(-m.xp/3.1)),RANKW=k=>k<.38?'New':k<.60?'Steady':k<.80?'Seasoned':'Veteran';
+function recruit(xp,org){let i,g=0;do i=(org?0:24)+Math.random()*(org?24:NAMES.length-24)|0;while((SQD.used.has(i)||i==G.who)&&g++<200);if(SQD.used.has(i))i=NAMES.findIndex((_,k)=>!SQD.used.has(k)&&k!=G.who);if(i<0)i=Math.random()*NAMES.length|0;SQD.used.add(i);const m={n:NAMES[i],xp,kills:0,wd:0,st:'fit',org:!!org,s:null,since:G.ph||0};SQD.men.push(m);return m}
+function muster(){SQD.men=[];SQD.used=new Set([G.who]);for(let i=0;i<11;i++)recruit(RR(1.0,2.7),true);SQD.first=11;SQD.fell=[];SQD.snap=null}
+const snapSq=()=>{SQD.snap=SQD.men.filter(m=>m.st=='fit').map(m=>({...m,s:null}));SQD.snapF=[...(SQD.fell||[])]};
+function manUp(s,m){s.man=m;m.s=s;const k=skillOf(m);s.sk=k;s.acc=lerp(.55,1.4,k);s.nm=m.n.split(' ')[1];if(m.role&&m.role!='rifle'&&!fighting('us').some(q=>q!==s&&q.role==m.role)){s.role=m.role;if(m.role=='bar'){s.gun='lmg';s.am=250}else if(m.role!='rocket'){s.gun='carbine';s.am=15}else s.rk=4}}
+const waiting=()=>SQD.men.find(m=>m.st=='fit'&&(!m.s||!soldiers.includes(m.s)));
+/* who is still with you, after a stage */
+function roll(){const lost=[],back=[],join=[];for(const m of SQD.men)if(m.st=='fit'&&m.s){const s=m.s;if(s.role)m.role=s.role;if(s.dead){m.st='dead';SQD.fell.push(m.n);lost.push(m.n)}else if(s.lost||s.arm||s.limp||s.lung||(s.ml||0)>900){m.st='out';back.push(m.n);const i=soldiers.indexOf(s);if(i>=0)soldiers.splice(i,1)}else{const old=soldiers.some(q=>q!==s&&q.man&&skillOf(q.man)>.62&&!q.dead);m.xp+=1.1*(old&&skillOf(m)<.5?1.5:1);if(s.hits)m.wd++;manUp(s,m)}}
+ const fit=SQD.men.filter(m=>m.st=='fit').length;for(let i=fit;i<min(11,fit+5);i++)join.push(recruit(RR(0,.35)).n);snapSq();const nm=l=>l.map(n=>n.split(' ')[1]).join(', '),t=[];if(lost.length)t.push('Killed: '+nm(lost));if(back.length)t.push('Sent back wounded: '+nm(back));if(join.length)t.push('New men: '+nm(join));if(t.length)later(6.5,()=>{note(t.join('.  '));noT=9})}
+function relief(n){let k=0;for(let i=0;i<n;i++){recruit(RR(0,.3));k++}squad(k);note(k+' new men have been sent up to you. They have not seen fighting before')}
+const sqList=()=>SQD.men.filter(m=>m.st=='fit'||m.st=='out').map(m=>{const s=m.s,k=skillOf(m);return[m.n,{bar:'Machine gun',barmate:'Ammunition',radio:'Radio',rocket:'Bazooka'}[s?.role||m.role]||'Rifle',m.st=='out'?'Sent back':s?.dead?'Killed':s?.rd?'Down':s?.hits?'Hit':RANKW(k),+k.toFixed(2),m.kills]});

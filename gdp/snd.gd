@@ -16,6 +16,7 @@ var dev := "?"
 var mus: AudioStreamPlayer
 var mvol := 0.0
 var mgoal := 0.0
+var rest := 0.6
 
 func _bus(n: String, to: String) -> int:
 	var i := AudioServer.bus_count; AudioServer.add_bus(i); AudioServer.set_bus_name(i, n); AudioServer.set_bus_send(i, to); return i
@@ -38,7 +39,7 @@ func _ready() -> void:
 	for i in 40: var p := AudioStreamPlayer3D.new(); p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED; p.panning_strength = 1.15; p.max_db = 6.0; p.attenuation_filter_cutoff_hz = 20500; p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED; add_child(p); p3.append(p)
 	for i in 14: var p := AudioStreamPlayer.new(); add_child(p); p2.append(p)
 	tank = AudioStreamPlayer3D.new(); tank.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED; tank.bus = "Soft0"; add_child(tank)
-	mus = AudioStreamPlayer.new(); mus.bus = "Music"; mus.volume_db = -60; add_child(mus)
+	mus = AudioStreamPlayer.new(); mus.bus = "Music"; mus.volume_db = -60; mus.stream = load("res://mu/m1944.ogg"); add_child(mus)
 
 func sample(b: PackedByteArray) -> void:
 	var w := AudioStreamWAV.new(); w.format = AudioStreamWAV.FORMAT_16_BITS; w.mix_rate = b.decode_u32(4); w.stereo = false; w.data = b.slice(16)
@@ -96,7 +97,9 @@ func _process(dt: float) -> void:
 		if wait[i][0] <= now: _play(wait[i][1]); wait.remove_at(i)
 	if mus.stream:
 		mvol = move_toward(mvol, mgoal, dt * (.45 if mgoal > mvol else .6)); mus.volume_db = linear_to_db(maxf(.0005, mvol))
-		if mvol > .001 and not mus.playing: mus.play()
+		if mvol > .001 and not mus.playing:
+			rest -= dt
+			if rest <= 0: rest = 5.0; mus.play()
 		elif mvol <= .001 and mus.playing and mgoal == 0: mus.stop()
 
 func outputs() -> Array: var L := Array(AudioServer.get_output_device_list()); L.erase("Default"); return L

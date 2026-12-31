@@ -71,6 +71,21 @@ r("P.trig=P.cr=false;setPhase(n,true);lock()}","P.trig=P.cr=false;setPhase(n,tru
 r("const n=dt>.02?2:1;for(let q=0;q<n;q++)for(let i=live_.length-1","const n=dt>.02?2:1;for(let q=0;q<n;q++)for(let i=live_.length-1") if "const n=dt>.02?2:1;for(let q=0;q<n;q++)for(let i=live_.length-1" in s else 0
 r("const E_=layout(n);spawn(E_);","const away=l=>n||!re?l:l.filter(q=>hypot(q[0]-h.cp[0],q[1]-h.cp[1])>50),E_=away(layout(n));spawn(E_);")
 r("spawn(extra(touch?2:4,h.m))","spawn(away(extra(touch?2:4,h.m)))")
+# the squad carries over
+r("function assign(){",open(D+'squad.js').read()+"function assign(){")
+r("const w=add?l+add:touch?6:11;for(let i=l;i<w&&G.pool>0;i++){G.pool--;","const w=add?l+add:11;for(let i=l;i<w;i++){const man_=waiting();if(!man_)break;")
+r("soldiers.push(new Soldier('us',X,Z,'garand',{alert:true,st:'plan',t:RR(.2,2)}))","{const q_=new Soldier('us',X,Z,'garand',{alert:true,st:'plan',t:RR(.2,2)});soldiers.push(q_);manUp(q_,man_)}")
+r("G.who=Math.random()*NAMES.length|0;begin(0)}","G.who=Math.random()*24|0;muster();snapSq();begin(0)}")
+r("if(re){soldiers.length=0;rebuild();","if(re){if(!SQD.snap){muster();snapSq()}if(n||G.t>1){SQD.men=SQD.snap.map(m=>({...m,s:null}));SQD.fell=[...(SQD.snapF||[])]}soldiers.length=0;rebuild();")
+r("function next(){for(const s of soldiers)if(s.f=='us'&&s.rd&&!s.dead)treat(s);","function next(){const hurt_=new Map(soldiers.filter(s=>s.f=='us'&&s.rd&&!s.dead).map(s=>[s,1]));for(const s of soldiers)if(s.f=='us'&&s.rd&&!s.dead)treat(s);roll();")
+r("if(G.pool>0&&fighting('us').length<(touch?4:7)){squad(3);note('More men coming up')}","if(fighting('us').length<3)relief(3)")
+r("if(!fighting('us').some(s=>!s.rd)&&G.pool>0)squad(4);","if(!fighting('us').some(s=>!s.rd))relief(3);")
+r("const s=l[0];soldiers.splice(soldiers.indexOf(s),1);","const s=l[0];SQD.fell.push(NAMES[G.who]);if(s.man){s.man.st='you';s.man.s=null}soldiers.splice(soldiers.indexOf(s),1);")
+r("if(h.s.cnt&&!own&&b.src.f&&b.src!==pl","if(h.s.cnt&&!own&&b.src.man&&!h.s.crd){h.s.crd=1;b.src.man.kills++;b.src.man.xp+=.35}if(h.s.cnt&&!own&&b.src.f&&b.src!==pl")
+r("w=min(1.5,w+dl*(s.alert?2.7:1.15)*","w=min(1.5,w+dl*(s.sk===undefined?1:.6+.75*s.sk)*(s.alert?2.7:1.15)*")
+r("s.rl-=dt","s.rl-=dt*(s.sk===undefined?1:.72+.5*s.sk)")
+s=s.replace("s.sup=max(0,s.sup-dt);if(s.sup>1.3","if(s.man&&s.sup>.6)s.man.xp+=dt*.012;s.sup=max(0,s.sup-dt*(s.sk===undefined?1:.6+.8*s.sk));if(s.sup>1.3",1)
+r("['Casualties you brought back',G.evac||0]","['Casualties you brought back',G.evac||0],['Men you started with, still here',SQD.men.filter(m=>m.org&&m.st=='fit'&&!m.s?.dead).length+' of '+SQD.first],['Those who fell',[...SQD.fell,...SQD.men.filter(m=>m.st=='fit'&&m.s?.dead).map(m=>m.n)].map(n=>n.split(' ')[1]).join(', ')||'Nobody']")
 # doors, and room to move
 r("const WINS=[],O_=o=>o.out||1;","const WINS=[],DOORS=[],O_=o=>o.out||1;")
 i=s.index("q=sign(ag);G_('door',")+len("q=sign(ag);");s=s[:i]+"DOORS.push({f,ax,c:p.c,pw:p.w,x,z,O,t,y:yb,h:yt-yb-.04,i:LIST.door.length,q});"+s[i:]
@@ -118,7 +133,7 @@ r("P.fT=G.t;P.cd=w.rate;G.shots++;","P.fT=G.t;P.cd=w.rate;G.shots++;rum(w.auto?.
 r("function harm(d,from){if(G.mode!='play'||G.god)return;","function harm(d,from){if(G.mode!='play'||G.god)return;rum(.8,1,.28);")
 r("br=.16*pw){","br=.16*pw){{const k=clamp(1.25-hypot(p.x-P.p.x,p.z-P.p.z)/(26*pw));if(k>.05)rum(k,k*.6,.18+.35*k)}")
 r("if(e.code=='KeyR')reload();","if(e.code=='KeyR')reload();if(e.code=='Swap')swap(P.have[P.w==P.have[0]?1:0]);")
-r("Object.assign(G,{HATCH,","Object.assign(G,{FB,Soldier,PW,V,hear:hearRoom,DOORS,stepDoors,micTick,snd,note,RS,LEAF,PH,GUNS,menuScene,pause,explode,shotTo:(i,t)=>{shI=i;shT=t},HATCH,")
+r("Object.assign(G,{HATCH,","Object.assign(G,{SQD,sqList,skillOf,next,FB,Soldier,PW,V,hear:hearRoom,DOORS,stepDoors,micTick,snd,note,RS,LEAF,PH,GUNS,menuScene,pause,explode,shotTo:(i,t)=>{shI=i;shT=t},HATCH,")
 r("const c=new(window.AudioContext||webkitAudioContext)(),o=c.createGain()","const c=new Ctx(),o=c.createGain()")
 # sound: Steam Audio's web build answers the sound card from JavaScript and came too late one time in eight, which was heard as crackle. Direction, walls and echo are now worked out by compiled code.
 r("if(A){loadVoices();steam()}","if(A){SA=0;loadVoices();for(const k in BUF)bufKey(BUF[k])}")

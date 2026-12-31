@@ -10,3 +10,4 @@ Town plan: IGN BD TOPO, Licence Ouverte 2.0. Textures and sky: Poly Haven and am
 Stardos Stencil and Barlow Semi Condensed, SIL Open Font Licence.
 
 NVIDIA DLSS is not included. The game can fetch it from NVIDIA after you accept NVIDIA's licence.
+Menu music: original, played with FluidR3 GM, MIT licence, Frank Wen.
