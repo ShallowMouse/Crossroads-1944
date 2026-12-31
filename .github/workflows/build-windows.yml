@@ -31,17 +31,51 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: game, path: gdo/, retention-days: 3, compression-level: 1 }
 
+  # The DLSS add-on, built from one fixed version of its source with the compiler its author uses.
+  # (Built with MinGW it crashes as soon as Vulkan starts.)
+  addon:
+    runs-on: windows-2022
+    env: { ADDON: e0858fd69ea6ff79912f74548f294b04da7c8ff2 }
+    steps:
+      - uses: actions/cache@v4
+        id: have
+        with: { path: out, key: 'addon-msvc-${{ env.ADDON }}' }
+      - name: Build
+        if: steps.have.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          git clone https://github.com/xscorpion01/godot-latency-upscaling gl
+          cd gl; git checkout -q $env:ADDON; git submodule update --init --recursive
+          python tools/build.py release
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          New-Item -Force -ItemType Directory ..\out | Out-Null
+          Copy-Item addons\latency_upscaling\bin\*template_release*.dll ..\out\
+      - uses: actions/upload-artifact@v4
+        with: { name: addon, path: out, if-no-files-found: error, retention-days: 3 }
+
   installer:
-    needs: game
+    needs: [ game, addon ]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: game, path: gdo }
+      - uses: actions/download-artifact@v4
+        with: { name: addon, path: addon }
+      - name: Put the add-on in
+        shell: pwsh
+        run: |
+          $n = 'godot_latency_upscaling.windows.template_release.x86_64.dll'
+          if (-not (Test-Path "gdo\$n")) { Write-Output '::error::the add-on is not where it should be'; exit 1 }
+          Copy-Item -Force "addon\$n" "gdo\$n"
       # the one place this gets run on real Windows before it ships
       - name: The mission and the order recogniser start on Windows (must pass to ship)
         shell: bash
         run: node build/smoke.mjs gdo/logic
+      - name: The whole game stays up on Windows with Vulkan and the add-on (must pass to ship)
+        shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: .\build\window.ps1
       - name: Build installer
         shell: pwsh
         run: |
