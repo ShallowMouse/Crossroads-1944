@@ -1,0 +1,53 @@
+name: Windows check
+
+# Runs the released game on real Windows with a software Vulkan driver. Publishes nothing.
+on:
+  push:
+    branches: [ windows-check ]
+
+permissions:
+  contents: read
+
+jobs:
+  addon:
+    runs-on: windows-2022
+    steps:
+      - name: Build the DLSS add-on with its author's compiler
+        shell: pwsh
+        run: |
+          git clone --recursive https://github.com/xscorpion01/godot-latency-upscaling gl
+          cd gl; git log -1 --format=%H
+          python tools/build.py --help | Select-Object -First 30
+          python tools/build.py 2>&1 | Select-Object -Last 40
+          Get-ChildItem -Recurse -Filter *.dll | Where-Object { $_.FullName -match 'bin' } | Format-Table Length, FullName -AutoSize
+      - uses: actions/upload-artifact@v4
+        with: { name: addon, path: 'gl/addons/latency_upscaling/bin/*.dll', retention-days: 14 }
+
+  run:
+    needs: addon
+    if: always()
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: addon, path: addon }
+      - name: Get the game and a software Vulkan driver
+        shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          curl.exe -fsSL -o setup.exe https://github.com/ShallowMouse/Crossroads-1944-Releases/releases/download/v1.0.1/Crossroads-1944-Setup-1.0.1.exe
+          Start-Process -Wait .\setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=C:\g'
+          Get-Process | Where-Object { $_.Path -like 'C:\g\*' } | Stop-Process -Force
+          gh release download -R pal1000/mesa-dist-win -p '*release-msvc.7z' -O mesa.7z
+          7z x mesa.7z -oC:\mesa -y | Out-Null
+          Get-ChildItem -Recurse C:\mesa -Include *lvp*,vulkan* | Select-Object FullName
+          "loader present: " + (Test-Path C:\Windows\System32\vulkan-1.dll)
+          if (-not (Test-Path C:\Windows\System32\vulkan-1.dll)) { choco install vulkan-sdk -y --no-progress | Select-Object -Last 5; "now: " + (Test-Path C:\Windows\System32\vulkan-1.dll) }
+          curl.exe -fsSL -o gd.zip https://github.com/godotengine/godot-builds/releases/download/4.7-stable/Godot_v4.7-stable_win64.exe.zip; Expand-Archive gd.zip C:\gd
+      - name: Try it
+        shell: pwsh
+        run: .\build\try.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: 'C:\out', retention-days: 14 }
