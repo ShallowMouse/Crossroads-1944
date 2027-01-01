@@ -38,6 +38,10 @@ func _initialize() -> void:
 	if OS.has_environment("WAYS"): await ways(h); return
 	var o := {"mode": "menu", "menu": true}; h.state(o); u.show_("main"); await _w(1.2); await shot("main")
 	u.show_("brief"); await _w(4.5); await shot("brief")
+	if OS.has_environment("REP"):
+		var men := []; var nm := ["Aitken", "Barlow", "Cullen", "Duggan", "Eastwood", "Fenton", "Gillies", "Harcourt", "Inglis", "Jamieson", "Keogh", "Lawson", "Mcleod", "Naylor", "Ogilvie", "Parata", "Quinlan"]
+		for i2 in nm.size(): men.append(["Rfn. " + nm[i2], ["Lewis gun", "Lewis No 2", "Rifle"][mini(i2, 2)], ["Killed", "Unhurt", "Wounded", "Hit, stayed"][i2 % 4], "In the left leg" if i2 % 2 == 0 else "", "The second wall" if i2 % 2 == 0 else "", i2 % 5, 1])
+		h.state({"mode": "win", "end": true, "es": [["Time in action", "14 min 20 s"], ["Our dead and wounded", "9"], ["Prisoners", "6"]], "rp": {"st": [["The outer work", 240, 4, 8], ["The second wall", 187, 7, 7], ["The sluice bridge", 307, 2, 12], ["Into the town", 120, 1, 6]], "you": [164, 20, 1, 5, 6, 2], "men": men}}); await _w(3.0); await shot("end"); u._report("end"); await _w(2.0); await shot("rep"); quit(); return
 	for i in 6: u.tab = i; u.show_("settings"); await _w(.9); await shot("set%d" % i)
 	for r in u.hold.find_children("*", "", true, false): if r.get("kind") == "list": u._choose(r, "inp"); break
 	h.o.lv = .1; h.o.mst = "ok"; await _w(.5); await shot("pick")

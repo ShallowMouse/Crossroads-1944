@@ -2,7 +2,7 @@
 const running=()=>P.run>.35&&P.spd>4||P.sl>0;
 function slide(){if(!P.gr||P.lad||P.dr_||P.leg>.3||P.stm<.12)return false;const c=cos(P.yaw),n=sin(P.yaw),l=hypot(P.v.x,P.v.z)||1;P.sl=.78;P.sld=[P.v.x/l,P.v.z/l];P.cr=true;P.pr=false;P.stm-=.10;snd('hit',null,.35,.6);rum(.25,.35,.25);return true}
 function dive(){if(P.lad||P.dr_||P.leg>.3||P.stm<.12)return false;const q=P.sl>0?P.sld:null,l=hypot(P.v.x,P.v.z)||1,d=q||[P.v.x/l,P.v.z/l];P.sl=0;P.cr=false;P.pr=true;P.v.x=d[0]*6;P.v.z=d[1]*6;P.v.y=2.5;P.gr=false;P.div=1;P.stm-=.14;P.rel=0;snd('breath',null,.5,1.3);return true}
-function crouchKey(){if(P.sl>0){P.sl=0;P.cr=false;return}if(running()&&slide())return;P.cr=P.pr||!P.cr;P.pr=false}
+function crouchKey(){if(P.lad){P.lad.sl=1;return}if(P.sl>0){P.sl=0;P.cr=false;return}if(running()&&slide())return;P.cr=P.pr||!P.cr;P.pr=false}
 function proneKey(){if(running()&&dive())return;P.pr=!P.pr;P.cr=false;P.sl=0}
 /* something to get over straight in front: how high it is, and whether there is room on top or beyond */
 function ledge(){const c=cos(P.yaw),n=sin(P.yaw),dx=-n,dz=-c,y=P.p.y;if(!cast(P.p.x,y+.55,P.p.z,dx,0,dz,.95)&&!cast(P.p.x,y+1.05,P.p.z,dx,0,dz,.95))return null;const t=RES.t,b0=RES.b;if(!b0||b0.door)return null;

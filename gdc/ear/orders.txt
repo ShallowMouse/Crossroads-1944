@@ -41,7 +41,7 @@
 {tank} [<who>] (hit|shoot|take out|knock out|kill|get|fire on|destroy|blow up|use the bazooka on|bazooka on|bazooka|put a rocket in|rocket) [that|the] (tank|gun|assault gun|vehicle|armor) <please>
 {reload} [<who>] (reload|reloading|i'm reloading|cover me i'm reloading|cover me while i reload)
 {thanks} [<who>] (good job|good work|nice work|nice shot|good shot|well done|thanks|thank you|nice one|that's it|good man|attaboy|way to go|keep it up)
-{calm} [<who>] (you're okay|you're going to be okay|you're gonna be okay|you're going to be alright|hang on|hang in there|stay with me|hold on|i got you|i've got you|easy|you'll be okay|you'll be fine|don't worry|look at me|calm down|take it easy|keep breathing|it's alright|it's okay)
+{calm} [<who>] (you're okay|you're going to be okay|you're gonna be okay|you're going to be alright|hang on|hang in there|stay with me|hold on|i got you|i've got you|easy|you'll be okay|you'll be fine|don't worry|look at me|calm down|take it easy|keep breathing|it's alright|it's okay|steady|steady now|steady men|steady boys|hold your nerve|keep your nerve|keep your heads|keep your head|chin up|stay calm|keep calm|pull yourself together|you're doing fine|you're doing well|we can do this|we're all right)
 {yield} (hands up|hands in the air|surrender|drop your weapon|drop the gun|drop it|put your hands up|come out|come out with your hands up|hander hoke|give up|don't move|get your hands up)
 {yes} [<who>] (yes|yeah|okay|roger|got it|copy that|no|nope|negative|affirmative|never mind|forget it|belay that|cancel that|disregard)
 

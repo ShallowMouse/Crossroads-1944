@@ -61,7 +61,7 @@ func _ready() -> void:
 
 ## 4 November 1918: low cloud and mist hanging over the ditches
 func _dull() -> void:
-	skym.set_shader_parameter("ov", 1.0); env.fog_density = 0.0042; env.fog_light_color = Color(.50, .53, .55).linear_to_srgb(); env.fog_sun_scatter = .06; env.fog_sky_affect = .25; env.adjustment_saturation = .94; env.ambient_light_energy = 1.0; sun.light_angular_distance = 6.0
+	skym.set_shader_parameter("ov", 1.0); env.fog_density = 0.0034; env.fog_light_color = Color(.50, .53, .55).linear_to_srgb(); env.fog_sun_scatter = .06; env.fog_sky_affect = .25; env.adjustment_saturation = .94; env.ambient_light_energy = 1.0; sun.light_specular = .08; sun.light_angular_distance = 6.0
 
 func _launch() -> void:
 	var base := OS.get_executable_path().get_base_dir().path_join("logic")

@@ -190,6 +190,39 @@ r("if(P.gr&&keys.Space&&!keys.sp0){if(P.pr)","if(P.sl>0){const k=6.9*(.45+.55*P.
 r("else if(P.stm>.15&&P.leg<.3){P.v.y=3.5;","else if(P.stm>.15&&P.leg<.3){P.v.y=3.9;")
 r("P.eye=lerp(P.eye,P.pr?.36:P.cr?1.02:","P.eye=lerp(P.eye,P.pr?.36:P.sl>0?.74:P.cr?1.02:")
 s=s.replace("(run_&&keys.ShiftLeft)","keys.ShiftLeft&&(keys.KeyW||(navigator.getGamepads?.()?.[0]?.axes[1]??0)<-.4)")
+# telephone poles that break, nerve, the record of the fight
+i=s.index("const w=[],PL=[[-96,16.4]");i=s.index("PL=[",i);j=s.index("],top=[];for(const[x,z]of PL){",i)+1;k=s.index("const wire=(x0,z0,x1,z1)",j)
+s=s[:j]+";poles(PL);\n "+s[k:]
+r("function rebuild(){phClear();",open(D+'poles.js').read()+open(D+'heart.js').read()+"function rebuild(){phClear();polesUp();")
+r(" physStep(dt);stepDoors(dt);"," physStep(dt);stepPoles(dt);if(G.mode=='play')stepNerve(dt);stepDoors(dt);")
+r("phBlast(p,pw);doorBlast(p,pw);","phBlast(p,pw);doorBlast(p,pw);poleBlast(p,pw,br);for(const s of soldiers)if(!s.dead){const d=hypot(s.x-p.x,s.z-p.z);if(d<12*pw)shock(s,.15*(1-d/(12*pw)))}")
+r("if(s.cnt)return;s.cnt=true;","if(s.cnt)return;s.cnt=true;felt(s);")
+r("s.t<0&&s.sup<=0){s.cyc=","s.t<0&&s.sup<=0&&dares(s)){s.cyc=")
+r("er=B.s*lv*(1+s.sup*1.3)*","er=B.s*lv*(1+s.sup*1.3)*(1+1.5*max(0,.70-nerve(s)))*")
+r("if(d<5)p+=.08;return p*","if(d<5)p+=.08;if(nerve(s)<.3)p+=.10;return p*")
+r("if(!lone||!(s.hits||s.sup>1.4||de.length<3))continue;","if(!(lone&&(s.hits||s.sup>1.4||de.length<3)||nerve(s)<.16&&d<9))continue;")
+r("treat(s);roll();","treat(s);logStage();roll();");r("function win(){G.mode='win';","function win(){logStage();G.mode='win';")
+r("G.time=G.lost=G.dU=G.dD=G.evac=0;","G.time=G.lost=G.dU=G.dD=G.evac=G.ran=G.rpT=G.rpU=G.rpD=0;G.rep=[];")
+r("$('note').textContent='';G.fuse=0;","$('note').textContent='';G.fuse=0;if(G.rep){G.rep.length=min(G.rep.length,n);G.rpT=G.time;G.rpU=(G.dU||0)+G.lost;G.rpD=G.dD||0}")
+r("case'calm':{const m=","case'calm':{if(G.t>(G.hrT||0)){G.hrT=G.t+15;heartens(15,.18)}const m=");r("case'thanks':return","case'thanks':if(G.t>(G.hrT||0)){G.hrT=G.t+15;heartens(15,.12)}return")
+r("SQD,sqList,","SQD,sqList,report,nerve,needLoad,POL:()=>POL,snapPole,")
+# running gets you up: from a crouch, from the ground
+r("const run=(keys.ShiftLeft||touchI.mz>.93)&&f>.5","if(!keys.ShiftLeft)P.shA=0;else if(P.shA===0||P.shA===undefined)P.shA=P.ads>.3?2:1;if(P.shA==1&&f>.5&&P.ads<.3){P.shA=2;if((P.cr||P.pr)&&!(P.sl>0)&&P.hp>=16&&P.leg<.3&&!P.dr_&&P.stm>.04)P.cr=P.pr=false}const run=(keys.ShiftLeft||touchI.mz>.93)&&f>.5")
+# a wounded leg: quick off it, slow off the good one, the knee giving, the body thrown over it and a hand held to the thigh
+r("function moveTo(s,x,z,sp,dt){","function moveTo(s,x,z,sp,dt){if(s.limp)sp=min(sp,1.9)*(.68+.80*(s.lb||0))*(s.leg2?.7:1);")
+r("const lm=this.limp?max(0,sin(this.ph+(this.limp==1?0:PI)))*sp:0;","const bq=this.limp==1?0:1;this.lb=this.limp?lerp(this.lb||0,gw>.2?ss(-.03,.05,g[5-bq][1]-g[4+bq][1]):0,1-exp(-dt*16)):0;const lm=this.lb*gw*.92,ls=this.limp?(bq?-1:1):0;")
+r("pel.addScaledVector(gL,g[11][2]*gw);","pel.addScaledVector(gL,g[11][2]*gw);if(ls)pel.addScaledVector(L,ls*(lm*.045-(1-gw)*.05));")
+r("che.y+=.52*cos(lean);","che.y+=.52*cos(lean);if(ls){che.addScaledVector(L,ls*(lm*.10-(1-lm)*.02*gw));che.addScaledVector(F,lm*.07);che.y-=lm*.02}")
+r("  if(this.armed!==false&&this.rl>0){/* loading","  if(ls&&this.armed!==false&&this.aim<.35&&!(this.rl>0)&&!this.arm&&this.gun!='mg'&&this.st!='drag'){const w=ss(.35,.1,this.aim)*(1-ss(.4,.8,k));if(w>.02){t1.copy(pel).addScaledVector(L,ls*.12).addScaledVector(F,.13);t1.y-=.20;if(ls<0)t1.addScaledVector(F,.05);j[7].lerp(t1,w);if(w>.5&&this.hh&&this.hh[0])this.hh[0].on=-1}}\n  if(this.armed!==false&&this.rl>0){/* loading")
+r("t1.y=floorAt(t1.x,t1.z,this.y+.2)+.085+max(0,a[1]);","t1.y=floorAt(t1.x,t1.z,this.y+.2)+.085+max(0,a[1])*(ls&&q==bq?.35:1);if(ls&&q==bq)t1.addScaledVector(L,ls*.035);")
+r("+sin(P.bob*2)*.022*min(1,P.spd/4)*(1-P.ads*.7)","+sin(P.bob*2)*.022*min(1,P.spd/4)*(1-P.ads*.7)-P.leg*.075*(P.mor>0?.6:1)*max(0,sin(P.bob))*min(1,P.spd/1.3)*(P.pr?0:1)")
+r("+sin(P.bob)*.004*P.run","+sin(P.bob)*.004*P.run+P.leg*.030*(P.mor>0?.6:1)*max(0,sin(P.bob))*min(1,P.spd/1.3)*(P.pr?0:1)")
+# what each man has left: nobody starts full after days in the line, and a man near his last clip asks for more
+r("s.rsv??=LOAD[s.gun]??9;","s.rsv??=s.f=='de'?Math.round((LOAD[s.gun]??9)*RR(.5,1)):LOAD[s.gun]??9;")
+r("s.rsv--;let t=a[1];","s.rsv--;if(s.rsv==1&&Math.random()<.7)later(RR(4,8),()=>{if(!s.dead&&!s.rd&&!s.out&&s.rsv<=1){s.dryT=0;resupply(s)}});let t=a[1];")
+# a man who cannot get to a casualty leaves it to somebody else for a while
+r("if(!m||m.dead||!m.rd||s.t<0){if(m)m.hlp=null;s.st='plan';return true}","if(!m||m.dead||!m.rd||s.t<0||abs(m.y-s.y)>2.2&&hypot(m.x-s.x,m.z-s.z)<2){if(m){m.hlp=null;s.noA=G.t+30}s.st='plan';return true}")
+r("||s.pt&&s.st=='aid'||s.gun=='mg')return false;","||s.pt&&s.st=='aid'||s.gun=='mg'||s.noA>G.t)return false;")
 os.makedirs(D+'a',exist_ok=True)
 open(D+'core.mjs','w').write(s)
 h=open('fps/head.html').read();h=re.sub(r'<script.*?</script>','',h,flags=re.S);h=re.sub(r'<script type="module">','',h);open(D+'page.html','w').write(h+'</body></html>')
@@ -198,7 +231,7 @@ A=D+'a';
 if os.path.islink(A):os.unlink(A)
 shutil.rmtree(A,ignore_errors=True);os.makedirs(A)
 for f in os.listdir('fps/a'):
-    if f.endswith('.bin') or f in('nav.js','cellar.mp3'):shutil.copy('fps/a/'+f,A)
+    if f.endswith('.bin') or f in('nav.js','cellar.mp3','crowd18.mp3'):shutil.copy('fps/a/'+f,A)
 shutil.copytree('fps/a/sa',A+'/sa');p=A+'/sa/world-Bk9sEgRW.js';w=open(p).read()
 for k in('workletUrl','ambisonicWorkletUrl'):
     assert f'addModule({k})' in w;w=w.replace(f'addModule({k})',f'addModule(decodeURIComponent({k}.pathname).replace(/^\\/([A-Za-z]:)/,"$1"))')

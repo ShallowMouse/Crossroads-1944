@@ -33,7 +33,8 @@ const RS=[];RD.forEach((r,k)=>{{for(let i=1;i<r.length;i++)RS.push([...r[i-1],..
 const rq={{d:0,h:0,k:0,t:0,s:0}};function road(x,z){{let b=1e9;for(const q of RS){{const ex=q[2]-q[0],ez=q[3]-q[1],l2=ex*ex+ez*ez,t=clamp(((x-q[0])*ex+(z-q[1])*ez)/l2),dx=x-q[0]-ex*t,dz=z-q[1]-ez*t,d=hypot(dx,dz)-q[7];if(d<b){{b=d;rq.d=d;rq.h=lerp(q[4],q[5],t);rq.k=q[6];rq.t=t;rq.s=sign(ex*dz-ez*dx)}}}}return rq}}
 const GG={J([[round(float(v),2) for v in row] for row in g])};const sv=(x,z)=>{{let i=clamp((x+190)/20,0,16.999),j=clamp((z+110)/20,0,11.999);const a=i%1,b=j%1;i|=0;j|=0;return(GG[j][i]*(1-a)+GG[j][i+1]*a)*(1-b)+(GG[j+1][i]*(1-a)+GG[j+1][i+1]*a)*b}};
 const TOWN=(x,z)=>ss(26,40,x)*(poly(MAINP,x,z)?1:0);
-const CR=[[-140,30,2.4,.7],[-146,52,2,.55],[-135,18,2.2,.6],[-151,38,1.8,.45],[-100,26,1.9,.5],[-84,44,2.2,.6],[-34,38,2,.55],[-26,60,2.4,.7],[-38,70,1.7,.4],[14,34,1.7,.45],[-104,40,1.6,.4]];
+const CR=[[-140,30,2.4,.7],[-146,52,2,.55],[-135,18,2.2,.6],[-151,38,1.8,.45],[-100,26,1.9,.5],[-84,44,2.2,.6],[-34,38,2,.55],[-26,60,2.4,.7],[-38,70,1.7,.4],[14,34,1.7,.45],[-104,40,1.6,.4],[-158,28,2.6,.75],[-148,24,1.8,.5],[-162,44,2.2,.6],[-143,38,1.7,.45],[-154,58,2.8,.8],[-137,56,2.0,.55],[-160,14,2.1,.55],[-145,8,2.5,.7],[-134,43.5,1.4,.35],[-150,72,2.2,.6],[-166,60,2.4,.65],[-166,8,1.9,.5],[-113,24,1.8,.5],[-92,12,2.3,.6],[-80,30,1.6,.4],[-74,36,1.9,.5],[-64,46,1.7,.45],[-44,50,2.1,.55],[-30,62,1.9,.5],[-33,46,1.5,.35],[-24,34,1.7,.4],[19,-14,1.5,.35],[22,4,1.7,.4],[17,26,1.6,.4]];
+const WAY18=[[[-172,41],[-160,39],[-150,41],[-136,41],[-130,41]],[[-122,39],[-108,36],[-92,36],[-76,43],[-60,40],[-52,40]],[[-100,34],[-95,12]],[[-46,42],[-30,46],[-15,46]],[[-7,62],[-7,44],[-7,30]],[[9,-30],[13,-8],[17,8],[21,20],[25,36]],[[16,-2],[30,-14]],[[60,30],[72,34]]],way18=(x,z)=>{{let m=99;for(const l of WAY18)for(let i=1;i<l.length;i++){{const[a,b]=l[i-1],[c,d]=l[i],ex=c-a,ez=d-b,t=clamp(((x-a)*ex+(z-b)*ez)/(ex*ex+ez*ez));m=min(m,hypot(x-a-ex*t,z-b-ez*t))}}return m}};
 /* rampart: the coping, a bank of turf two feet high behind it, then the walk */
 const crest=d=>.6*ss(.9,1.8,d)*ss(5.2,3.4,d);
 function H0(x,z){{let y;const n=(fbm(x*.09+30,z*.09+80,3)-.5);
@@ -67,6 +68,46 @@ for k,(P,h,y) in enumerate(Q.B):
         if X>175 or Z<-95:continue
         fl=max(1,round(h/2.9));bl=('a' if q else '')+('b' if q<n-1 else '')
         hs.append(f"house({X:.1f},{Z:.1f},{w:.1f},{L-.05:.1f},{a:.4f},{h},{{fl:{fl},doors:'ce',bl:'{bl}',{cols[k%4]},shut:'{sh[k%4]}',dress:DR,chim:[-1,1]{',attic:1' if fl>2 else ''}{',rh:2.2' if h<3.5 else ''}}});")
+# plots along the streets where the survey shows only later building: a house front on every one, as the 1950s photograph has it
+OCC=[]
+def corners(x,z,w,d,a,m=0):
+    c,s_=math.cos(a),math.sin(a);return [(x+u*(w/2+m)*c+v*(d/2+m)*s_,z-u*(w/2+m)*s_+v*(d/2+m)*c) for u,v in((1,1),(1,-1),(-1,-1),(-1,1))]
+def hit(A,B):
+    for P in(A,B):
+        for i in range(4):
+            ex,ez=P[(i+1)%4][0]-P[i][0],P[(i+1)%4][1]-P[i][1];p=[ex*q[1]-ez*q[0] for q in A];q_=[ex*q[1]-ez*q[0] for q in B]
+            if max(p)<=min(q_) or max(q_)<=min(p):return False
+    return True
+import re as _re
+for h in hs:
+    x,z,w,d,a=map(float,_re.match(r'house\(([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),',h).groups());OCC.append(corners(x,z,w,d,a,.4))
+import random as _r;_r.seed(1918)
+def rdist(x,z):
+    m=1e9
+    for k,L_ in enumerate(RD):
+        for (ax,az),(bx,bz) in zip(L_[:-1],L_[1:]):
+            ex,ez=bx-ax,bz-az;t=max(0,min(1,((x-ax)*ex+(z-az)*ez)/(ex*ex+ez*ez)));m=min(m,math.hypot(x-ax-ex*t,z-az-ez*t)-(2.6,2.4,2.1)[k])
+    return m
+wallp=rel(Q.MAIN);nin=0
+for k,L_ in enumerate(RD):
+    for (ax,az),(bx,bz) in zip(L_[:-1],L_[1:]):
+        L=math.hypot(bx-ax,bz-az);ux,uz=(bx-ax)/L,(bz-az)/L
+        for sd in(1,-1):
+            if k==0 and (uz*0+1) and sd*( -uz)<0 and False:continue
+            t=4
+            while t<L-4:
+                Dp=_r.uniform(7.2,11.5);W=_r.uniform(6.4,8.2);o=(2.6,2.4,2.1)[k]+1.5+W/2;mx,mz=ax+ux*(t+Dp/2)-uz*sd*o,az+uz*(t+Dp/2)+ux*sd*o;ang=math.atan2(ux,uz);C=corners(mx,mz,W,Dp,ang)
+                near=min(math.hypot(mx-p[0],mz-p[1]) for p in wallp)
+                ok=25<mx<112 and -62<mz<72 and not any(hit(C,q) for q in OCC) and min(rdist(*c) for c in C)>1.0 and rdist(mx,mz)>W/2 and not(mx<34 and -14<mz<20) and not(math.hypot(mx-56,mz-9)<9)
+                # keep clear of the back of the rampart
+                if ok:
+                    d=min(abs((q[0]-p[0])*(mz-p[1])-(q[1]-p[1])*(mx-p[0]))/max(.1,math.hypot(q[0]-p[0],q[1]-p[1])) for p,q in zip(wallp[:-1],wallp[1:]) if min(p[1],q[1])-8<mz<max(p[1],q[1])+8) if any(min(p[1],q[1])-8<mz<max(p[1],q[1])+8 for p,q in zip(wallp[:-1],wallp[1:])) else 99
+                    ok=d>19
+                if ok:
+                    fl=_r.choice((2,2,2,3));e=round(fl*_r.uniform(2.75,3.0),1);kk=_r.randrange(4)
+                    hs.append(f"house({mx:.1f},{mz:.1f},{W:.1f},{Dp-.1:.1f},{ang:.4f},{e},{{fl:{fl},doors:'ce',bl:'',{cols[kk]},shut:'{_r.choice(sh)}',dress:DR,chim:[{_r.choice((-1,1))}]{',attic:1' if fl>2 else ''}}});");OCC.append(corners(mx,mz,W,Dp,ang,.15));nin+=1;t+=Dp+_r.choice((.3,.3,.3,3.2))
+                else:t+=1.5
+print('houses',len(hs),'of which infill',nin)
 cut("const HMG=house(","/* kerbs up the Rue de l'Octroi */","\n".join(hs)+"""
 wallLine([[30,-52],[36,-34]],1.5,'brick');wallLine([[62,-44],[52,-26],[47,-12]],1.9,'brick');wallLine([[52,24],[60,42],[70,58]],1.7,'brick');wallLine([[74,8],[96,-2]],1.5,'brick');
 /* ---------- the ramparts: brick on a stone footing, a stone coping, laid in rows so that a shell can open them ---------- */
@@ -85,17 +126,18 @@ rampart(MAINW,0,MAINW.length-1);rampart(TENW,0,NTEN);rampart(DEMW,0,DEMW.length-
 bags(-119,38,2.8,1.4,4);bags(-120.6,47,2.4,1.9,4);bags(-104,14,2.6,.95,3);bags(-9.6,38,2.4,1.55,4);bags(-9.4,58,2.6,1.55,4);bags(8.6,-13,3,1.25,5);bags(12.6,4,2.4,1.25,4);bags(18.6,23,2.6,1.25,4);bags(29.6,-25,2.8,.3,5);bags(31.4,-28,2.2,1.6,5);bags(54,10,3,.5,4);bags(47,16,2.6,.9,4);bags(80,-6,2.6,.5,4);
 crate(-116,34,.9,.3);crate(-94,37,.8,.7);crate(-7.6,48,.8,.2);crate(11.5,-15.2,.9,.4);crate(12.2,-14.4,.7,.9);crate(33.6,-26,.9,.2);crate(56,12.6,.8,.5);
 for(const[x,z,r]of[[-134,26,1.2],[-90,52,1.2],[-24,52,1.3],[20,40,1.3],[48,-20,1.2]])heap(x,z,r);
+"""+open(D+'dress18.js').read()+"""
 LAD.push({b:[-128.75,41.25],t:[-124.55,40.15],up:false},{b:[-14.3,45],t:[-9.9,45],up:false},{b:[2.95,-5.1],t:[6.55,-6.3],up:false});
 """)
-r("[[-96,16.4],[-66,9.6],[-37,3.2],[-7.6,-6.4],[8.4,-24.6],[25.6,-55.4],[37.6,-74.6],[53,-104]]","[[20.5,-58],[29.6,-24],[41,10],[72,-3.4],[98,-17]]")
+r("[[-96,16.4],[-66,9.6],[-37,3.2],[-7.6,-6.4],[8.4,-24.6],[25.6,-55.4],[37.6,-74.6],[53,-104]]","[[20.5,-58],[29.6,-24],[41,10],[65,4.2],[98,-17]]")
 r("wire(-6,-3.6,-10,-8);wire(-22,-6,-24,-12);wire(-3,12,-7,16);","wire(-137,20,-134,34);wire(-134,46,-128,58);wire(-133,36,-133,45);wire(-32,30,-30,44);wire(-30,48,-32,64);")
 r("const x=-43,z=13.6,y=H(x,z),s=new T.Group()","const x=400,z=400,y=H(x,z),s=new T.Group()")
 r("const GX=50.6,GZ=-92.2","const GX=430,GZ=430")
-r("d[o+1]=(r.k>1?ss(-3,3,hypot(x+2,z)-6+0*tw):0)*255","d[o+1]=255")
+r("for(const c of CR)e=max(e,","e=max(e,ss(1.9,.5,way18(x,z))*.95);for(const c of CR)e=max(e,");r("d[o+1]=(r.k>1?ss(-3,3,hypot(x+2,z)-6+0*tw):0)*255","d[o+1]=255")
 # ---------- trees, water, things lying about
 i=s.index(" const HL=[[[-100,6]");j=s.index("\n",i);s=s[:i]+" const HL=[[[-170,58],[-160,66],[-150,78],[-140,94]],[[-170,14],[-156,4],[-148,-12],[-150,-40]],[[-172,-30],[-150,-55]]];"+s[j:]
 r("[[-24,-84,18,14],[-2,-60,7,9],[20,34,14,16],[48,-52,5,8],[-46,-100,14,12]][floor(R()*5)]","[[62,-30,10,9],[72,40,9,12],[48,40,6,12],[90,24,8,10],[60,-48,12,8]][floor(R()*5)]")
-r("[[-88,28],[-70,24.5],[-30,12.5],[-33,42],[41.5,-52],[66,-92],[71,-96],[76,-90],[79,-97],[24,-106],[-16,-68]]","[[-100,38],[-92,20],[-86,34],[-78,12],[-72,52],[-96,6],[-66,30],[-80,-8],[-34,34],[-30,56],[-40,48],[-22,70],[-28,-24],[-40,-32],[-20,-4],[-36,-12],[16,-22],[13,-44],[20,16],[27,44],[24,64],[14,-34],[-158,50],[-150,22],[-165,34],[-60,-30],[-54,-48],[-96,-44],[-120,-30],[-134,-8]]")
+r("[[-88,28],[-70,24.5],[-30,12.5],[-33,42],[41.5,-52],[66,-92],[71,-96],[76,-90],[79,-97],[24,-106],[-16,-68]]","[[-100,38],[-92,20],[-86,34],[-78,12],[-72,52],[-96,6],[-66,30],[-80,-8],[-34,34],[-30,56],[-40,48],[-22,70],[-28,-24],[-40,-32],[-20,-4],[-36,-12],[16,-22],[13,-44],[20,16],[27,44],[24,64],[14,-34],[-158,50],[-150,22],[-165,34],[-60,-30],[-54,-48],[-96,-44],[-120,-30],[-134,-8],"+",".join("[%.1f,%.1f]"%(15.5+ox,z) for z,ox in((-52,4),(-28,3),(6,6.5),(30,10),(40,13),(50,15),(74,14)))+"]")
 r("if(inside(x,z,-6)||road(x,z).d<6)continue;put(R()<.6","if(inside(x,z,-6)||road(x,z).d<6||x>90&&abs(z)<110)continue;put(R()<.6")
 r("[[XB[0]-1,0,1.2,140],[XB[1]+1,0,1.2,140],[0,ZB[0]-1,140,1.2],[0,ZB[1]+1,140,1.2]]","[[XB[0]-1,0,1.2,140],[XB[1]+1,0,1.2,140],[-34,ZB[0]-1,180,1.2],[-34,ZB[1]+1,180,1.2]]")
 i=s.index("  for(const[q,a]of[[[[-60,-110]");j=s.index("\n",i);s=s[:i]+s[i:j].replace(s[i+len("  for(const[q,a]of"):s.index(")for(let u=-90",i)],"[[[[50,-42],[74,-34],[70,-22],[52,-24]],-.3],[[[62,34],[84,28],[88,46],[72,52]],.4]]")+s[j:]
@@ -136,8 +178,18 @@ r("const[ax,az,r]=anchor(s),hot=s.sup>.9,","s.lw=-1;const W=ladWay(s);if(W?.clim
 r("c=pickCover(s,ax,az,r,hot);if(c){s.cv=c;","c=(c=>{if(!W||c&&hypot(c.x-W.x,c.z-W.z)<hypot(s.x-W.x,s.z-W.z)-1.5)return c;const[x,z]=snap(W.x+rnd(2.5),W.z+rnd(2.5));return{x,z,fx:x,fz:z,low:true}})(pickCover(s,ax,az,r,hot));if(c){s.cv=c;")
 k=s.index("N.generateTileCache(");i=s.rindex("I.push(a,a+nx,a+1,a+1,a+nx,a+nx+1)",0,k);s=s[:i]+"if(![a,a+1,a+nx,a+nx+1].some(k=>P[k*3+1]<-1.4))"+s[i:]
 # the player: raise it, climb it
-r("function stepPlayer(dt){const w=WEP[P.w];","""function ladders(dt){if(P.lad)return;let L=null,i=-1,top=false;LAD.forEach((q,j)=>{const a=hypot(q.b[0]-P.p.x,q.b[1]-P.p.z),b=hypot(q.t[0]-P.p.x,q.t[1]-P.p.z);if(a<1.7&&abs(P.p.y-q.y0)<1.5){L=q;i=j}else if(q.up&&b<1.5&&abs(P.p.y-q.y1)<1.5){L=q;i=j;top=true}});const can=!!L&&(L.up||G.ph==i);if(can!==!!G.ladP||can){if(!G.aidM||can)$('use').hidden=!can}G.ladP=can;G.canP=can;if(!can)return;$('ut').textContent=(touch?'Hold to ':'Hold F to ')+(!L.up?'raise the ladder':top?'climb down':'climb');if(keys.KeyF||touchI.use){G.plant+=dt/(L.up?.35:2.4);if(G.plant>=1){G.plant=0;if(!L.up){raise(i,'Ladder up')}else if(!(L.who&&!L.who.dead&&L.who.vt?.lad===i)){P.lad={i,k:top?1:0};P.wantAds=false;P.rel=0;P.pr=P.cr=false;P.yaw=Math.atan2(-L.u[0],-L.u[1]);$('use').hidden=true;keys.KeyF=0}else note('Wait for the man on the ladder')}}else G.plant=max(0,G.plant-dt);$('bar').style.width=min(1,G.plant)*100+'%'}
-function stepPlayer(dt){const w=WEP[P.w];if(P.lad&&G.mode=='play'){const gp=navigator.getGamepads?.()?.[0],L=LAD[P.lad.i],f=clamp((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-(gp?gp.axes[1]:0)+touchI.mz,-1,1),k0=P.lad.k;P.lad.k=clamp(k0+f*dt/L.n*(P.stm>.05?1:.6));body(dt,false);const p=ladPos(L,P.lad.k);P.p.set(...p);P.v.set(0,0,0);P.gr=true;P.wantAds=false;P.spd=abs(f);P.run=lerp(P.run||0,1,.1);P.eye=lerp(P.eye,1.55,.2);P.stepD+=abs(f)*dt;if(P.stepD>.42){P.stepD=0;snd('step',null,.3,1.5)}if(gp&&(gp.axes[2]||gp.axes[3])){P.yaw-=gp.axes[2]*dt;P.pitch=clamp(P.pitch-gp.axes[3]*dt,-1.45,1.45)}if(f>0&&P.lad.k>=1||f<0&&P.lad.k<=0){P.lad=null;P.p.y=floorAt(P.p.x,P.p.z,P.p.y+.3)}P.hurtT+=dt;P.kp*=exp(-dt*7.5);P.kb*=exp(-dt*13);P.shake*=exp(-dt*4.2);P.sw=0;P.ads=max(0,P.ads-dt*5);return}""")
+r("function stepPlayer(dt){const w=WEP[P.w];","""function wish(){const gp=navigator.getGamepads?.()?.[0];let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-(gp?gp.axes[1]:0)+touchI.mz,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+(gp?gp.axes[0]:0);return[clamp(f,-1,1),clamp(s,-1,1)]}
+/* walk into the foot, or back over the top, and you are on it. Raising one still takes the action button */
+function ladders(dt){if(P.lad||P.man)return;P.ladT=max(0,(P.ladT||0)-dt);const[f,sd]=wish(),c=cos(P.yaw),n=sin(P.yaw),wx=-n*f+c*sd,wz=-c*f-n*sd;let R_=-1;for(let i=0;i<LAD.length;i++){const q=LAD[i],a=hypot(q.b[0]-P.p.x,q.b[1]-P.p.z),b=hypot(q.t[0]-P.p.x,q.t[1]-P.p.z),lo=a<1.7&&abs(P.p.y-q.y0)<1.5;if(!q.up){if(lo&&G.ph==i)R_=i;continue}if(P.ladT>0)continue;
+  /* sideways off the line of the ladder */const off=(x,z)=>abs((P.p.x-x)*q.u[1]-(P.p.z-z)*q.u[0]),go=wx*q.u[0]+wz*q.u[1],at=lo&&a<1.05&&off(...q.b)<.62&&go>.45,down=abs(P.p.y-q.y1)<1.5&&b<1.0&&off(...q.t)<.62&&go<-.45;if(!at&&!down)continue;if(q.who&&!q.who.dead&&q.who.vt?.on&&q.who.vt.lad===i){if(!(P.ladN>G.t)){P.ladN=G.t+3;note('Wait for the man on the ladder')}continue}
+  P.lad={i,k:down?.985:.02,b:0,f:[P.p.x,P.p.y,P.p.z],y:P.yaw};P.wantAds=false;P.rel=0;P.pr=P.cr=false;P.sl=0;snd('clack',null,.35,.8);break}
+ const can=R_>=0&&!P.lad;if(can!==!!G.ladP||can){if(!G.aidM||can)$('use').hidden=!can}G.ladP=can;G.canP=can;if(!can)return;$('ut').textContent=(touch?'Hold to ':'Hold F to ')+'raise the ladder';if(keys.KeyF||touchI.use){G.plant+=dt/2.4;if(G.plant>=1){G.plant=0;raise(R_,'Ladder up')}}else G.plant=max(0,G.plant-dt);$('bar').style.width=min(1,G.plant)*100+'%'}
+function stepPlayer(dt){const w=WEP[P.w];if(P.lad&&G.mode=='play'){const gp=navigator.getGamepads?.()?.[0],q=P.lad,L=LAD[q.i],W=Math.atan2(-L.u[0],-L.u[1]);let[f]=wish();/* you go the way you look: head down and forward takes you down */if(P.pitch<-.62)f=-f;const fast=keys.ShiftLeft&&abs(f)>.5&&P.stm>.04;body(dt,fast&&!q.sl);q.b=min(1,q.b+dt/.24);
+  if(keys.Space&&!keys.sp0&&q.b>=1){/* push off and drop */keys.sp0=1;P.lad=null;P.ladT=.7;P.v.set(-L.u[0]*2.6,1.4,-L.u[1]*2.6);P.p.x-=L.u[0]*.12;P.p.z-=L.u[1]*.12;P.gr=false;return}keys.sp0=keys.Space;
+  const v=q.sl?-5.2:f*(fast?2.35:1.5)*(1-.45*P.leg)*(1-.3*(P.aL||0));q.k=clamp(q.k+(q.b>=.5||q.sl?v:0)*dt/L.n);const p=ladPos(L,q.k),e=ss(0,1,q.b);P.p.set(lerp(q.f[0],p[0],e),lerp(q.f[1],p[1],e),lerp(q.f[2],p[2],e));P.v.set(0,0,0);P.gr=true;P.wantAds=false;P.cr=P.pr=false;P.spd=abs(v);P.run=lerp(P.run||0,1,.16);P.eye=lerp(P.eye,1.55,.2);
+  /* hand over hand: a dip and a small roll with each rung */P.ladS=(P.ladS||0)+v*dt;const r_=P.ladS/.62;P.p.y+=.028*sin(r_*2*PI)*e;P.kr=lerp(P.kr||0,sin(r_*PI)*.5*min(1,abs(v)),.2);P.stepD+=abs(v)*dt;if(P.stepD>(q.sl?.8:.36)){P.stepD=0;snd('step',null,q.sl?.25:.34,1.5)}
+  if(gp&&(gp.axes[2]||gp.axes[3])){const k=padSlow()*dt;P.yaw-=gp.axes[2]*k;P.pitch=clamp(P.pitch-gp.axes[3]*k,-1.45,1.45)}let a=mod(P.yaw-W+PI,2*PI)-PI;if(q.b<1)a=lerp(a,clamp(a,-.5,.5),.22);P.yaw=W+clamp(a,-1.75,1.75);
+  if(v>0&&q.k>=1||v<0&&q.k<=0){if(q.sl){snd('thud',null,.5);rum(.3,.3,.12)}P.lad=null;P.ladT=.35;P.p.y=floorAt(P.p.x,P.p.z,P.p.y+.3)}P.hurtT+=dt;P.kp*=exp(-dt*7.5);P.kb*=exp(-dt*13);P.shake*=exp(-dt*4.2);P.sw=0;P.ads=max(0,P.ads-dt*5);return}""")
 # ---------- the mission
 cut("const PH=[\n","/* nearest open ground to a point */",r"""const PH=[
  {t:'4 November 1918, 1130. The outer work',d:'The town is surrounded and will not give in. Our guns must leave it alone: thousands of French people live inside. Get the ladder against the first wall and clear the top.',m:[-98,34],hr:11.5,cp:[-157,38],lad:0,e:[[-119.6,40,'mg'],[-121,46.4,'kar'],[-116,33,'kar'],[-108,14,'kar'],[-100,50,'kar'],[-92,24,'kar'],[-84,50,'kar'],[-76,34,'mp40'],[-88,4,'kar']]},
@@ -145,10 +197,10 @@ cut("const PH=[\n","/* nearest open ground to a point */",r"""const PH=[
  {t:'1600. The sluice bridge',d:'The last wall is too high from the moat. The ladder only reaches from a stone bridge a foot or two wide, by the sluice. Keep their heads down on the rampart, then climb.',m:[11,-7],hr:15.9,cp:[-7,34],lad:2,e:[[9.4,-14.4,'mg'],[11,3,'kar'],[17,20,'kar'],[7,-24,'kar'],[21,34,'kar'],[15,-10,'kar'],[22,2,'kar']]},
  {t:'1620. Into the town',d:'You are over. Take the guard post on the boulevard before they wake up to it, and get into the Rue Baillon. Mind the people in the houses.',m:[60,6],hr:16.3,cp:[12,-8],e:[[30.6,-26.6,'kar'],[33,-24,'kar'],[53,11.6,'mg'],[40,0,'kar'],[48,18,'kar'],[62,-12,'kar'],[70,8,'mp40'],[80,-4,'kar'],[60,22,'kar'],[44,-10,'kar']]}];
 """)
-r("if(n==3){G.bz=snap(7.6,-13.8)}","G.plant=0;P.lad=null;LAD.forEach((L,i)=>{const u=i<n;if(L.up!==u){L.up=u;L.m.visible=u}L.who=null});regions();")
-s=s.replace("if(G.ph<2&&G.n0&&","if(G.ph<3&&G.n0&&",1);r("if(G.ph<2){if(!en.length)return next();","if(h.lad!==undefined){ladders(dt);if(!LAD[h.lad].up)mk=LAD[h.lad].b}else ladders(dt);if(G.ph<4){/* a position is carried when you stand on it: up on the ramparts they lost heart quickly, as they did on the day */const own=hypot(P.p.x-h.m[0],P.p.z-h.m[1])<9&&P.p.y>H(...h.m)-1.5&&!en.some(s=>hypot(s.x-P.p.x,s.z-P.p.z)<(G.ph>1?9:13)&&s.sup<2);G.own=own?(G.own||0)+dt:max(0,(G.own||0)-dt*.5);if(!en.length||G.own>7&&en.length<=G.n0*(G.ph>1?.85:.5)){G.own=0;return G.ph==3?surrender():next()}")
+r("if(n==3){G.bz=snap(7.6,-13.8)}","G.plant=0;P.lad=null;LAD.forEach((L,i)=>{const u=i<n;if(L.up!==u){L.up=u;L.m.visible=u}L.who=null});regions();G.stk=0;G.surr=0;lowerFlags();")
+s=s.replace("if(G.ph<2&&G.n0&&","if(G.ph<3&&G.n0&&",1);r("if(G.ph<2){if(!en.length)return next();","if(h.lad!==undefined){ladders(dt);if(!LAD[h.lad].up)mk=LAD[h.lad].b}else ladders(dt);stepFlags();deckKeep(dt);if(h.lad!==undefined&&!(G.stk>>h.lad&1)){const L=LAD[h.lad],d=hypot(P.p.x-L.t[0],P.p.z-L.t[1]);if(d<(h.lad==2?30:27)&&G.calm<=0){G.stk|=1<<h.lad;stokes(h.lad)}}if(G.ph==3)crowdLoad();if(G.ph<4){/* a position is carried when you stand on it: up on the ramparts they lost heart quickly, as they did on the day */const own=hypot(P.p.x-h.m[0],P.p.z-h.m[1])<9&&P.p.y>H(...h.m)-1.5&&!en.some(s=>hypot(s.x-P.p.x,s.z-P.p.z)<(G.ph>1?9:13)&&s.sup<2);G.own=own?(G.own||0)+dt:max(0,(G.own||0)-dt*.5);if(!en.length||G.own>7&&en.length<=G.n0*(G.ph>1?.85:.5)){G.own=0;return G.ph==3?surrender():next()}")
 r("function next(){","""/* the garrison gives in: the men still under arms come out with their hands up, and it is over */
-function surrender(){if(G.surr)return;G.surr=1;note('They are giving up all over the town');const at=[[64,-4],[66,-2.6],[69,-5],[72,-6.4],[75,-5],[62,-2]];at.forEach(([x,z],i)=>later(.5+i*.9,()=>{const[a,b]=snap(x,z),q=new Soldier('de',a,b,'kar',{alert:true,st:'plan'});q.quiet=true;soldiers.push(q);later(.4,()=>{if(!q.dead)yieldUp(q)})}));later(9,()=>{G.surr=0;win()})}
+function surrender(){if(G.surr)return;G.surr=1;note('They are giving up all over the town');crowdLoad();raiseFlags();later(1.5,()=>{BUF.bell&&snd('bell',V(120,14,-20),1.6)});later(2.2,()=>{BUF.crowd&&snd('crowd',V(66,3,-2),1.5)});later(6,()=>note('Shutters are opening. People are calling down from the windows'));const at=[[64,-4],[66,-2.6],[69,-5],[72,-6.4],[75,-5],[62,-2]];at.forEach(([x,z],i)=>later(.5+i*.9,()=>{const[a,b]=snap(x,z),q=new Soldier('de',a,b,'kar',{alert:true,st:'plan'});q.quiet=true;soldiers.push(q);later(.4,()=>{if(!q.dead)yieldUp(q)})}));later(17,()=>{G.surr=0;if(G.mode=='play')win()})}
 function next(){""")
 r("function battlefield(dt){","function battlefield(dt){if(G.ph>1)return;")
 r("const d=hypot(P.p.x-GX","const d=hypot(P.p.x-GX")
@@ -170,7 +222,7 @@ r("{n:'M1 Garand',geo:pgeo('garand'),mag:8,res:88,rate:.17,auto:false,dmg:72,hip
 r("kick:1.25,spread:.028,snd:'garand',rel:2.0,fov:46,muz:[0,.017,-.78]","kick:1.35,spread:.024,snd:'kar',rel:3.4,fov:46,muz:[0,.017,-.79]")
 r("{n:'M1911',geo:pgeo('pistol'),mag:7,res:35,rate:.15","{n:'Webley Mk VI',geo:pgeo('pistol'),mag:6,res:18,rate:.32")
 r("ads:[0,-.0335,-.42]","ads:[0,-.0380,-.42]");r("rel:1.5,fov:54,muz:[0,.014,-.15]","rel:3.2,fov:54,muz:[0,.014,-.24]")
-r("Array({garand:15,","Array({garand:12,");r("P.w=m;P.have=[m];P.nade=3;P.smk=2;","P.w='garand';P.have=['garand','pistol'];P.nade=3;P.smk=2;P.radio=1;")
+r("Array({garand:15,","Array({garand:17,");r("P.w=m;P.have=[m];P.nade=3;P.smk=2;","P.w='garand';P.have=['garand','pistol'];P.nade=3;P.smk=2;P.radio=1;")
 r("arm:['Rifle','Carbine','Thompson']","arm:['Rifle']");r("if(S.arm=='BAR')S.arm='Rifle'","S.arm='Rifle'")
 r("k=P.w=='garand'?'clip':'magazine'","k=P.w=='garand'?'magazine':'cylinder'")
 # working the bolt: the right hand leaves the grip, lifts and draws, and the rifle tips a little
@@ -178,12 +230,12 @@ r("let L=w.L.position.set(...w.lh.slice(0,3));","{const q=P.w=='garand'?(G.t-(P.
 r("s.n=s.gun=='kar'?(R()<.5?1:2)","s.n=s.gun=='kar'||s.gun=='garand'?(R()<.5?1:2)");r("s.cd=s.gun=='kar'?RR(1.7,2.5)","s.cd=s.gun=='kar'?RR(1.9,2.9):s.gun=='garand'?RR(1.5,2.3)");r("if(s.gun=='kar')s.bolt=1","if(s.gun=='kar'||s.gun=='garand')s.bolt=1")
 r("const AM={kar:[5,3.3],garand:[8,2.2],mp40:[32,2.8],thompson:[20,2.7],carbine:[15,2.4],lmg:[250,8.5],mg:[50,5.2]}","const AM={kar:[5,3.3],garand:[10,3.6],mp40:[5,3.3],thompson:[10,3.6],carbine:[10,3.6],lmg:[47,4.2],mg:[100,7.5]}")
 s=s.replace("s.gun='lmg';s.am=250","s.gun='lmg';s.am=47").replace("q.gun='lmg';q.am=100","q.gun='lmg';q.am=47").replace("s.gun='lmg';s.am=150","s.gun='lmg';s.am=47")
-r("const LOAD={garand:16,thompson:8,carbine:8,lmg:3,kar:12,mp40:7,mg:9}","const LOAD={garand:12,thompson:12,carbine:12,lmg:10,kar:18,mp40:18,mg:8}")
+r("const LOAD={garand:16,thompson:8,carbine:6,lmg:4,kar:12,mp40:6,mg:14}","const LOAD={garand:16,thompson:16,carbine:16,lmg:12,kar:18,mp40:18,mg:9}")
 r("garand:{v:853,d:66,p:1.05,s:.0095}","garand:{v:744,d:68,p:1,s:.0095}");r("kar:{v:760,d:68,p:1,s:.0100}","kar:{v:880,d:68,p:1.05,s:.0100}");r("mg:{v:755,d:62,p:1,s:.0150}","mg:{v:880,d:64,p:1.05,s:.0150}");r("lmg:{v:850,d:68,p:1,s:.0135}","lmg:{v:744,d:66,p:1,s:.0135}")
 r("s.gun=='mp40'||s.gun=='thompson'?'smg':s.gun,o,","s.gun=='garand'||s.gun=='mp40'?'kar':s.gun=='mg'?'lmg':s.gun,o,")
 r("lmg:[-.19,-.10,.12,-.10]","lmg:[-.105,-.108,.14,-.075]")
 s=s.replace("s.role='bar';s.gun='lmg'","s.role='bar';s.gun='lmg'")
-r("for(const r of['bar','radio','rocket','barmate'])if(need(r))","for(const r of['bar','barmate'])if(need(r))");r("{bar:'Machine gun',barmate:'Ammunition'","{bar:'Lewis gun',barmate:'Lewis No 2'")
+r("for(const r of['bar','radio','rocket','barmate'])if(need(r))","for(const r of['bar','barmate'])if(need(r))");s=s.replace("{bar:'Machine gun',barmate:'Ammunition'","{bar:'Lewis gun',barmate:'Lewis No 2'")
 s=s.replace("gun:pk(['garand','carbine'])","gun:'garand'")
 # no wireless down here: a signaller passes the word back to the Stokes mortars, and they may not touch the town
 r("if(!radioNear())return note('You need the radio man beside you, alive or dead');","")
@@ -205,4 +257,13 @@ for a,b in [('Amerikaner','Engländer'),("'Ami'","'Tommy'"),('Americans','Englis
         if f(a) in Z:Z=Z.replace(f(a),f(b));n+=1
     if not n:print('line not found:',a)
 s=s[:i]+U+Z+s[k:]
+
+# the bolt itself: lifted, drawn, pushed home and turned down; the empty case comes out as it is drawn
+r("w.bolt.visible=false;","w.bolt.visible=false;if(k=='garand'){g.remove(w.body,w.bolt);w.body=vmesh(pgeo('garandv'),vRig,g);w.bolt=vmesh(pgeo('garandb'),vRig,g)}")
+r("w.R.position.set(w.rh[0]+.030*u","{const z=P.w=='garand'&&P.rel>0,hi=z?ss(.05,.12,P.rel)-ss(.90,.97,P.rel):on?ss(.04,.14,q)-ss(.78,.90,q):0,dr=z?ss(.10,.18,P.rel)-ss(.84,.92,P.rel):b,a=1.15*hi,py=.022;if(P.w=='garand'){w.bolt.rotation.z=a;w.bolt.position.set(py*sin(a),py-py*cos(a),.082*dr)}}w.R.position.set(w.rh[0]+.030*u")
+r("casing.next().spawn(e,cam.quaternion.clone(),r.multiplyScalar(RR(1.6,2.6)).add(V(P.v.x,RR(1.5,2.4),P.v.z)),V(rnd(20),rnd(20),rnd(20)));","if(P.w=='garand')later(.46,()=>{if(P.w!='garand'||G.mode!='play')return;w.g.updateMatrixWorld(true);casing.next().spawn(V(.02,.03,-.02).applyMatrix4(w.g.matrixWorld),cam.quaternion.clone(),V(cos(P.yaw),0,-sin(P.yaw)).multiplyScalar(RR(.9,1.5)).add(V(P.v.x,RR(1.1,1.7),P.v.z)),V(rnd(14),rnd(14),rnd(14)))});")
+r("if(P.mag[P.w]==0&&P.w=='garand'){snd('ping'","if(false){snd('ping'")
+
+# hours pass between the stages: the section comes up and forms on you before the next one
+r("$('use').hidden=true;setPhase(G.ph+1)}","$('use').hidden=true;document.body.classList.add('blk');setPhase(G.ph+1);later(.15,regroup);later(1.1,()=>document.body.classList.remove('blk'))}\nfunction regroup(){const me=regAt(P.p.x,P.p.z),q=covers.filter(c=>!c.up&&hypot(c.x-P.p.x,c.z-P.p.z)<20&&hypot(c.x-P.p.x,c.z-P.p.z)>1.6&&regOf(c)==me).sort(()=>Math.random()-.5);let k=0;for(const s of soldiers){if(!fitUS(s))continue;if(regAt(s.x,s.z)==me&&hypot(s.x-P.p.x,s.z-P.p.z)<26&&!s.vt&&s.y>-1)continue;let c=q.pop(),x,z;if(c&&!soldiers.some(o=>o!==s&&!o.dead&&hypot(o.x-c.x,o.z-c.z)<1.1)){x=c.x;z=c.z}else{c=null;[x,z]=snap(P.p.x+sin(k*2.4)*RR(3,7),P.p.z+cos(k*2.4)*RR(3,7));if(regAt(x,z)!=me){x=P.p.x+rnd(1.2);z=P.p.z+rnd(1.2)}}k++;s.vt=null;s.x=x;s.z=z;s.y=floorAt(x,z,H(x,z)+.6);s.path.length=0;s.st='hide';s.t=RR(.5,2);s.sup=0;s.cv=c?{...c,fx:c.x,fz:c.z}:null;s.low=c?c.low:true;s.fs=null}for(const L of LAD)if(L.who&&!L.who.vt)L.who=null}")
 open(D+'quesnoy.mjs','w').write(s);print('quesnoy',len(s))

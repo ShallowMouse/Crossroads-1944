@@ -407,13 +407,13 @@ func _roster(L: Array) -> Control:
 	for q in L:
 		var off: bool = q[2] in ["Killed", "Sent back"]; var c := Color(DIM, .5) if off else DIM
 		g.add_child(_t(str(q[0]), b6, 20, Color(BONE, .45) if off else BONE)); g.add_child(_t(str(q[1]), b5, 19, c))
-		var w := _t(str(q[2]), b5, 19, Color("#c4543c") if q[2] in ["Killed", "Down", "Hit"] else c); w.custom_minimum_size.x = 92; g.add_child(w); g.add_child(_t(str(int(q[4])) if int(q[4]) else "", b5, 19, c))
+		var w := _t(str(q[2]), b5, 19, Color("#c4543c") if q[2] in ["Killed", "Down", "Hit", "Shaken"] else c); w.custom_minimum_size.x = 92; g.add_child(w); g.add_child(_t(str(int(q[4])) if int(q[4]) else "", b5, 19, c))
 	return g
 
 func _dead() -> void:
 	var t := _t("The platoon is finished", st, 92); t.position = Vector2(114, 250); hold.add_child(t)
 	var d := _t("Nobody is left to carry on. Command can send a fresh group to try this stage again.", b5, 26, DIM, 900); d.position = Vector2(120, 376); hold.add_child(d)
-	var v := VBoxContainer.new(); v.position = Vector2(120, 520); hold.add_child(v); var a := Item.new(self, "Try again", func(): main.tell({"click": "retry"})); var b := Item.new(self, "Main menu", func(): main.tell({"click": "tomenu"})); v.add_child(a); v.add_child(b); _enter([t, d, a, b], .3, .12); a.grab_focus.call_deferred()
+	var v := VBoxContainer.new(); v.position = Vector2(120, 520); hold.add_child(v); var a := Item.new(self, "Try again", func(): main.tell({"click": "retry"})); var b := Item.new(self, "Main menu", func(): main.tell({"click": "tomenu"})); v.add_child(a); var c := Item.new(self, "Report so far", func(): _report("dead")); v.add_child(c); v.add_child(b); _enter([t, d, a, c, b], .3, .12); a.grab_focus.call_deferred()
 
 func _end() -> void:
 	var t := _t(bt().end, st, 104); t.position = Vector2(112, 130); hold.add_child(t)
@@ -422,9 +422,34 @@ func _end() -> void:
 	for q in (hud.o.es if hud.o.get("es") is Array else []):
 		var h := PanelContainer.new(); h.add_theme_stylebox_override("panel", _flat(Color(BONE, .05), 22, 9)); var x := HBoxContainer.new(); var n := _t(str(q[0]), b5, 24, DIM); n.size_flags_horizontal = SIZE_EXPAND_FILL; x.add_child(n); x.add_child(_t(str(q[1]), b6, 28)); h.add_child(x); var mg := MarginContainer.new(); mg.add_theme_constant_override("margin_bottom", 4); mg.add_child(h); g.add_child(mg); r.append(mg)
 	var mv := MapView.new(); mv.m = self; mv.size = Vector2(700, 681); mv.position = Vector2(1096, 176); mv.pivot_offset = mv.size / 2; mv.rotation = deg_to_rad(1.3); hold.add_child(mv)
-	var v := HBoxContainer.new(); v.position = Vector2(120, 884); hold.add_child(v); var a := Item.new(self, "Fight again", func(): main.tell({"click": "again"}), "", 34); var b := Item.new(self, "Main menu", func(): main.tell({"click": "tomenu"}), "", 34)
-	for i in [a, b]: i.custom_minimum_size.x = 300; v.add_child(i)
-	_enter([t, d, mv] + r + [a, b], .3, .09); a.grab_focus.call_deferred()
+	var v := HBoxContainer.new(); v.position = Vector2(120, 884); hold.add_child(v); var c := Item.new(self, "Full report", func(): _report("end"), "", 34); var a := Item.new(self, "Fight again", func(): main.tell({"click": "again"}), "", 34); var b := Item.new(self, "Main menu", func(): main.tell({"click": "tomenu"}), "", 34)
+	for i in [c, a, b]: i.custom_minimum_size.x = 290; v.add_child(i)
+	_enter([t, d, mv] + r + [c, a, b], .3, .09); c.grab_focus.call_deferred()
+
+## the whole record: each stage, then what became of every man who served under you
+func _report(from: String) -> void:
+	var rp: Dictionary = hud.o.rp if hud.o.get("rp") is Dictionary else {}
+	for q in hold.get_children(): q.queue_free()
+	var t := _t("After-action report", st, 76); t.position = Vector2(112, 70); hold.add_child(t)
+	var d := _t(bt().place, b5, 24, DIM, 900); d.position = Vector2(120, 176); hold.add_child(d); var L: Array = []
+	var g := GridContainer.new(); g.columns = 4; g.position = Vector2(120, 236); g.add_theme_constant_override("h_separation", 34); g.add_theme_constant_override("v_separation", 9); hold.add_child(g); L.append(g)
+	for h in ["Stage", "Time", "Our losses", "Enemy losses"]: g.add_child(_t(h, b6, 20, BONE))
+	for q in rp.get("st", []):
+		var w := _t(str(q[0]), b5, 21, DIM); w.custom_minimum_size.x = 330; g.add_child(w); g.add_child(_t("%d min %02d s" % [int(q[1]) / 60, int(q[1]) % 60], b5, 21, DIM)); g.add_child(_t(str(int(q[2])), b6, 21)); g.add_child(_t(str(int(q[3])), b6, 21))
+	var y: Array = rp.get("you", [0, 0, 0, 0, 0, 0]); var u := VBoxContainer.new(); u.position = Vector2(120, 470); u.add_theme_constant_override("separation", 7); hold.add_child(u); L.append(u); u.add_child(_t("You", b6, 20, BONE))
+	for q in ["Rounds fired: %d" % int(y[0]), "Enemy you hit and put out of the fight: %d" % int(y[1]), "Times you fell and another man took over: %d" % int(y[2]), "Casualties you brought back: %d" % int(y[5]), "Enemy who broke and fell back: %d" % int(y[3]), "Prisoners at the end: %d" % int(y[4])]: u.add_child(_t(q, b5, 21, DIM))
+	var men: Array = rp.get("men", []); var k := men.filter(func(m): return m[2] == "Killed").size(); var wo := men.filter(func(m): return m[2] == "Wounded").size()
+	var hd := _t("The men who served under you: %d. Killed %d, wounded %d" % [men.size(), k, wo], b6, 22, BONE, 860); hd.position = Vector2(960, 190); hold.add_child(hd); L.append(hd)
+	var sc := ScrollContainer.new(); sc.position = Vector2(960, 236); sc.size = Vector2(880, 610); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; hold.add_child(sc); L.append(sc)
+	var m := GridContainer.new(); m.columns = 5; m.add_theme_constant_override("h_separation", 22); m.add_theme_constant_override("v_separation", 5); sc.add_child(m)
+	for h in ["Name", "Duty", "", "Where hit", "Hits"]: m.add_child(_t(h, b6, 18, BONE))
+	men.sort_custom(func(a, b): return ["Killed", "Wounded", "Hit, stayed", "Unhurt"].find(a[2]) < ["Killed", "Wounded", "Hit, stayed", "Unhurt"].find(b[2]))
+	for q in men:
+		var bad: bool = q[2] in ["Killed", "Wounded"]; m.add_child(_t(str(q[0]), b6, 19)); m.add_child(_t(str(q[1]), b5, 18, DIM)); m.add_child(_t(str(q[2]), b5, 18, Color("#c4543c") if bad else DIM)); m.add_child(_t((str(q[3]) + (". " + str(q[4]) if q[4] else "")) if bad else "", b5, 18, DIM, 330)); m.add_child(_t(str(int(q[5])) if int(q[5]) else "", b5, 18, DIM))
+	var v := HBoxContainer.new(); v.position = Vector2(120, 884); hold.add_child(v); var b := Item.new(self, "Back", func():
+		for q in hold.get_children(): q.queue_free()
+		if from == "end": _end()
+		else: _dead(), "", 34); b.custom_minimum_size.x = 290; v.add_child(b); _enter([t, d] + L + [b], .05, .05); b.grab_focus.call_deferred(); scr = sc
 
 # ---------------------------------------------------------------- settings
 const TABS := ["Game", "Controls", "Picture", "Sound", "Microphone", "Controller"]
@@ -548,7 +573,10 @@ var push := Vector2.ZERO
 var pdir := ""
 var prep := 0.0
 ## one step when the stick is pushed, then a slow repeat while it is held
+var scr: ScrollContainer
 func _nav(dt: float) -> void:
+	if is_instance_valid(scr) and not scr.is_queued_for_deletion():
+		var k := push.y if absf(push.y) > .3 else Input.get_axis("ui_up", "ui_down"); scr.scroll_vertical += int(k * dt * 900.0); return
 	var d := ""
 	var lim := .35 if pdir != "" else .62
 	if push.length() > lim: d = ("ui_right" if push.x > 0 else "ui_left") if absf(push.x) > absf(push.y) * 1.25 else ("ui_down" if push.y > 0 else "ui_up") if absf(push.y) > absf(push.x) * 1.25 else pdir

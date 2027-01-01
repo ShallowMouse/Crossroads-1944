@@ -131,7 +131,7 @@ func step(dt: float):
 		if end.call("crouch"):
 			if not t.get("slid", false): _tap("KeyC")
 			t.erase("crouch"); t.erase("slid")
-		elif t.crouch > (.22 if t.get("slid", false) else .33): _tap("KeyZ"); t.erase("crouch"); t.erase("slid")
+		elif t.crouch > (.22 if t.get("slid", false) else .33): _tap("KeyZ"); run = false; t.erase("crouch"); t.erase("slid")
 	if ask.call("use") and hud.o.get("use", "") != "": using = true; t.erase("use")
 	if t.has("use"):
 		if end.call("use"): _tap("KeyR"); t.erase("use")
