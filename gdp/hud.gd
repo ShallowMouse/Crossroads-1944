@@ -163,7 +163,13 @@ func _draw_marks() -> void:
 			var x := c.x + d * 2.8; var al := 1 - absf(d) / 62; var m := a % 90 == 0
 			draw_.draw_line(Vector2(x, 14), Vector2(x, 22 if m else 19), Color(PA, al), 2.0 if m else 1.0)
 			if a % 45 == 0: draw_.draw_string(b6 if m else b5, Vector2(x - 20, 37), ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][a / 45], HORIZONTAL_ALIGNMENT_CENTER, 40, 17 if m else 13, Color(PA, al))
-		if o.get("mk") != null:
+		if o.get("mks") is Array:
+			var k := 0
+			for m in o.mks:
+				var dr := fposmod(rad_to_deg(atan2(m[0], -m[1])) - hd + 540, 360.0) - 180.0; var x2 := c.x + clampf(dr, -56, 56) * 2.8; var al2 := 1.0 if absf(dr) < 50 else .45
+				draw_.draw_colored_polygon(PackedVector2Array([Vector2(x2, 24), Vector2(x2 - 6, 13), Vector2(x2 + 6, 13)]), Color(GOLD, al2))
+				if absf(dr) < 17: draw_.draw_string(b5, Vector2(x2 - 130, 118 + k * 21), "%s, %d m" % [m[2], roundi(Vector2(m[0], m[1]).length())], HORIZONTAL_ALIGNMENT_CENTER, 260, 17, GOLD); k += 1
+		elif o.get("mk") != null:
 			var dx: float = o.mk[0]; var dz: float = o.mk[1]
 			var d := clampf(fposmod(rad_to_deg(atan2(dx, -dz)) - hd + 540, 360.0) - 180.0, -56, 56); var x := c.x + d * 2.8
 			draw_.draw_colored_polygon(PackedVector2Array([Vector2(x, 24), Vector2(x - 6, 13), Vector2(x + 6, 13)]), GOLD); draw_.draw_string(b5, Vector2(x - 30, 53), "%d m" % roundi(Vector2(dx, dz).length()), HORIZONTAL_ALIGNMENT_CENTER, 60, 13, GOLD)
