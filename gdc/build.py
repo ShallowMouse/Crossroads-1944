@@ -147,7 +147,7 @@ r("P.fT=G.t;P.cd=w.rate;G.shots++;","P.fT=G.t;P.cd=w.rate;G.shots++;rum(w.auto?.
 r("function harm(d,from){if(G.mode!='play'||G.god)return;","function harm(d,from){if(G.mode!='play'||G.god)return;rum(.8,1,.28);")
 r("br=.16*pw){","br=.16*pw){{const k=clamp(1.25-hypot(p.x-P.p.x,p.z-P.p.z)/(26*pw));if(k>.05)rum(k,k*.6,.18+.35*k)}")
 r("if(e.code=='KeyR')reload();","if(e.code=='KeyR')reload();if(e.code=='Swap')swap(P.have[P.w==P.have[0]?1:0]);")
-r("Object.assign(G,{HATCH,","Object.assign(G,{IT,LOAD,LATE,inView,setPhase,radioM,acts,assign,kd:c=>c=='KeyC'?crouchKey():proneKey(),SQD,sqList,skillOf,next,FB,Soldier,PW,V,hear:hearRoom,DOORS,stepDoors,micTick,snd,note,RS,LEAF,PH,GUNS,menuScene,pause,explode,shotTo:(i,t)=>{shI=i;shT=t},HATCH,")
+r("Object.assign(G,{HATCH,","Object.assign(G,{IT,LOAD,WEP,keys,cam,LATE,inView,setPhase,radioM,acts,assign,kd:c=>c=='KeyC'?crouchKey():proneKey(),SQD,sqList,skillOf,next,FB,Soldier,PW,V,hear:hearRoom,DOORS,stepDoors,micTick,snd,note,RS,LEAF,PH,GUNS,menuScene,pause,explode,shotTo:(i,t)=>{shI=i;shT=t},HATCH,")
 r("const c=new(window.AudioContext||webkitAudioContext)(),o=c.createGain()","const c=new Ctx(),o=c.createGain()")
 # sound: Steam Audio's web build answers the sound card from JavaScript and came too late one time in eight, which was heard as crackle. Direction, walls and echo are now worked out by compiled code.
 r("if(A){loadVoices();steam()}","if(A){SA=0;loadVoices();for(const k in BUF)bufKey(BUF[k])}")
@@ -269,6 +269,53 @@ r("const s=l[0];SQD.fell.push","l.sort((a,b)=>rankOf(b.man?.n)-rankOf(a.man?.n))
 r("function brain(s,dt){handle(s,dt);","function brain(s,dt){smokeTick(s,dt);handle(s,dt);")
 JS_=open('/home/claude/gdc/man.js').read();i=s.index("function faceNew(s){");s=s[:i]+JS_+s[i:]
 r("(m.xw??=[])[i]=this.fw;","(m.xw??=[])[i]=this.fw;manRow(this,row);")
+# ---------- weight, gaze and sense ----------
+JM_=open('/home/claude/gdc/weight.js').read();i=s.index("function moveTo(s,x,z,sp,dt){");s=s[:i]+JM_+s[i:]
+r("const still=()=>{s.spd=lerp(s.spd,0,1-exp(-dt*12));s.vx=s.vz=0;s.y=lerp(s.y,floorAt(s.x,s.z,s.y+.1),.3)};","const still=()=>settle_(s,dt);")
+r("if(d<.12){s.vx=s.vz=0;s.spd=lerp(s.spd,0,.3);return true}const v=min(sp,d/dt);let ax=dx/d,az=dz/d;","if(d<.12){settle_(s,dt);return true}/* ease into the last step, slow for a sharp corner, and cut it a little */const nx_=!s.stt&&s.path[1]&&s.path[0]&&s.path[0][0]==x&&!s.path[1][2]?s.path[1]:null;let ax=dx/d,az=dz/d,v=min(sp,sqrt(2*5.5*max(0,d-.08))+.3);if(nx_){const bx=nx_[0]-x,bz=nx_[1]-z,bl=hypot(bx,bz)||1,cs=(ax*bx+az*bz)/bl;v=min(sp,sqrt(2*5.5*d)+lerp(1.5,sp,ss(-.4,.8,cs)));if(d<1.1&&cs>-.5){const w=(1-d/1.1)*.45;ax=lerp(ax,bx/bl,w);az=lerp(az,bz/bl,w)}}")
+r("const ac_=1-exp(-dt*(v<s.spd?5.5:3.4));s.vx=lerp(s.vx,ax*v,ac_);s.vz=lerp(s.vz,az*v,ac_);","{const ux=ax*v-s.vx,uz=az*v-s.vz,ul=hypot(ux,uz),am=(v<s.spd-.2?9:s.dash?7.5:5.5)*dt,k=ul>1e-4?min(1-exp(-dt*9),am/ul):0;s.vx+=ux*k;s.vz+=uz*k}")
+r("s.spd=lerp(s.spd,hypot(s.x-ox,s.z-oz)/dt,.3);return d<.25}","s.spd=lerp(s.spd,hypot(s.x-ox,s.z-oz)/dt,1-exp(-dt*18));return d<(nx_?.45:.25)}")
+r("if(moveTo(s,q[0],q[1],(s.dash?5.3:s.f=='us'?4.0:3.7)*(s.limp?.42:1),dt))s.path.shift();s.crT=s.dash?.30:.20;","if(moveTo(s,q[0],q[1],pace_(s)*(s.limp?.42:1),dt))s.path.shift();s.crT=s.dash?.30:quiet_(s)?(s.f=='us'&&P.cr&&G.mode=='play'?.45:.06):.20;")
+r("face=[s.x+s.vx,s.z+s.vz];if(s.see&&s.f=='de'","if(hypot(s.vx,s.vz)>.6)face=[s.x+s.vx,s.z+s.vz];if(s.see&&s.f=='de'")
+r("let a=((w-s.yaw+PI)%(2*PI)+2*PI)%(2*PI)-PI;s.yaw+=clamp(a,-dt*7,dt*7);","swing_(s,w,dt,s.see||s.dash);")
+r("s.aim=lerp(s.aim,aim,1-exp(-dt*9))}","else{s.yv=(s.yv||0)*exp(-dt*9);s.yaw+=s.yv*dt}damp_(s,'aim',aim,aim>s.aim?12:9,dt);gaze_(s,dt)}")
+r("this.cr=lerp(this.cr,this.crT,1-exp(-dt*8));","damp_(this,'cr',this.crT,this.sup>.6?13:9,dt);alive_(this,dt);")
+r("case'plan':{still();","case'plan':{still();if(!mayMove(s)){s.st='hide';s.t=RR(.5,1.3);break}")
+# breathing, and shifting his weight
+r("j[3].copy(che).addScaledVector(SL,.185);j[3].y-=.035;","{const br=sin(this.brp),q=.0035+.011*this.puf;che.y+=br*q*.6;che.addScaledVector(F,br*q*.5);const w_=(1-gw)*(1-k)*(1-this.aim*.7);if(w_>.02){const u=sin(this.swT*.31)*.6+sin(this.swT*.13+2)*.6;pel.addScaledVector(L,u*.022*w_);che.addScaledVector(L,u*.014*w_);che.addScaledVector(F,sin(this.swT*.23+1)*.010*w_)}this.brU=max(0,br)*q}j[3].copy(che).addScaledVector(SL,.185);j[3].y-=.035-this.brU;")
+# the head turns on its own
+r("hfw=L_?tf:V(this.gd.x,0,this.gd.z);","hfw=L_?tf:V(this.gd.x,0,this.gd.z);if(!L_&&this.hy){const a=this.hy,c=cos(a),q_=sin(a),x=hfw.x,z=hfw.z;hfw.set(x*c+z*q_,0,z*c-x*q_);if(this.hp_){const l=hypot(hfw.x,hfw.z)||1;hu.addScaledVector(t1.set(hfw.x/l,0,hfw.z/l),-this.hp_).normalize()}}")
+# the left hand comes up to the cigarette
+r("  ik(j[4],j[8],.29,.27,V(-L.x*.6","  {const on=this.cig>0&&!(this.rl>0)&&this.aim<.3&&this.spd<.5&&!this.arm&&(this.cgB??9)<1.7;damp_(this,'cgH',on?1:0,5,dt);if(this.cgH>.01){{const hy=this.hy||0,c_=cos(hy),s_=sin(hy);t1.copy(j[2]).addScaledVector(F,.150*c_-.070*s_).addScaledVector(L,.150*s_+.070*c_);t1.y-=.135}t2.copy(j[7]).lerp(t1,this.cgH);t2.addScaledVector(F,sin(this.cgH*PI)*.07);j[7].copy(t2);if(this.cgH>.25&&this.hh&&this.hh[0])this.hh[0].on=-1}}\n  ik(j[4],j[8],.29,.27,V(-L.x*.6")
+r("if(!q||s.t<0){s.st='hide';s.t=RR(.4,1.3);break}","if(!q||s.t<0){still();s.st='hide';s.t=RR(.4,1.3);break}")
+# ---------- any gun on the ground can be picked up, and eats only its own ammunition ----------
+r(" bazooka:{n:'M1A1 bazooka',","""/* theirs: nothing you carry fits any of these, so what you find on the dead is all there is */
+ kar:{n:'Karabiner 98k',geo:pgeo('kar'),mag:5,res:0,rate:1.30,auto:false,ba:1,dmg:74,hip:[.105,-.122,-.31],ads:[0,-.0455,-.275],lh:[.0,-.046,-.20,.024],rh:[.03,-.03,.10],kick:1.35,spread:.026,snd:'kar',rel:3.0,fov:46,muz:[0,.014,-.77],ej:[.03,.03,-.04],mv:[0,0,0]},
+ mp40:{n:'MP 40',geo:pgeo('mp40'),mag:32,res:0,rate:.118,auto:true,dmg:34,hip:[.105,-.120,-.27],ads:[0,-.0500,-.26],lh:[.0,-.06,-.06,.022],rh:[.04,-.066,.08],kick:.50,spread:.036,snd:'smg',rel:2.6,fov:50,muz:[0,.014,-.45],ej:[.03,.02,-.09],mv:[0,0,0]},
+ lmg:{n:'M1919A6 machine gun',geo:pgeo('lmg'),mag:100,res:0,rate:.125,auto:true,hv:1,dmg:74,hip:[.15,-.215,-.26],ads:[.0,-.1330,-.30],lh:[.02,-.10,-.14,.022],rh:[.04,-.07,.18],kick:1.05,spread:.060,snd:'lmg',rel:8.5,fov:54,muz:[0,.020,-.78],ej:[.05,-.02,-.05],mv:[0,0,0]},
+ mg:{n:'MG 42',geo:pgeo('mg'),mag:50,res:0,rate:.050,auto:true,hv:1,dmg:74,hip:[.15,-.190,-.24],ads:[.0,-.0790,-.24],lh:[.02,-.08,-.04,.022],rh:[.04,-.08,.08],kick:1.0,spread:.068,snd:'mg',rel:5.5,fov:54,muz:[0,.020,-.66],ej:[0,-.10,-.05],mv:[0,0,0]},
+ bazooka:{n:'M1A1 bazooka',""")
+r("for(const k in WEP){const w=WEP[k],g=w.g=new T.Group();","const NZ_=0,HMESH={bazooka:['carbine','garand'],kar:['garand','garand'],mp40:['thompson','thompson'],lmg:['carbine','garand'],mg:['carbine','garand']},GNAME={garand:'Garand',carbine:'carbine',thompson:'Thompson',kar:'K98k',mp40:'MP 40',lmg:'machine gun',mg:'MG 42',bazooka:'bazooka'};if(NZ_){Object.assign(GNAME,{garand:'Lee-Enfield',kar:'Gewehr 98',lmg:'Lewis gun',mg:'MG 08/15'});Object.assign(WEP.kar,{n:'Gewehr 98',ads:[0,-.0565,-.275],muz:[0,.017,-.90]});Object.assign(WEP.lmg,{n:'Lewis gun',mag:47,rate:.115,rel:5,ads:[0,-.1120,-.26],muz:[0,.045,-.82]});Object.assign(WEP.mg,{n:'MG 08/15',mag:100,rate:.125,rel:8,ads:[0,-.1080,-.26],muz:[0,.03,-.77]})}const clipW=k=>k=='garand'||k=='kar'?'clips':k=='mg'||k=='lmg'?'belts':'magazines';\nfor(const k in WEP){const w=WEP[k],g=w.g=new T.Group();")
+r("if(k=='bazooka'){put(w.R,'carbineR',f.R,w.rh);put(w.L,'garandL',f.L,w.lh)}","if(HMESH[k]){put(w.R,HMESH[k][0]+'R',f.R,w.rh);put(w.L,HMESH[k][1]+'L',f.L,w.lh)}")
+r("{garand:15,thompson:7,carbine:7,bazooka:3,pistol:2}[k])","{garand:15,thompson:7,carbine:7,bazooka:3,pistol:2}[k]??0)")
+r("['carbine','garand','thompson'].includes(d.k)&&d.k!=P.have[0]","WEP[d.k]&&d.k!='pistol'&&d.k!=P.have[0]")
+r("{carbine:'carbine',garand:'Garand',thompson:'Thompson'}[m.e.k]","GNAME[m.e.k]")
+# what is in it is what he left in it; yours goes down in its place with what you left in yours
+r("else{const o=P.have[0];P.have[0]=m.e.k;const k=m.e.k;m.e.obj.visible=false;swap(k)}","else{const o=P.have[0],k=m.e.k,at=m.e.p.clone(),am=m.e.am;m.e.obj.visible=false;m.e.am=undefined;const g=dropG[dgN++%dropG.length];g.swap(o);g.am=P.mag[o];g.spawn(at.setY(at.y+.35),new T.Quaternion().setFromAxisAngle(UP,P.yaw+1.2),V(rnd(.4),.3,rnd(.4)),V(rnd(1),rnd(1),rnd(1)));P.have[0]=k;P.mag[k]=clamp(am??Math.ceil(WEP[k].mag*RR(.3,1)),0,WEP[k].mag);P.mags[k]??=[];swap(k);if(!lots())note('What is in it is all you have. Look on the dead for more '+clipW(k))}")
+r("g.swap(s.gun);s.dg=g;","g.swap(s.gun);g.am=s.am;s.dg=g;")
+r("const w=P.w=='garand'?'clips':'magazines';if(s.dead||s.out)","const w=clipW(P.w);if(s.dead||s.out)")
+r("${n} ${P.w=='garand'?'clips':'magazines'} from","${n} ${clipW(P.w)} from")
+r("k=P.w=='garand'?'clip':'magazine';note(","k=clipW(P.w).slice(0,-1);note(")
+# a machine gun from the hip goes everywhere; lying down behind its legs it goes where you look
+r("P.pitch+=w.kick*.004;P.yaw+=rnd(w.kick*.008);","P.pitch+=w.kick*.004*(w.hv?P.pr?.25:P.cr?1.3:2.2:1);P.yaw+=rnd(w.kick*.008*(w.hv?P.pr?.3:P.cr?1.3:2.4:1));if(w.ba){const n_=P.fT;later(.28,()=>P.fT==n_&&snd('clack',null,.5));later(.72,()=>P.fT==n_&&snd('clack',null,.42))}")
+r("const sp=(run?5.8:P.pr?.95:P.cr?1.9:3.35)*","const sp=(run?5.8:P.pr?.95:P.cr?1.9:3.35)*(WEP[P.w].hv?.74:1)*")
+r("w.R.position.set(...w.rh);\n let L=","w.R.position.set(...w.rh);if(w.ba){/* his hand leaves the grip, lifts the bolt, draws it, and shuts it on the next round */const q=(t-(P.fT??-9)-.20)/.85,on=q>0&&q<1&&!P.rel,u=on?sin(PI*q):0,b=on?ss(.15,.42,q)-ss(.52,.80,q):0;w.R.position.set(w.rh[0]+u*.030,w.rh[1]+u*.055,w.rh[2]-u*.050+b*.085);w.R.rotation.set(0,0,-.35*u);g.rotation.z+=.11*u;g.position.y-=.012*u}\n let L=")
+# ---------- fear, and a head that belongs to a body ----------
+JF_=open('/home/claude/gdc/fear.js').read();i=s.index("function body(dt,run){");s=s[:i]+JF_+s[i:]
+r("function body(dt,run){","function body(dt,run){fearStep(dt);")
+r("+.005*P.sup+(P.mor>0?.0022:0))","+.005*P.sup+.0052*(P.fear||0)**2+(P.mor>0?.0022:0))")
+r(" mk('step',.16,"," /* a heart heard from the inside: two soft knocks and nothing above them */mk('heart',.5,t=>{const k=(a,f,w)=>t>a?sin(2*PI*f*(t-a))*exp(-(t-a)*w)*min(1,(t-a)*90):0;return k(0,46,17)*.95+k(.17,58,24)*.55});mk('step',.16,")
+r("+s*-.008*(1-P.ads),'YXZ');","+s*-.008*(1-P.ads),'YXZ');headCam();")
 # ---------- nobody pops in or out of sight ----------
 JA_=open('/home/claude/gdc/arrive.js').read();i=s.index("function spawn(l,o={}){");s=s[:i]+JA_+s[i:]
 r("s.home={x:up.x,z:up.z};soldiers.push(s);continue}","s.home={x:up.x,z:up.z};if(arrive(s))soldiers.push(s);continue}")

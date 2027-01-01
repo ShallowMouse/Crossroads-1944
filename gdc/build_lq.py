@@ -248,7 +248,7 @@ r("{n:'M1911',geo:pgeo('pistol'),mag:7,res:35,rate:.15","{n:'Webley Mk VI',geo:p
 r("ads:[0,-.0335,-.42]","ads:[0,-.0380,-.42]");r("rel:1.5,fov:54,muz:[0,.014,-.15]","rel:3.2,fov:54,muz:[0,.014,-.24]")
 r("Array({garand:15,","Array({garand:17,");r("P.w=m;P.have=[m];P.nade=3;P.smk=2;","P.w='garand';P.have=['garand','pistol'];P.nade=3;P.smk=2;P.radio=1;")
 r("arm:['Rifle','Carbine','Thompson']","arm:['Rifle']");r("if(S.arm=='BAR')S.arm='Rifle'","S.arm='Rifle'")
-r("k=P.w=='garand'?'clip':'magazine'","k=P.w=='garand'?'magazine':'cylinder'")
+r("const clipW=k=>k=='garand'||k=='kar'?'clips':k=='mg'||k=='lmg'?'belts':'magazines';","const clipW=k=>k=='garand'?'magazines':k=='kar'?'clips':k=='mg'?'belts':k=='lmg'?'drums':'cylinders';");r("const NZ_=0,","const NZ_=1,")
 # working the bolt: the right hand leaves the grip, lifts and draws, and the rifle tips a little
 r("let L=w.L.position.set(...w.lh.slice(0,3));","{const q=P.w=='garand'?(G.t-(P.fT??-9)-.22)/.72:-1,on=q>0&&q<1&&!P.rel,u=on?sin(PI*q):0,b=on?ss(.10,.38,q)-ss(.48,.78,q):0;w.R.position.set(w.rh[0]+.030*u,w.rh[1]+.050*u,w.rh[2]-.030*u+.075*b);w.R.rotation.set(0,0,-.35*u);w.g.rotation.z+=.10*u;w.g.position.y-=.010*u;if(on&&!P.bltS&&q>.12){P.bltS=1;snd('clack',null,.45)}if(q<0||q>=1)P.bltS=0}let L=w.L.position.set(...w.lh.slice(0,3));")
 r("s.n=s.gun=='kar'?(R()<.5?1:2)","s.n=s.gun=='kar'||s.gun=='garand'?(R()<.5?1:2)");r("s.cd=s.gun=='kar'?RR(1.7,2.5)","s.cd=s.gun=='kar'?RR(1.9,2.9):s.gun=='garand'?RR(1.5,2.3)");r("if(s.gun=='kar')s.bolt=1","if(s.gun=='kar'||s.gun=='garand')s.bolt=1")
