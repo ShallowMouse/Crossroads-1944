@@ -61,6 +61,7 @@ def rect(P):
     return c[0],c[1],w,d,math.atan2(ax[0],ax[1])
 cols=["mat:'brick'","mat:'brick',col:'#e6cfc0'","mat:'plaster',col:'#e3d5bb'","mat:'brick',col:'#d8b8a8'"];sh=['#6d7060','#7a4f42','#747768','#5d6b66'];hs=[]
 for k,(P,h,y) in enumerate(Q.B):
+    if k==1:continue                              # the survey and the old photograph disagree here: this row would stand in the middle of the Rue Baillon
     x,z,w,d,a=rect(P);w=min(max(w,4.6),9.2)
     n=max(1,round(d/30));L=d/n                       # very long rows are built as neighbours under one line
     for q in range(n):
@@ -126,7 +127,7 @@ rampart(MAINW,0,MAINW.length-1);rampart(TENW,0,NTEN);rampart(DEMW,0,DEMW.length-
 bags(-119,38,2.8,1.4,4);bags(-120.6,47,2.4,1.9,4);bags(-104,14,2.6,.95,3);bags(-9.6,38,2.4,1.55,4);bags(-9.4,58,2.6,1.55,4);bags(8.6,-13,3,1.25,5);bags(12.6,4,2.4,1.25,4);bags(18.6,23,2.6,1.25,4);bags(29.6,-25,2.8,.3,5);bags(31.4,-28,2.2,1.6,5);bags(54,10,3,.5,4);bags(47,16,2.6,.9,4);bags(80,-6,2.6,.5,4);
 crate(-116,34,.9,.3);crate(-94,37,.8,.7);crate(-7.6,48,.8,.2);crate(11.5,-15.2,.9,.4);crate(12.2,-14.4,.7,.9);crate(33.6,-26,.9,.2);crate(56,12.6,.8,.5);
 for(const[x,z,r]of[[-134,26,1.2],[-90,52,1.2],[-24,52,1.3],[20,40,1.3],[48,-20,1.2]])heap(x,z,r);
-"""+open(D+'dress18.js').read()+"""
+"""+open(D+'dress18.js').read()+open(D+'civ18.js').read()+"""
 LAD.push({b:[-128.75,41.25],t:[-124.55,40.15],up:false},{b:[-14.3,45],t:[-9.9,45],up:false},{b:[2.95,-5.1],t:[6.55,-6.3],up:false});
 """)
 r("[[-96,16.4],[-66,9.6],[-37,3.2],[-7.6,-6.4],[8.4,-24.6],[25.6,-55.4],[37.6,-74.6],[53,-104]]","[[20.5,-58],[29.6,-24],[41,10],[65,4.2],[98,-17]]")
@@ -197,10 +198,10 @@ cut("const PH=[\n","/* nearest open ground to a point */",r"""const PH=[
  {t:'1600. The sluice bridge',d:'The last wall is too high from the moat. The ladder only reaches from a stone bridge a foot or two wide, by the sluice. Keep their heads down on the rampart, then climb.',m:[11,-7],hr:15.9,cp:[-7,34],lad:2,e:[[9.4,-14.4,'mg'],[11,3,'kar'],[17,20,'kar'],[7,-24,'kar'],[21,34,'kar'],[15,-10,'kar'],[22,2,'kar']]},
  {t:'1620. Into the town',d:'You are over. Take the guard post on the boulevard before they wake up to it, and get into the Rue Baillon. Mind the people in the houses.',m:[60,6],hr:16.3,cp:[12,-8],e:[[30.6,-26.6,'kar'],[33,-24,'kar'],[53,11.6,'mg'],[40,0,'kar'],[48,18,'kar'],[62,-12,'kar'],[70,8,'mp40'],[80,-4,'kar'],[60,22,'kar'],[44,-10,'kar']]}];
 """)
-r("if(n==3){G.bz=snap(7.6,-13.8)}","G.plant=0;P.lad=null;LAD.forEach((L,i)=>{const u=i<n;if(L.up!==u){L.up=u;L.m.visible=u}L.who=null});regions();G.stk=0;G.surr=0;lowerFlags();")
+r("if(n==3){G.bz=snap(7.6,-13.8)}","G.plant=0;P.lad=null;LAD.forEach((L,i)=>{const u=i<n;if(L.up!==u){L.up=u;L.m.visible=u}L.who=null});regions();G.stk=0;G.surr=0;lowerFlags();civOff();")
 s=s.replace("if(G.ph<2&&G.n0&&","if(G.ph<3&&G.n0&&",1);r("if(G.ph<2){if(!en.length)return next();","if(h.lad!==undefined){ladders(dt);if(!LAD[h.lad].up)mk=LAD[h.lad].b}else ladders(dt);stepFlags();deckKeep(dt);if(h.lad!==undefined&&!(G.stk>>h.lad&1)){const L=LAD[h.lad],d=hypot(P.p.x-L.t[0],P.p.z-L.t[1]);if(d<(h.lad==2?30:27)&&G.calm<=0){G.stk|=1<<h.lad;stokes(h.lad)}}if(G.ph==3)crowdLoad();if(G.ph<4){/* a position is carried when you stand on it: up on the ramparts they lost heart quickly, as they did on the day */const own=hypot(P.p.x-h.m[0],P.p.z-h.m[1])<9&&P.p.y>H(...h.m)-1.5&&!en.some(s=>hypot(s.x-P.p.x,s.z-P.p.z)<(G.ph>1?9:13)&&s.sup<2);G.own=own?(G.own||0)+dt:max(0,(G.own||0)-dt*.5);if(!en.length||G.own>7&&en.length<=G.n0*(G.ph>1?.85:.5)){G.own=0;return G.ph==3?surrender():next()}")
 r("function next(){","""/* the garrison gives in: the men still under arms come out with their hands up, and it is over */
-function surrender(){if(G.surr)return;G.surr=1;note('They are giving up all over the town');crowdLoad();raiseFlags();later(1.5,()=>{BUF.bell&&snd('bell',V(120,14,-20),1.6)});later(2.2,()=>{BUF.crowd&&snd('crowd',V(66,3,-2),1.5)});later(6,()=>note('Shutters are opening. People are calling down from the windows'));const at=[[64,-4],[66,-2.6],[69,-5],[72,-6.4],[75,-5],[62,-2]];at.forEach(([x,z],i)=>later(.5+i*.9,()=>{const[a,b]=snap(x,z),q=new Soldier('de',a,b,'kar',{alert:true,st:'plan'});q.quiet=true;soldiers.push(q);later(.4,()=>{if(!q.dead)yieldUp(q)})}));later(17,()=>{G.surr=0;if(G.mode=='play')win()})}
+function surrender(){if(G.surr)return;G.surr=1;note('They are giving up all over the town');crowdLoad();raiseFlags();for(const q of fighting('de'))later(RR(.3,5),()=>{if(!q.dead&&!q.out&&!q.rd){if(q.st=='mg')q.st='plan';yieldUp(q)}});civPeep(5,48);civOut();later(15.6,()=>{BUF.crowd&&snd('crowd',V(P.p.x+4,P.p.y+1,P.p.z-3),1.6)});later(1.5,()=>{BUF.bell&&snd('bell',V(120,14,-20),1.6)});later(2.2,()=>{BUF.crowd&&snd('crowd',V(66,3,-2),1.5)});later(6,()=>note('Shutters are opening. People are coming out into the street'));const at=[[64,-4],[66,-2.6],[69,-5],[72,-6.4],[75,-5],[62,-2]];at.forEach(([x,z],i)=>later(.5+i*.9,()=>{const[a,b]=snap(x,z),q=new Soldier('de',a,b,'kar',{alert:true,st:'plan'});q.quiet=true;soldiers.push(q);later(.4,()=>{if(!q.dead)yieldUp(q)})}));later(31,()=>{G.surr=0;if(G.mode=='play')win()})}
 function next(){""")
 r("function battlefield(dt){","function battlefield(dt){if(G.ph>1)return;")
 r("const d=hypot(P.p.x-GX","const d=hypot(P.p.x-GX")
@@ -214,8 +215,18 @@ r("164+(h-14)/24","308+(h-12)/24");r("((h-2)*60+eq-4.96)/4","(h*60+eq+14.53)/4")
 r("sun.intensity=lerp(4.6,5.8,k)","sun.intensity=lerp(3.4,4.4,k)")
 r("Object.assign(G,{IT,LOAD,","Object.assign(G,{LAD,raise,regAt,ladNext,ladPos,surrender,IT,LOAD,")
 
+# ---------- the people of the town (civ18.js)
+r("new Float32Array(ROWT*MAXS*2*4);skT.value=new T.DataTexture(skD,ROWT,MAXS*2","new Float32Array(ROWT*MAXS*3*4);skT.value=new T.DataTexture(skD,ROWT,MAXS*3")
+r("for(const k of['us','de']){const de=k=='de';FM[k]","for(const k of['us','de','cm','cw']){const de=k=='de';FM[k]")
+r("row=(f=='de'?MAXS:0)+n","row=(f=='de'?MAXS:f=='cm'?MAXS*2:f=='cw'?MAXS*2+14:0)+n")
+r("const ix={us:0,de:0};for(const f of['us','de'])for(const l of FM[f])for(const m of l)m.count=0;","const ix={us:0,de:0,cm:0,cw:0};for(const f in FM)for(const l of FM[f])for(const m of l)m.count=0;for(const c of CIV)if(!c.win||c.lo<1)c.draw(ix);")
+r("skT.value.needsUpdate=true;for(const f of['us','de'])for(const l of FM[f])","skT.value.needsUpdate=true;for(const f in FM)for(const l of FM[f])")
+r("if(this.armed===false){const up=","if(this.civ)civArms(this,g,gF,gL,L,F,che,gw,dt);else if(this.armed===false){const up=")
+r("function shoot(){const w=WEP[P.w];","function shoot(){const w=WEP[P.w];if(G.surr){P.cd=.5;note('Cease fire. They have given up');return}")
+r("Object.assign(G,{LAD,","Object.assign(G,{inHouse,road,CIV,civPeep,civOut,stepCiv,LAD,")
+r("G.tick=dt=>{if(!G.paused&&G.mode!='win')step(dt);","G.tick=dt=>{if(!G.paused&&G.mode!='win'){step(dt);if(G.mode=='play')stepCiv(dt)}")
 # ---------- 1918: models, weapons, men and what they say
-r("['us.bin','de.bin','guns.bin','tank.bin'","['us18.bin','de18.bin','guns18.bin','tank.bin'");r("'Building Carentan'","'Building Le Quesnoy'")
+r("['us.bin','de.bin','guns.bin','tank.bin'","['us18.bin','de18.bin','cm18.bin','cw18.bin','guns18.bin','tank.bin'");r("'Building Carentan'","'Building Le Quesnoy'")
 r("function pgeo(n){const m=AS[n];","const AS18={carbine:'garand',thompson:'garand',bazooka:'garand',mp40:'kar',carbine1:'garand1',thompson1:'garand1',bazooka1:'garand1',mp401:'kar1'};function pgeo(n){n=AS18[n]||n;const m=AS[n];")
 r("try{const r=await load_('a/vis.bin');if(!r.ok)throw 0;","try{throw 0;const r=0;")
 r("{n:'M1 Garand',geo:pgeo('garand'),mag:8,res:88,rate:.17,auto:false,dmg:72,hip:[.105,-.128,-.31],ads:[0,-.0521,-.275]","{n:'SMLE No 1 Mk III*',geo:pgeo('garand'),mag:10,res:120,rate:1.15,auto:false,dmg:80,hip:[.105,-.128,-.31],ads:[0,-.0488,-.29]")

@@ -19,4 +19,4 @@ for t,w,h,bg,fg in S:
     for _ in range(90):x=R.random()*W;y=R.random()*H*.7;e.line((x,y,x+R.uniform(-3,3),y+R.uniform(.1,.4)*H),fill=(52,42,30,R.randint(8,38)),width=R.randint(2,9))
     for _ in range(120):x=R.random()*W;y=R.choice((R.random()**3,1-R.random()**3))*H;r=R.uniform(1,7);e.ellipse((x-r*1.6,y-r,x+r*1.6,y+r),fill=(98,80,58,R.randint(90,220)))
     for x,y in((40,30),(W-40,30),(40,H-30),(W-40,H-30)):e.ellipse((x-7,y-7,x+7,y+7),fill=(40,26,18,255));e.line((x,y,x,y+60),fill=(96,50,26,110),width=8)
-    im=Image.alpha_composite(im,o.filter(ImageFilter.GaussianBlur(1.1)));n='sg_'+re.sub(r'[^A-Za-z]+','_',t).lower();im.resize((512,max(64,round(512*h/w)//4*4))).save(O+n+'.png');print(n)
+    im=Image.alpha_composite(im,o.filter(ImageFilter.GaussianBlur(1.1)));n='sg_'+re.sub(r'[^A-Za-z]+','_',t).lower();im.resize((512,max(64,round(512*h/w)//4*4))).transpose(Image.FLIP_TOP_BOTTOM).save(O+n+'.png');print(n)

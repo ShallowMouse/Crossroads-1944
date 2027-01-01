@@ -41,7 +41,7 @@ flush(){const w=this.w;w.n=0;const st=++this.stamp,c=this.cam,L=[];
  const cm=c.matrixWorld.elements;w.M(cm);w.F(c.fov);w.F(c.near);const S=this.SUN,s=this.sun;for(const v of[S.x,S.y,S.z,s.color.r,s.color.g,s.color.b,s.intensity,this.BNC.x,this.BNC.y,this.BNC.z])w.F(v);for(const l of[this.flashL,this.fireL])for(const v of[l.position.x,l.position.y,l.position.z,l.intensity])w.F(v);const p=this.post;for(const v of[p.hurt||0,p.sp||0,p.gr||0,p.dn||0,p.ring||0,p.ads||0,p.focus||8,p.time||0,p.cut?1:0])w.F(v);
  const v=c.view&&c.view.enabled?c.view.offsetY/c.view.fullHeight:0;w.F(v);w.F(this.expo||1.8);
  /* soldiers' bones */
- const sk=this.skT.value;w.U(sk.image.width);w.U(sk.image.height);{const d=sk.image.data;for(const f of['us','de'])for(const l of this.FM[f])for(const m of l)for(let i=0;i<m.count;i++){const r=Math.round(m.ins.array[i*4]),o=(r*sk.image.width+62)*4;d[o]=m.tn.array[i*3];d[o+1]=m.tn.array[i*3+1];d[o+2]=m.tn.array[i*3+2]}w.need(d.length);w.f.set(d,w.n);w.n+=d.length}
+ const sk=this.skT.value;w.U(sk.image.width);w.U(sk.image.height);{const d=sk.image.data;for(const f in this.FM)for(const l of this.FM[f])for(const m of l)for(let i=0;i<m.count;i++){const r=Math.round(m.ins.array[i*4]),o=(r*sk.image.width+62)*4;d[o]=m.tn.array[i*3];d[o+1]=m.tn.array[i*3+1];d[o+2]=m.tn.array[i*3+2]}w.need(d.length);w.f.set(d,w.n);w.n+=d.length}
  this.par=1-(this.par||0);w.U(this.par);
  const at=w.n;w.U(0);let ops=0;
  for(const e of L){const o=e.o;if(e.nv!==e.vis){e.vis=e.nv;w.U(1);w.U(e.id);w.U(e.nv?1:0);ops++}if(!e.nv)continue;const m=o.matrixWorld.elements,q=e.m;let ch=false;for(let i=0;i<16;i++)if(q[i]!==Math.fround(m[i])){ch=true;break}if(ch&&(e.k!==3)){q.set(m);w.U(2);w.U(e.id);w.M(m);ops++}

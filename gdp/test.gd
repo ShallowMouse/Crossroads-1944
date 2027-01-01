@@ -4,14 +4,51 @@ var S: Array
 var i := 0
 var wait := 0
 var main
-func _ready(): S = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("CR_TEST"))); process_priority = 100
+func _ready(): process_priority = 100; S = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("CR_TEST"))) if not OS.has_environment("FILM") else []
 var tt := 0
 var rec: AudioEffectRecord
 var ft := 0.0
 var fn := 0
+var fi := 0
+var F := {}
+## draws a recorded fight to numbered pictures, carrying on from the last one already drawn
+## the same fight again at full speed with nothing drawn, to take down what is heard
+var t0 := 0
+func _heard() -> void:
+	fi += 1; if fi == 2: main.hud.menu.show_("")
+	Engine.max_fps = 0
+	if fi == 20:
+		rec = AudioEffectRecord.new(); AudioServer.add_bus_effect(0, rec)
+	if fi == int(F.from): rec.set_recording_active(true); t0 = Time.get_ticks_usec(); print("HEARD from ", fi)
+	if fi >= int(F.to): rec.set_recording_active(false); rec.get_recording().save_to_wav(F.wav); print("HEARD to ", fi, " in ", (Time.get_ticks_usec() - t0) / 1e6); get_tree().quit(); return
+	var goal: int = t0 + int((fi - int(F.from) + 1) * 1e6 / 24.0) if t0 else 0
+	if t0 and Time.get_ticks_usec() < goal: OS.delay_usec(goal - Time.get_ticks_usec())
+func _film() -> void:
+	fi += 1; if fi == 2: main.hud.menu.show_("")
+	var vp := get_viewport(); var on: bool = fi >= int(F.from) and (fi % int(F.every) == 0 or fi < int(F.from) + 3)
+	if on and FileAccess.file_exists("/tmp/fset.json"): F.merge(JSON.parse_string(FileAccess.get_file_as_string("/tmp/fset.json")), true)
+	if vp.scaling_3d_scale != F.scale: vp.scaling_3d_scale = F.scale
+	if F.has("fxaa"): vp.screen_space_aa = int(F.fxaa)
+	if F.has("fog"): main.env.volumetric_fog_enabled = F.fog > 0
+	if F.has("ssao"): main.env.ssao_enabled = F.ssao > 0
+	if F.has("lod"): vp.mesh_lod_threshold = F.lod
+	vp.use_taa = false; main.sun.shadow_enabled = F.sh > 0
+	if F.sh > 0: main.sun.directional_shadow_max_distance = F.sh; main.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	RenderingServer.render_loop_enabled = on
+	if on:
+		var n := fi; await RenderingServer.frame_post_draw
+		if n >= int(F.from) + int(F.warm) and n % int(F.every) == 0: vp.get_texture().get_image().save_jpg("%s/%05d.jpg" % [F.dir, n], .95); print("F ", n)
+	if fi >= int(F.to): get_tree().quit()
 func _process(_d):
+	if OS.has_environment("FILM"):
+		main = get_parent()
+		if not main.ready_: return
+		if F.is_empty(): F = JSON.parse_string(OS.get_environment("FILM")); print("FILM ", F)
+		if F.has("wav"): _heard()
+		else: _film()
+		return
 	var now := Time.get_ticks_msec(); ft += _d; fn += 1
-	if now - tt > 5000: print("  frame took ", now - tt)
+	if now - tt > 700: print("  frame took ", now - tt)
 	tt = now
 	main = get_parent()
 	if not main.ready_: return
