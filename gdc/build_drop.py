@@ -83,7 +83,7 @@ cut("const PH=[\n","/* nearest open ground to a point */","""const PH=[
 r("function setSun(h){","/* the moon: full that night, low in the south, behind broken cloud */function setSun(h){SUN.set(.13*.934,.358,.991*.934).normalize();sun.color.setRGB(.62,.76,1);sun.intensity=.62;BNC.set(.010,.013,.018);G.sun=[21,172];bakeSky()}function setSun0(h){")
 r("function mission(dt){","function mission(dt){return mission44(dt)}function mission0(dt){")
 r("function brain(s,dt){","function brain(s,dt){const q44=globalThis.D44?.brain?.(s,dt);if(q44)return;")
-r("}else{brain(s,dt);if(s.dead||s.rd)","}else{brain(s,dt);if(s.tree)continue;if(s.dead||s.rd)")
+r("}else{brain(s,dt);if(s.spd>.5","}else{brain(s,dt);if(s.tree)continue;if(s.spd>.5")
 r("function floorAt(x,z,y,r=.12){","function floorAt(x,z,y,r=.12){if(globalThis._pf!=null)return globalThis._pf;")
 r("function stepPlayer(dt){","function stepPlayer(dt){if(globalThis.D44?.st&&D44.st!='go'&&step44(dt))return;if(D44.st=='go'){tracers(dt);ride44(dt)}")
 r("if(this.armed===false){const up=","if(this.s44)arms44(this,L,F,che,dt);else if(this.armed===false){const up=")

@@ -1,5 +1,5 @@
 extends Node
-## Updates from GitHub, the same way as MELVILLE: looks at the releases page a few seconds after the start and then every half hour.
+## Updates from GitHub, the same way as MELVILLE: looks at the releases page a few seconds after the start, whenever a menu or the pause screen opens, and every few minutes while one stays open. Never during the fighting.
 ## The UPDATE button lights up when there is a newer version. Pressing it downloads the installer, checks it, runs it and closes the game; the installer starts the new one.
 const REPO := "ShallowMouse/Crossroads-1944-Releases"
 const SETUP := "Crossroads-1944-Setup"
@@ -28,9 +28,16 @@ func _host() -> String:
 	return OS.get_environment("CR_UPD_API") if not OS.has_feature("template") and OS.get_environment("CR_UPD_API") != "" else "https://api.github.com"
 
 func _ready() -> void:
-	var t := Timer.new(); t.wait_time = 1800; t.autostart = true; t.timeout.connect(check); add_child(t); get_tree().create_timer(4).timeout.connect(check); paint()
+	var t := Timer.new(); t.wait_time = 60; t.autostart = true; t.timeout.connect(func(): idle(300)); add_child(t); get_tree().create_timer(4).timeout.connect(func(): idle(20)); paint()
+
+static var last := -1000000
+## a quiet moment: nobody is playing, and it is a while since the last look
+func idle(gap := 90) -> void:
+	if hud.menu == null or hud.menu.now in ["", "load"] or Time.get_ticks_msec() - last < gap * 1000: return
+	check()
 
 var item
+var mark: Label
 var tip := ""
 func paint(t := "") -> void:
 	if item == null or not is_instance_valid(item): return
@@ -44,18 +51,19 @@ func _get_json(path: String, done: Callable) -> void:
 	if h.request(_host() + "/repos/" + REPO + path, ["User-Agent: Crossroads1944", "Accept: application/vnd.github+json"]) != OK: h.queue_free()
 
 func check() -> void:
-	if busy or url != "": return
+	if busy: return
+	last = Time.get_ticks_msec()
 	_get_json("/releases/latest", func(j):
 		if not j is Dictionary: return
 		var v := str(j.get("tag_name", "")).lstrip("vV")
-		if v == "" or not newer(v, mine()): return
+		if v == "" or not newer(v, mine()) or v == ver: return
 		for a in j.get("assets", []):
 			var n := str(a.name)
 			if n.begins_with(SETUP) and n.ends_with(".exe"):
 				url = a.browser_download_url; file = n; size = int(a.get("size", 0)); var d = a.get("digest"); sha = d.trim_prefix("sha256:") if d is String and d.begins_with("sha256:") else ""
 		if url == "": return
 		if not _ours(url): url = ""; return
-		ver = v; notes = _line(str(j.get("body", ""))); paint()
+		ver = v; notes = _line(str(j.get("body", ""))); paint(); if is_instance_valid(mark): mark.text = "Version %s is out. Update from the main menu" % ver
 		_get_json("/releases?per_page=30", func(l):
 			if not l is Array: return
 			var o: Array[String] = []

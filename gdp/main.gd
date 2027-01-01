@@ -88,7 +88,13 @@ func _more(l) -> void:
 
 func _lamps() -> void:                                                 # what the logic says about the cloud outside and the lamp by the door
 	var q = hud.o.get("nt"); if not q is Array or q == nt: return
-	nt = q; env.fog_density = q[0]; fire.light_color = Color(q[1], q[2], q[3]); fire.omni_range = 9.0
+	nt = q; env.fog_density = q[0]
+	if q.size() > 5:                                                     # thick mist hides the sky too, and gives it its own colour
+		var c := Vector3(.50, .535, .56) * clampf(sun.light_energy, .15, 1.0); var k := clampf((q[0] - .002) * 110.0, 0.0, .96)
+		if k > .2:
+			env.fog_sky_affect = 0.0; env.fog_light_color = Color(c.x, c.y, c.z).linear_to_srgb()
+			skym.set_shader_parameter("mc", c); skym.set_shader_parameter("mi", k)
+	fire.light_color = Color(q[1], q[2], q[3]); fire.omni_range = 9.0
 	if q[4] > 0: nl = q[4]
 	else: nl = 0.0
 var nl := 0.0
@@ -382,7 +388,8 @@ func _geo(b: PackedByteArray) -> void:
 			"c3": a[Mesh.ARRAY_CUSTOM3] = d; fl |= Mesh.ARRAY_CUSTOM_RGBA8_SNORM << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT
 	var m: ArrayMesh
 	var tri: int = a[Mesh.ARRAY_INDEX].size() / 3
-	if tri > 500 and a[Mesh.ARRAY_TEX_UV] == null and a[Mesh.ARRAY_CUSTOM0] == null:
+	if a[Mesh.ARRAY_VERTEX].size() == 0 or tri == 0: m = ArrayMesh.new()
+	elif tri > 500 and a[Mesh.ARRAY_TEX_UV] == null and a[Mesh.ARRAY_CUSTOM0] == null:
 		## simpler shapes for further off, picked by Godot as each thing shrinks on the screen
 		var im := ImporterMesh.new()
 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", fl); im.generate_lods(25.0, 60.0, [])
@@ -608,6 +615,7 @@ func _frame(b: PackedByteArray) -> void:
 				var c := b.decode_u32(p); var cap := b.decode_u32(p + 4); p += 8
 				var buf := b.slice(p, p + cap * 64).to_float32_array(); p += cap * 64; e.n = c
 				if e.has("t"): e.b = buf; e.c = c
+				elif cap == 0: RenderingServer.multimesh_set_visible_instances(e.mm, 0)
 				else: RenderingServer.multimesh_set_buffer(e.mm, buf); RenderingServer.multimesh_set_visible_instances(e.mm, c)
 			8: _free(id)
 			9:

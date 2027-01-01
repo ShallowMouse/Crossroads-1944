@@ -55,14 +55,20 @@ const BT := {
 		"head": "Over the walls", "brief": "The town is surrounded, and the garrison will not give in. Our guns must leave it alone: thousands of French people live inside. The New Zealand Rifle Brigade will have to climb.",
 		"obj": ["Put the ladder up and clear the outer work", "Do it again at the second wall", "Climb from the sluice bridge onto the ramparts", "Take the guard post and get into the town"],
 		"end": "Le Quesnoy is free", "endt": "The garrison has laid down its arms, and people are coming out of the cellars. One week later the war was over.",
-		"way": [[[-157, 38], [-133, 41], [-104, 36]], [[-90, 36], [-50, 45], [-16, 45]], [[-8, 38], [-6, 14], [1, 1], [6, -6]], [[13, -8], [32, -10], [52, 3]]], "aim": [[-112, 38], [-7, 47], [11, -9], [61, 6]], "num": [[-10, -76], [-6, 56], [-66, -44], [44, -40]], "hold": -1}}
+		"way": [[[-157, 38], [-133, 41], [-104, 36]], [[-90, 36], [-50, 45], [-16, 45]], [[-8, 38], [-6, 14], [1, 1], [6, -6]], [[13, -8], [32, -10], [52, 3]]], "aim": [[-112, 38], [-7, 47], [11, -9], [61, 6]], "num": [[-10, -76], [-6, 56], [-66, -44], [44, -40]], "hold": -1},
+	"New ground": {"js": "skirmish.mjs", "map": "gen", "mus": "m1944", "box": [-118.0, 140.0, -55.1, 196.0], "place": "Somewhere in the hedges, Normandy. June 1944.",
+		"go": "New ground", "hint": "A test battle on ground that has never existed before. The lanes, hedges, farms, hamlet, weather and enemy are made new every time, by the rules of the real country.",
+		"head": "New ground", "brief": "No photographs, no good map, and nobody who has been up there and come back. This is what the scouts could draw. You will not know where they are until they fire.",
+		"obj": ["Get up the lane", "Clear the hamlet", "Follow them to the far end", "Hold it when they come back"],
+		"end": "You held it", "endt": "Nobody will remember the name of this place. Make new ground from the briefing and it will be somewhere else.",
+		"way": [[], [], [], []], "aim": [[0, 0], [0, 0], [0, 0], [0, 0]], "num": [[40, -40], [-110, 30], [40, 60], [60, -60]], "hold": 3}}
 func bt() -> Dictionary: return BT.get(cfg.battle, BT["Carentan"])
 ## the other battle needs its own ground and its own men, so the old ones are cleared away and the new ones loaded in their place, in the same window
 ## the builder's check that changing battle really brings the game back
 func _swaptest() -> void:
 	var t := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t < 15000: await get_tree().process_frame
-	printerr("SWITCHING after ", Time.get_ticks_msec(), " ms"); battle("Le Quesnoy" if cfg.battle != "Le Quesnoy" else "Carentan")
+	printerr("SWITCHING after ", Time.get_ticks_msec(), " ms"); battle(OS.get_environment("CR_SWAP") if OS.has_environment("CR_SWAP") else "Le Quesnoy" if cfg.battle != "Le Quesnoy" else "Carentan")
 func battle(k: String) -> void:
 	if k == cfg.battle: show_("brief"); return
 	cfg.battle = k; keep(); printerr("SWITCH ", k); show_("load"); await get_tree().process_frame; await get_tree().process_frame; main.swap()
@@ -97,15 +103,33 @@ class MapView extends Control:
 	var ph := -1            # -1 shows all four
 	var pan := false
 	var X0: float; var X1: float; var Z0: float; var Z1: float; var WAY: Array; var AIM: Array; var B: Dictionary
-	func _ready() -> void: B = m.bt(); tx = load("res://tx/%s.jpg" % B.map); X0 = B.box[0]; X1 = B.box[1]; Z0 = B.box[2]; Z1 = B.box[3]; WAY = B.way; AIM = B.aim
+	func _ready() -> void: B = m.bt(); tx = null if B.map == "gen" else load("res://tx/%s.jpg" % B.map); X0 = B.box[0]; X1 = B.box[1]; Z0 = B.box[2]; Z1 = B.box[3]; WAY = B.way; AIM = B.aim
+	## a scout's sketch of ground nobody has mapped, from what the game has just made
+	func _sketch(r: Rect2, k: float) -> void:
+		draw_rect(r, Color("b9b08c")); for i in 9: draw_line(Vector2(size.x * (i + 1) / 10.0, 0), Vector2(size.x * (i + 1) / 10.0, size.y), Color(.2, .2, .1, .10), 1.0); draw_line(Vector2(0, size.y * (i + 1) / 10.0), Vector2(size.x, size.y * (i + 1) / 10.0), Color(.2, .2, .1, .10), 1.0)
+		var g = m.hud.o.get("gmap"); if not g is Dictionary: return
+		var inb := func(a: Vector2, b: Vector2) -> bool: return r.grow(-4).has_point(a) and r.grow(-4).has_point(b)
+		for l in g.road:
+			for i in range(1, l.size()):
+				var a := at(l[i - 1][0], l[i - 1][1]); var b := at(l[i][0], l[i][1]); if inb.call(a, b): draw_line(a, b, Color("3a3626"), 17 * k, true)
+			for i in range(1, l.size()):
+				var a := at(l[i - 1][0], l[i - 1][1]); var b := at(l[i][0], l[i][1]); if inb.call(a, b): draw_line(a, b, Color("d9d1ae"), 11 * k, true)
+		for l in g.hedge:
+			for i in range(1, l.size()):
+				var a := at(l[i - 1][0], l[i - 1][1]); var b := at(l[i][0], l[i][1]); if inb.call(a, b): draw_line(a, b, Color("4f5a34"), 5 * k, true)
+		for h in g.H:
+			var c := at(h[0], h[1]); if not r.grow(-16).has_point(c): continue
+			draw_set_transform(c, -h[4], Vector2.ONE); var s := Vector2(h[2] / (X1 - X0) * size.x, h[3] / (Z1 - Z0) * size.y); draw_rect(Rect2(-s / 2, s), Color("2c261d") if not h[5] else Color("6b5a43")); draw_set_transform(Vector2.ZERO)
+		if WAY[0].is_empty() and g.has("cp"): WAY = [[g.cp, g.mid], [g.mid, g.J], [g.J, g.far], []]; AIM = [g.mid, g.J, g.far, g.J]
 	func at(x: float, z: float) -> Vector2: return Vector2((x - X0) / (X1 - X0) * size.x, (z - Z0) / (Z1 - Z0) * size.y)
 	func _process(dt: float) -> void:
 		t += dt; queue_redraw()
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		for i in 9: draw_rect(r.grow(3 + i * 5).grow_individual(0, -6, 0, 8), Color(0, 0, 0, .055))
-		draw_texture_rect(tx, r, false); draw_rect(r, Color(.05, .05, .02, .16))
 		var k := size.x / 1000.0
+		if tx: draw_texture_rect(tx, r, false); draw_rect(r, Color(.05, .05, .02, .16))
+		else: _sketch(r, k)
 		for i in AIM.size():
 			if ph >= 0 and i != ph: continue
 			var s := (t - .5 - i * .75) if ph < 0 else t - .3
@@ -323,7 +347,7 @@ func _foot() -> void:
 	for q in L:
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); var k := _t(q[1] if pad else q[0], b6, 17, COAL); k.add_theme_stylebox_override("normal", _flat(Color(DIM, .9), 9, 2)); h.add_child(k); h.add_child(_t(q[2], b5, 18, DIM)); foot.add_child(h)
 	if now == "main":
-		var s := Control.new(); s.size_flags_horizontal = SIZE_EXPAND_FILL; foot.add_child(s); foot.add_child(_t("Version " + hud.upd.mine(), b5, 18, DIM))
+		var s := Control.new(); s.size_flags_horizontal = SIZE_EXPAND_FILL; foot.add_child(s); hud.upd.mark = _t("Version %s is out. Update from the main menu" % hud.upd.ver if hud.upd.url != "" else "Version " + hud.upd.mine(), b5, 18, BONE if hud.upd.url != "" else DIM); foot.add_child(hud.upd.mark); hud.upd.idle.call_deferred()
 
 func _flat(c: Color, px := 0.0, py := 0.0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new(); s.bg_color = c; s.content_margin_left = px; s.content_margin_right = px; s.content_margin_top = py; s.content_margin_bottom = py; return s
@@ -369,7 +393,7 @@ func _title() -> void:
 
 func _main() -> void:
 	var n := _name(118); n.position = Vector2(114, 92); hold.add_child(n)
-	var L: Array = [[BT["The Drop"].go, func(): battle("The Drop"), BT["The Drop"].hint], [BT["Carentan"].go, func(): battle("Carentan"), BT["Carentan"].hint], [BT["Le Quesnoy"].go, func(): battle("Le Quesnoy"), BT["Le Quesnoy"].hint], ["Settings", func(): back_to = "main"; show_("settings"), "Picture, sound, controls and your microphone."]]
+	var L: Array = [[BT["The Drop"].go, func(): battle("The Drop"), BT["The Drop"].hint], [BT["Carentan"].go, func(): battle("Carentan"), BT["Carentan"].hint], [BT["New ground"].go, func(): battle("New ground"), BT["New ground"].hint], [BT["Le Quesnoy"].go, func(): battle("Le Quesnoy"), BT["Le Quesnoy"].hint], ["Settings", func(): back_to = "main"; show_("settings"), "Picture, sound, controls and your microphone."]]
 	var v := VBoxContainer.new(); v.position = Vector2(120, 430); v.add_theme_constant_override("separation", 4); hold.add_child(v); var it: Array = []
 	for q in L: var i := Item.new(self, q[0], q[1], q[2]); v.add_child(i); it.append(i)
 	var u: Item = Item.new(self, "Update", hud.upd.press, ""); u.name = "upd"; v.add_child(u); it.append(u); hud.upd.item = u; hud.upd.paint()
@@ -394,6 +418,8 @@ func _brief() -> void:
 	var b := _row("Difficulty", "pick", S.level, func(v): js("level", v)); b.opts = main.st.OPT.level
 	rows.add_child(a); rows.add_child(b); set_gun.call(S.arm)
 	var go := Item.new(self, "Start mission", func(): main.tell({"click": "go"}), "", 32); go.strong = true; go.position = Vector2(120, 876); go.size = Vector2(320, 66); go.custom_minimum_size = Vector2(320, 66); hold.add_child(go)
+	if cfg.battle == "New ground":
+		var ng := Item.new(self, "Make new ground", func(): show_("load"); await get_tree().process_frame; await get_tree().process_frame; main.swap(), "", 26); ng.position = Vector2(480, 884); ng.size = Vector2(320, 52); ng.custom_minimum_size = Vector2(320, 52); hold.add_child(ng)
 	_enter([t, d, ob, g, rows, go]); go.grab_focus.call_deferred()
 
 func _side(l: Array) -> Array:
