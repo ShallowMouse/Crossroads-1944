@@ -2,26 +2,26 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cl0imktihsbu1"
-path="res://.godot/imported/sky.jpg-af749749a765a79a3593723c71e57dc0.ctex"
+uid="uid://41letmqv637x"
+path="res://.godot/imported/sky_hdr.exr-c27867a66637fcd93ac5b284be49c48d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://tx/sky.jpg"
-dest_files=["res://.godot/imported/sky.jpg-af749749a765a79a3593723c71e57dc0.ctex"]
+source_file="res://tx/sky_hdr.exr"
+dest_files=["res://.godot/imported/sky_hdr.exr-c27867a66637fcd93ac5b284be49c48d.ctex"]
 
 [params]
 
 compress/mode=0
-compress/high_quality=true
-compress/lossy_quality=0.9
+compress/high_quality=false
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=2
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=false
 mipmaps/limit=-1
@@ -31,10 +31,10 @@ process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
 process/channel_remap/alpha=3
-process/fix_alpha_border=false
+process/fix_alpha_border=true
 process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

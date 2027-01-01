@@ -102,6 +102,7 @@ r("P={p:V(-78,4,18)","P={p:V(-40,4,0)")
 r("spawn([[8,-22,'kar'],[14,-26,'mp40'],[6,-16,'kar']],{alert:true,st:'plan'})","0");r("while(fighting('us').length<6){soldiers.push(new Soldier('us',-52+rnd(3),12+rnd(2),'garand',{alert:true,st:'plan'}));trim()}","")
 i=s.index("const SHOT=[{l:17");j=s.index("];",i);s=s[:i]+"const SHOT=[{l:22,a:[112,4.4,146],b:[106,4.6,150],c:[76,6,160],d:[74,6.5,160],f:[44,42]},{l:22,a:[70,3.0,52],b:[66,3.0,46],c:[34,2,4],d:[30,2,-2],f:[46,43]},{l:20,a:[-40,2.6,20],b:[-34,2.7,24],c:[0,3,60],d:[6,3,66],f:[44,42]}"+s[j:]
 r("['us.bin','de.bin','guns.bin','tank.bin'","['us.bin','de.bin','guns.bin','tank.bin','drop44.bin'");r("'Building Carentan'","'Building Beuzeville-au-Plain'")
-r("try{const r=await load_('a/vis.bin');if(!r.ok)throw 0;","try{throw 0;const r=0;")
+r("if(VISB)BNC.set(.36,.33,.27).multiplyScalar(.35+1.9*max(0,SUN.y));","if(VISB)BNC.set(.010,.013,.018);")
+r("try{const r=await load_('a/vis.bin');if(!r.ok)throw 0;","try{const r=await load_('a/vis44.bin');if(!r.ok)throw 0;")
 s+="\n"+open(D+'drop44.js').read()
 open(D+'drop.mjs','w').write(s);print('drop',len(s),'hedges',len(L),'gates',len(gate))

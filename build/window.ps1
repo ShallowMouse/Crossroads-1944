@@ -18,7 +18,15 @@ $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object System
 [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0, 0, 0, 0, $m.Size)
 $s = New-Object System.Drawing.Bitmap $m, 800, ([int](800 * $b.Height / $b.Width)); $f = New-Object IO.MemoryStream; $s.Save($f, [System.Drawing.Imaging.ImageFormat]::Jpeg)
 'PICTURE ' + [Convert]::ToBase64String($f.ToArray())
-Stop-Process -Id $p.Id -Force; Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*\gdo\*' } | Stop-Process -Force
+Stop-Process -Id $p.Id -Force; Start-Sleep 2; Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*\gdo\*' } | Stop-Process -Force
+# choosing another battle has to end with the game running again on that battle
+$q = Start-Process $g -ArgumentList '--windowed', '--', 'swaptest' -WorkingDirectory (Split-Path $g) -PassThru -RedirectStandardOutput o2.txt -RedirectStandardError e2.txt
+$went = $q.WaitForExit(240000); Start-Sleep 45
+$now = @(Get-Process | Where-Object { $_.Path -eq $g -and $_.Id -ne $q.Id })
+(Get-Content o2.txt, e2.txt) | Select-Object -Last 12
+if (-not $went -or $now.Count -lt 1) { Write-Output "::error title=switch::Changing battle did not bring the game back (old one closed: $went, new ones running: $($now.Count))"; exit 1 }
+'Changing battle works'; $now | Stop-Process -Force
+Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*\gdo\*' } | Stop-Process -Force
 Remove-Item -Recurse -Force gdo\nvidia -ErrorAction SilentlyContinue
 if ($t -notmatch 'created through the layer' -or $t -notmatch 'Vulkan .* Using Device') { Write-Output '::error title=window::Vulkan did not start through the add-on'; exit 1 }
 'All good'; exit 0

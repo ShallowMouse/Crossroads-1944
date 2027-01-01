@@ -45,7 +45,7 @@ func _ready() -> void:
 	snd.main = self; add_child(snd)
 	scen = get_world_3d().scenario
 	Engine.max_fps = 0
-	for g in [["g_nt", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null], ["g_h", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null], ["g_vis", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, null], ["g_vo", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4()], ["g_vk", RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(1, 1)], ["g_bnc", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3()], ["g_sun", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3(0, 1, 0)], ["g_fl", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4()]]:
+	for g in [["g_nt", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null], ["g_h", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null], ["g_vis", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, null], ["g_vo", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4()], ["g_hr", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(-124, -150, 216, 286)], ["g_wy", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, -9999.0], ["g_vk", RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(1, 1)], ["g_bnc", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3()], ["g_sun", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3(0, 1, 0)], ["g_fl", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4()]]:
 		RenderingServer.global_shader_parameter_add(g[0], g[1], g[2])
 	_world()
 	pad.main = self
@@ -57,12 +57,13 @@ func _ready() -> void:
 	srv.listen(0, "127.0.0.1")
 	if hud.menu.cfg.battle == "Le Quesnoy": _dull()
 	elif hud.menu.cfg.battle == "The Drop": _night()
+	water.setup(env)
 	snd.mus.stream = load("res://mu/%s.ogg" % hud.menu.bt().mus)
 	_launch()
 
 ## 4 November 1918: low cloud and mist hanging over the ditches
 func _dull() -> void:
-	skym.set_shader_parameter("ov", 1.0); env.fog_density = 0.0034; env.fog_light_color = Color(.50, .53, .55).linear_to_srgb(); env.fog_sun_scatter = .06; env.fog_sky_affect = .25; env.adjustment_saturation = .94; env.ambient_light_energy = 1.0; sun.light_specular = .08; sun.light_angular_distance = 6.0
+	skym.set_shader_parameter("ov", 1.0); env.fog_density = 0.0034; env.fog_light_color = Color(.50, .53, .55).linear_to_srgb(); env.fog_sun_scatter = .06; env.fog_sky_affect = .25; env.adjustment_saturation = .94; env.ambient_light_energy = 1.0; sun.light_specular = .0; sun.light_angular_distance = 6.0
 
 ## the small hours of 6 June 1944
 func _night() -> void:
@@ -71,6 +72,19 @@ func _night() -> void:
 	env.volumetric_fog_ambient_inject = .6; cam.far = 1500.0
 var nt := []
 var room := AABB(Vector3(-400, -60, -400), Vector3(800, 200, 800))   # everything that moves stays inside this
+var water := preload("res://water.gd").new()
+var guns: Array[OmniLight3D] = []                                        # other men's muzzles, lit for the instant they fire
+var fires: Array[OmniLight3D] = []
+func _more(l) -> void:
+	var a: Array = l[0] if l is Array else []
+	var b: Array = l[1] if l is Array else []
+	for i in guns.size():
+		guns[i].visible = i < a.size()
+		if i < a.size(): guns[i].position = Vector3(a[i][0], a[i][1], a[i][2]); guns[i].light_energy = a[i][3] / PI
+	for i in fires.size():
+		fires[i].visible = i < b.size()
+		if i < b.size(): fires[i].position = Vector3(b[i][0], b[i][1], b[i][2]); fires[i].light_energy = b[i][3] / PI
+
 func _lamps() -> void:                                                 # what the logic says about the cloud outside and the lamp by the door
 	var q = hud.o.get("nt"); if not q is Array or q == nt: return
 	nt = q; env.fog_density = q[0]; fire.light_color = Color(q[1], q[2], q[3]); fire.omni_range = 9.0
@@ -109,8 +123,11 @@ func _world() -> void:
 		add_child(l); l.light_energy = 0.0; l.omni_range = 18.0; l.omni_attenuation = 1.4; l.light_specular = 0.3
 	flash.light_color = Color(1, .70, .35); fire.light_color = Color(1, .54, .21); fire.omni_range = 20.0
 	flash.shadow_enabled = true
+	for i in 6:
+		var l := OmniLight3D.new(); l.visible = false; l.omni_range = 11.0 if i < 4 else 18.0; l.light_color = Color(1, .70, .35) if i < 4 else Color(1, .54, .21); l.shadow_enabled = i > 3; l.shadow_bias = .06
+		l.light_volumetric_fog_energy = 1.6; add_child(l); (guns if i < 4 else fires).append(l)
 	skym.shader = load("res://sh/sky.gdshader")
-	skym.set_shader_parameter("st", load("res://tx/sky.jpg"))
+	skym.set_shader_parameter("st", load("res://tx/sky_hdr.exr"))
 	var sky := Sky.new(); sky.sky_material = skym; sky.process_mode = Sky.PROCESS_MODE_QUALITY; sky.radiance_size = Sky.RADIANCE_SIZE_256
 	env.background_mode = Environment.BG_SKY; env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 0.80; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
@@ -121,7 +138,7 @@ func _world() -> void:
 	env.adjustment_enabled = true; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.08
 	var at := CameraAttributesPractical.new()
 	we.environment = env; we.camera_attributes = at
-	add_child(we)
+	add_child(we); add_child(water)
 
 func quality(q: String) -> void:
 	var v := {"Low": 0, "Medium": 1, "High": 2, "Ultra": 3}
@@ -131,7 +148,7 @@ func quality(q: String) -> void:
 	RenderingServer.positional_soft_shadow_filter_set_quality([1, 2, 3, 3][n])
 	sun.directional_shadow_max_distance = [60.0, 80.0, 100.0, 150.0][n]; sun.directional_shadow_blend_splits = n > 2
 	RenderingServer.environment_set_ssr_half_size(n < 3)
-	env.ssao_enabled = n > 0
+	env.ssao_enabled = n > 0; water.want = n > 1
 	RenderingServer.environment_set_ssao_quality([0, 1, 2, 3][n], n < 3, 0.5, 2, 50, 300)
 	env.ssil_enabled = n > 1; env.ssil_radius = 4.0; env.ssil_intensity = 1.0
 	RenderingServer.environment_set_ssil_quality([0, 0, 1, 2][n], true, 0.5, 4, 50, 300)
@@ -139,6 +156,7 @@ func quality(q: String) -> void:
 	env.volumetric_fog_enabled = n > 0; env.volumetric_fog_density = 0.0045; env.volumetric_fog_albedo = Color(.95, .93, .9); env.volumetric_fog_anisotropy = 0.72; env.volumetric_fog_length = 90.0; env.volumetric_fog_ambient_inject = 0.12; env.volumetric_fog_sky_affect = 0.35
 	RenderingServer.environment_set_volumetric_fog_volume_size([48, 64, 96, 128][n], [48, 64, 64, 96][n])
 	get_viewport().mesh_lod_threshold = [3.0, 2.0, 1.2, 0.8][n]
+	fire.shadow_enabled = true; fire.shadow_bias = .06; fire.shadow_normal_bias = 1.5; fire.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID if n < 2 else OmniLight3D.SHADOW_CUBE
 
 func upscaling(u: String) -> void:
 	var vp := get_viewport()
@@ -285,6 +303,7 @@ func _tex(b: PackedByteArray) -> void:
 	var t := ImageTexture.create_from_image(i)
 	tx[h.id] = t
 	if h.id == "height": RenderingServer.global_shader_parameter_set("g_h", t)
+	if h.id == "height" and h.has("o"): RenderingServer.global_shader_parameter_set("g_hr", Vector4(h.o[0], h.o[1], h.o[2], h.o[3]))
 	if h.id == "noise": RenderingServer.global_shader_parameter_set("g_nt", t)
 	if h.id == "cloth": tx["cloth"] = t
 
@@ -319,6 +338,8 @@ func _mat(o: Dictionary) -> void:
 		"glass": m.shader = _sh("glass")
 		"foli", "wind", "tuft":
 			m.shader = _sh("foli"); P.call("cT", T_(o.map)); P.call("hn", o.nor != null); P.call("nT", T_(o.nor)); P.call("cutm", o.cutm == 1); P.call("tuft", o.sh == "tuft" ); P.call("col", col); P.call("wk", o.wk); P.call("gr", int(o.gr)); P.call("rough", o.rough); P.call("fall", (1.0 if o.sh == "foli" else .28) if hud.menu.cfg.battle == "Le Quesnoy" else 0.0)
+		"std" when o.get("wt", 0) == 1:
+			m.shader = _sh("water")
 		_:
 			m.shader = _sh("decal" if o.po == 1 else "std"); P.call("cT", T_(o.map)); P.call("hn", o.nor != null); P.call("nT", T_(o.nor)); P.call("hr", o.rm != null); P.call("rT", T_(o.rm)); P.call("col", col); P.call("emi", Vector3(o.em[0], o.em[1], o.em[2])); P.call("rough", o.rough); P.call("metal", o.metal); P.call("cut", o.cut); P.call("ns", o.ns)
 	mats[int(o.id)] = [m, o.sh]
@@ -359,7 +380,9 @@ func _obj(o: Dictionary) -> void:
 	var e := {"k": int(o.k), "mesh": mesh, "mat": mt[0], "sh": int(o.sh), "vis": true, "cap": int(o.cap), "base": int(o.base), "cell": maxf(float(o.cell), 7.0), "near": float(o.near), "far": float(o.far), "inst": RID(), "mm": RID(), "ch": [], "of": PackedInt32Array(), "lo": PackedInt32Array(), "xf": Transform3D(), "vm": o.vm == 1}
 	obj[id] = e
 	match e.k:
-		0: e.inst = _inst(mesh.get_rid(), e)
+		0:
+			e.inst = _inst(mesh.get_rid(), e)
+			if e.mat.shader.resource_path.ends_with("water.gdshader"): water.add(e.mat, mesh.get_aabb(), mesh.get_aabb().end.y); RenderingServer.instance_set_layer_mask(e.inst, 2); RenderingServer.global_shader_parameter_set("g_wy", mesh.get_aabb().end.y)
 		2, 3:
 			var mm := RenderingServer.multimesh_create()
 			RenderingServer.multimesh_allocate_data(mm, maxi(1, e.cap), RenderingServer.MULTIMESH_TRANSFORM_3D, e.k == 2, e.k == 3)
@@ -430,6 +453,7 @@ func _inst(base: RID, e: Dictionary) -> RID:
 	var i := RenderingServer.instance_create2(base, scen)
 	RenderingServer.instance_geometry_set_material_override(i, e.mat.get_rid())
 	RenderingServer.instance_geometry_set_cast_shadows_setting(i, RenderingServer.SHADOW_CASTING_SETTING_ON if e.sh else RenderingServer.SHADOW_CASTING_SETTING_OFF)
+	if e.vm: RenderingServer.instance_set_layer_mask(i, 2)
 	if e.far > 0 or e.near > 0: _range(i, e)
 	return i
 
@@ -515,6 +539,7 @@ func _frame(b: PackedByteArray) -> void:
 	flash.position = Vector3(f[24], f[25], f[26]); flash.light_energy = f[27] / PI; flash.visible = f[27] > 0.0
 	fire.position = Vector3(f[28], f[29], f[30]); fire.light_energy = f[31] / PI if nl == 0.0 else nl
 	if not hud.o.get("nt") == null: _lamps()
+	_more(hud.o.get("ls")); water.follow(cam, get_window().size)
 	RenderingServer.global_shader_parameter_set("g_fl", Vector4(f[24], f[25], f[26], f[27]))
 	hud.post(f[32], f[33], f[34], f[35], f[36], f[37], f[38])
 	env.tonemap_exposure = f[42] * expo_k * hud.menu.cfg.bright

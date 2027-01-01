@@ -26,17 +26,33 @@ func _heard() -> void:
 func _film() -> void:
 	fi += 1; if fi == 2: main.hud.menu.show_("")
 	var vp := get_viewport(); var on: bool = fi >= int(F.from) and (fi % int(F.every) == 0 or fi < int(F.from) + 3)
-	if on and FileAccess.file_exists("/tmp/fset.json"): F.merge(JSON.parse_string(FileAccess.get_file_as_string("/tmp/fset.json")), true)
-	if vp.scaling_3d_scale != F.scale: vp.scaling_3d_scale = F.scale
-	if F.has("fxaa"): vp.screen_space_aa = int(F.fxaa)
-	if F.has("fog"): main.env.volumetric_fog_enabled = F.fog > 0
-	if F.has("ssao"): main.env.ssao_enabled = F.ssao > 0
-	if F.has("lod"): vp.mesh_lod_threshold = F.lod
-	vp.use_taa = false; main.sun.shadow_enabled = F.sh > 0
-	if F.sh > 0: main.sun.directional_shadow_max_distance = F.sh; main.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	if FileAccess.file_exists("/tmp/fset.json"): F.merge(JSON.parse_string(FileAccess.get_file_as_string("/tmp/fset.json")), true)
+	if F.get("keep", 0):
+		if F.has("sf"): RenderingServer.directional_soft_shadow_filter_set_quality(int(F.sf)); RenderingServer.positional_soft_shadow_filter_set_quality(int(F.sf))
+		if F.get("cheap", 0): main.env.ssil_enabled = false; main.env.ssr_enabled = false; main.env.volumetric_fog_enabled = false; main.sun.directional_shadow_max_distance = F.sh; main.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		vp.use_taa = false; vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = F.scale; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	else:
+		if vp.scaling_3d_scale != F.scale: vp.scaling_3d_scale = F.scale
+		if F.has("fxaa"): vp.screen_space_aa = int(F.fxaa)
+		if F.has("fog"): main.env.volumetric_fog_enabled = F.fog > 0
+		if F.has("ssao"): main.env.ssao_enabled = F.ssao > 0
+		if F.has("lod"): vp.mesh_lod_threshold = F.lod
+		vp.use_taa = false; main.sun.shadow_enabled = F.sh > 0
+		if F.sh > 0: main.sun.directional_shadow_max_distance = F.sh; main.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	if F.has("seq"):
+		var q = F.seq.get(str(fi), {})
+		main.fire.visible = not q.has("nofire")
+		if q.has("nofire"): for l in main.fires: l.visible = false
+		if q.has("nob"): RenderingServer.global_shader_parameter_set("g_bnc", Vector3())
+		main.env.ambient_light_energy = 0.0 if q.has("noamb") else main.env.ambient_light_energy
+		if q.has("nosun"): main.sun.visible = false
+		if q.has("info"): printerr("INFO fire ", main.fire.position, " ", main.fire.light_energy, " ", main.fires.map(func(l): return [l.visible, l.position, l.light_energy]), " guns ", main.guns.map(func(l): return [l.visible, l.position, l.light_energy]), " exp ", main.env.tonemap_exposure, " sun ", main.sun.light_energy, " cam ", main.cam.global_position, " water ", main.water.want, main.water.boxes, main.water.y, main.water.vp.size)
+		if q.has("mir"): main.water.vp.get_texture().get_image().save_png("/tmp/mir.png")
+	if F.get("noarm", 0): main.cam.cull_mask = 1
+	if F.get("hq", 0): main.water.want = true
 	RenderingServer.render_loop_enabled = on
 	if on:
-		var n := fi; await RenderingServer.frame_post_draw
+		var n := fi; var tt := Time.get_ticks_msec(); await RenderingServer.frame_post_draw; printerr("drew ", n, " ", Time.get_ticks_msec() - tt)
 		if n >= int(F.from) + int(F.warm) and n % int(F.every) == 0: vp.get_texture().get_image().save_jpg("%s/%05d.jpg" % [F.dir, n], .95); print("F ", n)
 	if fi >= int(F.to): get_tree().quit()
 func _process(_d):

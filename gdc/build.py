@@ -36,7 +36,7 @@ s=s[:i]+"""function draw(dt){frameN++;cam.updateMatrixWorld();cam.updateProjecti
 r("lprog('Preparing graphics');try{ren.setRenderTarget(RTs.main);","lprog('Preparing graphics');try{throw 0;")
 r("catch(e){console.warn('compile',e)}","catch(e){}")
 s=s.replace("const G=window.G={","const G=window.G={",1)
-r("requestAnimationFrame(t=>{last=t;loop(t);","const BRG=new Bridge({T,G,S,scene,cam,SUN,sun,flashL,fireL,BNC,VMg,smk,P,FM,skT,ROWT,hTx,VISB,noiseT,CLT,smU,cast,castAll,RES,H,OPT,sync,save,size,WEP,keys,aids,nades,lots});G.BRG=BRG;\nrequestAnimationFrame(t=>{last=t;loop(t);")
+r("requestAnimationFrame(t=>{last=t;loop(t);","const BRG=new Bridge({T,G,S,scene,cam,SUN,sun,flashL,fireL,BNC,VMg,smk,P,FM,skT,ROWT,hTx,VISB,noiseT,CLT,smU,cast,castAll,RES,H,OPT,sync,save,size,WEP,keys,aids,nades,lots});G.BRG=BRG;G.LIST=LIST;\nrequestAnimationFrame(t=>{last=t;loop(t);")
 s=s.replace("import('./a/","import('./a/")
 # rigid bodies
 r("HOOK.add=b=>{NVM?.add(b);SA?.wall?.()};HOOK.del=b=>{NVM?.del(b);SA?.wall?.()};","HOOK.add=b=>{NVM?.add(b);SA?.wall?.();G.occ?.(b)};HOOK.del=b=>{NVM?.del(b);SA?.wall?.();G.occ?.(b)};")
@@ -75,7 +75,7 @@ r("spawn(extra(touch?2:4,h.m))","spawn(away(extra(touch?2:4,h.m)))")
 r("function assign(){",open(D+'squad.js').read()+"function assign(){")
 r("const w=add?l+add:touch?6:11;for(let i=l;i<w&&G.pool>0;i++){G.pool--;","const w=add?l+add:11;for(let i=l;i<w;i++){const man_=waiting();if(!man_)break;")
 r("soldiers.push(new Soldier('us',X,Z,'garand',{alert:true,st:'plan',t:RR(.2,2)}))","{const q_=new Soldier('us',X,Z,'garand',{alert:true,st:'plan',t:RR(.2,2)});soldiers.push(q_);manUp(q_,man_)}")
-r("G.who=Math.random()*NAMES.length|0;begin(0)}","G.who=Math.random()*24|0;muster();snapSq();begin(0)}")
+r("G.who=Math.random()*NAMES.length|0;begin(0)}","G.who=pickWho();muster();snapSq();begin(0)}")
 r("if(re){soldiers.length=0;rebuild();","if(re){if(!SQD.snap){muster();snapSq()}if(n||G.t>1){SQD.men=SQD.snap.map(m=>({...m,s:null}));SQD.fell=[...(SQD.snapF||[])]}soldiers.length=0;rebuild();")
 r("function next(){for(const s of soldiers)if(s.f=='us'&&s.rd&&!s.dead)treat(s);","function next(){const hurt_=new Map(soldiers.filter(s=>s.f=='us'&&s.rd&&!s.dead).map(s=>[s,1]));for(const s of soldiers)if(s.f=='us'&&s.rd&&!s.dead)treat(s);roll();")
 r("if(G.pool>0&&fighting('us').length<(touch?4:7)){squad(3);note('More men coming up')}","if(fighting('us').length<3)relief(3)")
@@ -205,7 +205,7 @@ r("treat(s);roll();","treat(s);logStage();roll();");r("function win(){G.mode='wi
 r("G.time=G.lost=G.dU=G.dD=G.evac=0;","G.time=G.lost=G.dU=G.dD=G.evac=G.ran=G.rpT=G.rpU=G.rpD=0;G.rep=[];")
 r("$('note').textContent='';G.fuse=0;","$('note').textContent='';G.fuse=0;if(G.rep){G.rep.length=min(G.rep.length,n);G.rpT=G.time;G.rpU=(G.dU||0)+G.lost;G.rpD=G.dD||0}")
 r("case'calm':{const m=","case'calm':{if(G.t>(G.hrT||0)){G.hrT=G.t+15;heartens(15,.18)}const m=");r("case'thanks':return","case'thanks':if(G.t>(G.hrT||0)){G.hrT=G.t+15;heartens(15,.12)}return")
-r("SQD,sqList,","SQD,sqList,report,nerve,needLoad,POL:()=>POL,snapPole,")
+r("SQD,sqList,","SQD,sqList,tried,wound,report,nerve,needLoad,POL:()=>POL,snapPole,")
 # running gets you up: from a crouch, from the ground
 r("const run=(keys.ShiftLeft||touchI.mz>.93)&&f>.5","if(!keys.ShiftLeft)P.shA=0;else if(P.shA===0||P.shA===undefined)P.shA=P.ads>.3?2:1;if(P.shA==1&&f>.5&&P.ads<.3){P.shA=2;if((P.cr||P.pr)&&!(P.sl>0)&&P.hp>=16&&P.leg<.3&&!P.dr_&&P.stm>.04)P.cr=P.pr=false}const run=(keys.ShiftLeft||touchI.mz>.93)&&f>.5")
 # a wounded leg: quick off it, slow off the good one, the knee giving, the body thrown over it and a hand held to the thigh
@@ -224,6 +224,43 @@ r("s.rsv--;let t=a[1];","s.rsv--;if(s.rsv==1&&Math.random()<.7)later(RR(4,8),()=
 r("if(!m||m.dead||!m.rd||s.t<0){if(m)m.hlp=null;s.st='plan';return true}","if(!m||m.dead||!m.rd||s.t<0||abs(m.y-s.y)>2.2&&hypot(m.x-s.x,m.z-s.z)<2){if(m){m.hlp=null;s.noA=G.t+30}s.st='plan';return true}")
 r("||s.pt&&s.st=='aid'||s.gun=='mg')return false;","||s.pt&&s.st=='aid'||s.gun=='mg'||s.noA>G.t)return false;")
 os.makedirs(D+'a',exist_ok=True)
+# ---------- light from every muzzle and every fire
+r("function muzzle(p,d,big=1){","function muzzle(p,d,big=1){(G.FLS??=[]).push([p.x+d.x*.25,p.y+d.y*.25,p.z+d.z*.25,42*big,G.t]);if(G.FLS.length>24)G.FLS.shift();")
+r("let fiT=0;","G.FIRES=FIRES;let fiT=0;")
+# ---------- faces: every man keeps his own, and it carries what he has been through (see skin.gdshader)
+r("if(!this.tone){const t=RR(.80,1.05);this.tone=[t*1.02,t,RR(.92,1.12)];this.fv=[R()*R()*1.3,R()*R()*1.3];if(R()<.4)this.fv.reverse()}","if(!this.tone||this.fsk!==this.man)faceNew(this);faceSet(this);")
+r("class Soldier{constructor(","""/* the same name gives the same face in every battle */
+const hashN=(n,k)=>{let h=2166136261^k*7919;for(const c of String(n))h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13;h=Math.imul(h,1274126177);return((h^h>>>16)>>>0)/4294967296};let fcN=0;
+function faceNew(s){s.fsk=s.man;const n=s.man?s.man.n:s.tone?s.fid:(s.fid='x'+fcN+++R());s.fid=n;const t=.84+.21*hashN(n,1);s.tone=[t*1.02,t,.92+.20*hashN(n,2)];s.fsd=hashN(n,3);s.fcA=.6+.6*hashN(n,4);s.fcB=.6+.6*hashN(n,5);s.vet=s.f=='us'||s.f=='de'?.22+.72*hashN(n,6):.85;s.strs=0}
+/* wear: how long he has been at it, 0 to 1. strain: this moment, 0 to 1 */
+function faceSet(s){const k=s.man?skillOf(s.man):s.vet,civ=s.f!='us'&&s.f!='de',want=s.dead||civ?0:s.rd?1:clamp((s.sup||0)*.42+(s.hits?.35:0)+(s.alert?.10:0))*(1.15-.55*k);s.strs=lerp(s.strs||0,want,.06);if(!civ)s.fv=[max(0,(k-.28)*1.45)*s.fcA,max(0,(.95-k)*1.25)*s.fcB];else s.fv??=[s.fcA-.6,s.fcB-.6];
+ s.fw=(s.f=='cw'?100000:0)+Math.round(clamp(s.strs)*9)*10000+Math.min(99,floor(s.fsd*100))*100+Math.round(clamp((k-.2)/.75)*99)}
+class Soldier{constructor(""")
+r("m.ins.setXYZW(i,row,this.mo||0,this.fv[0],this.fv[1]);","m.ins.setXYZW(i,row,this.dead?this.mo||0:max(this.mo||0,this.strs*.30),this.fv[0],this.fv[1]);(m.xw??=[])[i]=this.fw;")
+# no crown may grow through a house
+r("T_[k].push({x,y:H(x,z)-.12,z,r:R()*7,s,c:_c.setHSL(.20+R()*.05,RR(.05,.18),RR(.62,.92)).getHex()});","const o_={x,y:H(x,z)-.12,z,r:R()*7,s,c:_c.setHSL(.20+R()*.05,RR(.05,.18),RR(.62,.92)).getHex()};if(k!='bush'&&HOUSES.some(h=>{const a=x-h.f.x,b=z-h.f.z,c=cos(h.f.a),q=sin(h.f.a);return hypot(max(0,abs(a*c-b*q)-h.w/2),max(0,abs(a*q+b*c)-h.d/2))<(k=='apple'?3.3:5.8)*s}))return;T_[k].push(o_);")
+r("function report(){","function report(){const r_=report_();r_.men=[...cmRows(),...r_.men.filter(m=>!tried().some(c=>c.n==m[0]))];r_.cv=G.cvK||0;return r_}\nfunction report_(){")
+# ---------- a body keeps its own size: whatever a wall or a ledge does to one joint, the next is never further off than the bone between them
+r("const REST=(()=>{","const TREE_=[[0,1],[1,2],[1,3],[1,4],[0,9],[0,10],[3,5],[5,7],[4,6],[6,8],[9,11],[11,13],[10,12],[12,14]].map(([a,b])=>[a,b,LINKS.findIndex(l=>l[0]==a&&l[1]==b)]);function tidy(s){for(const[a,b,l]of TREE_){const A=s.j[a],B=s.j[b],L=s.len[l],dx=B.x-A.x,dy=B.y-A.y,dz=B.z-A.z,d=hypot(dx,dy,dz);if(d>L*.90&&d<L*1.06)continue;const o=s.o[b];if(d<1e-4){B.y-=L*.95;o.y-=L*.95;continue}const k=(d>L?L*1.05:L*.92)/d-1;B.x+=dx*k;B.y+=dy*k;B.z+=dz*k;o.x+=dx*k;o.y+=dy*k;o.z+=dz*k}}\nconst REST=(()=>{")
+r("o.y=p.y-dy*k;o.z=p.z-dz*k}}}\n  if(!this.thd","o.y=p.y-dy*k;o.z=p.z-dz*k}}}\n  tidy(this);if(!this.thd")
+# ---------- fire discipline: aimed shots take time, and only two or three men at once keep an empty window busy, in short strings with long gaps
+r("s.cd=s.gun=='kar'?RR(1.7,2.5):s.gun=='mp40'?.12:s.gun=='lmg'?.125:s.gun=='carbine'?RR(.3,.6):RR(.45,.95);if(s.n<=0){s.st='hide';s.t=RR(.9,2.4)}","{const D_=s.lx!==undefined?hypot(s.lx-s.x,s.lz-s.z):30,q=!s.see?1.9:D_<13?.7:D_<32?1.35:2.2;if(!s.see)s.bfT=G.t;s.cd=s.gun=='kar'?RR(1.7,2.5)*max(1,q*.8):s.gun=='mp40'?.12:s.gun=='lmg'?.125:s.gun=='carbine'?RR(.3,.6)*q:RR(.45,.95)*q;if(s.n<=0){s.st='hide';s.t=s.see?RR(.9,2.4):RR(3.5,9);if(!s.see)s.bfR=G.t+RR(7,16)}}")
+r("function fire(s,blind){","function busy(s){if(s.gun=='mg')return false;if(s.bfR>G.t)return true;let n=0;for(const q of soldiers)if(q!==s&&q.f==s.f&&!q.dead&&q.gun!='mg'&&G.t-(q.bfT??-9)<2.5)n++;return n>=2}\nfunction fire(s,blind){if(blind&&busy(s))return false;")
+r("if(P.stm<.55||P.lung>0)snd('breath',null,.10+.28*(1-P.stm))}","if(P.stm<.22||P.lung>0)snd('breath',null,P.lung>0?.16:.07,RR(.78,.92))}")
+# ---------- a fuller Norman house (hq/furn44.py), and where the height map lies
+r("'prop.bin','furn.bin']","'prop.bin','furn.bin','furn44.bin']")
+r("post:[.11,1.12,.11]};","post:[.11,1.12,.11],litclos:[2.11,2.04,1.29],ltable:[2.44,.76,.82],meal:[.84,.28,.46],copper:[1.02,.38,.14],clog:[.24,.10,.34],canne:[.38,.44,.34],logs:[.78,.42,.42],coats:[.98,1.10,.20],blind:[1.06,.50,.06],mary:[.13,.23,.13],broom:[.22,1.38,.18],tonneau:[.74,.90,.80]};")
+r("bx(HS.rooms?'flag':'wood',0,-.02,0,w-.2,.18,d-.2,{f});","bx(HS.rooms?'flag':'wood',0,-.02,0,w-.2,.18,d-.2,{f,c:HS.rooms&&hi%5<3?['#cbae9c','#c4a591','#d0b3a2'][hi%3]:undefined});")
+r("if(kind=='kitchen'){const m=mid('table',Q_()<.5?0:PI/2);","if(kind=='kitchen'){if(Q_()<.45)wall_('litclos',{hp:120,c:qp(['#ffffff','#e9dccb','#cfc2b4'])});let T0='ltable',m=Q_()<.6?mid('ltable',Q_()<.5?0:PI/2,70):null;if(!m){T0='table';m=mid('table',Q_()<.5?0:PI/2)}")
+r("b=put('table',m[1],m[2],a,0,{hp:100});used.push(a?box(m[1],m[2],.8,1.8):box(m[1],m[2],1.8,.8));if(Q_()<.85)put('tset',m[1],m[2],a,.76,{on:b});","b=put(T0,m[1],m[2],a,0,{hp:100});used.push(m[3].map((v,i)=>v+(i%2?-.7:.7)));{const q=Q_();if(q<.9)put(q<.55?'meal':'tset',m[1],m[2],a+(q<.3?PI:0),.76,{on:b})}")
+r("lamp_();deco('cross',1.95);deco('frame',1.35)}\n else if(kind=='parlour')","if(Q_()<.6)wall_('logs',{sides:[gable],hp:60});if(Q_()<.3)wall_('tonneau',{hp:140,low:1});if(Q_()<.5)wall_('canne',{m:'metal'});if(Q_()<.55)wall_('broom',{ghost:1,low:1});if(Q_()<.6)wall_('clog',{ghost:1,sides:[2,3]});lamp_();deco('cross',1.95);if(Q_()<.75)deco('copper',1.45);deco('frame',1.35)}\n else if(kind=='parlour')")
+r("used.push(m[3]);chairs(m[1],m[2],.6,.6,2,Q_()*.6)}wall_('clock')","used.push(m[3]);if(Q_()<.6)put('mary',m[1],m[2],Q_()*.5,.74,{on:b});chairs(m[1],m[2],.6,.6,2,Q_()*.6)}wall_('clock')")
+r("else if(kind=='loft'){for(let i=0;i<5;i++)","else if(kind=='loft'){if(Q_()<.5)wall_('canne',{m:'metal'});for(let i=0;i<5;i++)")
+r("if(Q_()<.6)wall_('bench',{hp:60});deco('cross',1.95)}","if(Q_()<.6)wall_('bench',{hp:60});if(Q_()<.5)wall_('clog',{ghost:1});if(!k&&Q_()<.65)deco('coats',.72);deco('cross',1.95)}")
+r("const gable=r.q<0?0:1,ch=","if(HS44)for(const q of hi)if(kind!='loft'&&Q_()<.45){const w=wins.find(p=>p.lx==q.x&&p.lz==q.z),x=q.ax?q.s*(W+.02):q.x,z=q.ax?q.z:q.s*(D+.02);bx('blind',x,k*h.h+w.y1-.25,z,1.06,.5,.06,{f,a:q.ax?(q.s<0?PI/2:-PI/2):(q.s<0?0:PI),ghost:true})}\n const gable=r.q<0?0:1,ch=")
+r("const PIECE=['win'","const HS44=true;/* blackout cloth at the windows */const PIECE=['win'")
+r("for(let i=0;i<7;i++){const s=i%2?1:-1,x=s*(W-.3),z=QR(-D,D);if(abs(z)<1.3)continue;","if(W>1.9&&D>2.4)for(const s of[-1,1])if(Q_()<.7){const x=s*(W-.45),z=(Q_()<.5?1:-1)*(D-.55);bx('tonneau',x,.07+.45,z,.74,.90,.80,{f,a:s<0?PI/2:-PI/2,ghost:true});const i_=LIST.tonneau.length-1;reg({x:f.x+x*cos(f.a)+z*sin(f.a),y:f.y+.52,z:f.z-x*sin(f.a)+z*cos(f.a),hx:.38,hy:.45,hz:.36,c:cos(f.a),s:sin(f.a),m:'wood',i:-1,hp:140,ln:[['tonneau',i_]]})}for(let i=0;i<7;i++){const s=i%2?1:-1,x=s*(W-.3),z=QR(-D,D);if(abs(z)<1.3||abs(z)>D-1)continue;")
+r("hTx.needsUpdate=true;const uH","hTx.needsUpdate=true;hTx.rect=[HX0,HZ0,HW*HS,HD*HS];const uH")
 open(D+'core.mjs','w').write(s)
 h=open('fps/head.html').read();h=re.sub(r'<script.*?</script>','',h,flags=re.S);h=re.sub(r'<script type="module">','',h);open(D+'page.html','w').write(h+'</body></html>')
 print(len(s))

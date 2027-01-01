@@ -62,7 +62,7 @@ def woman():
     for y in(1.28,1.22,1.16):
         q,m=surf(bw,(0,y,.14),(0,0,1));k=place(lathe([(1e-6,.0045),(.0042,.004),(.0062,.0012),(.0062,-.002)],12,'#1c1b1c',BM),q,m,.0025);k.W=near(kd,b,k.X);k.lod=(1,0,0);R.append(k)
     rx,rz,cz=.158,.112,.020
-    R.append(skirt(1.085,.155,rx,rz,.135,SK_,dz=cz));R.append(skirt(1.082,.155,rx,rz,.135,AP,dz=cz,arc=1.15,nu=80,lift=.010,upto=.78))
+    R.append(skirt(1.085,.155,rx,rz,.135,SK_,dz=cz));R.append(skirt(1.082,.155,rx,rz,.135,AP,dz=cz,arc=1.15,nu=80,lift=.024,upto=.78))
     X,f=grid(np.array([[[math.sin(a)*(rx+.022),y+.002*math.sin(a*5),math.cos(a)*(rz+.022)+cz] for a in np.arange(72)/72*2*math.pi] for y in(1.100,1.096,1.062,1.056)]),cv=True);k=M(X,f,AP,CL);N=vnorm(X,k.tri())
     if (N*(X-[0,1.08,0])).sum()<0:k.F=[q[::-1] for q in k.F]
     k.W=np.tile(one(('hips',.6),('torso',.4)),(len(X),1));k.lod=(1,.4,.15);k.ds=True;R.append(k)

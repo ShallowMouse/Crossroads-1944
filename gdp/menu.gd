@@ -63,7 +63,16 @@ func battle(k: String) -> void:
 	cfg.battle = k; keep(); var a := Array(OS.get_cmdline_args()); var dr := RenderingServer.get_current_rendering_driver_name()
 	if DisplayServer.get_name() == "headless": a.append("--headless")
 	elif dr == "d3d12": a.append_array(["--rendering-driver", "d3d12"])             # safe mode stays safe mode
-	OS.set_restart_on_exit(true, PackedStringArray(a + ["--", "brief"])); get_tree().quit()
+	# The new mission is started before this one closes. Left to restart on the way out, a fault in the graphics driver while closing meant it never came back.
+	a = a.slice(0, a.find("--")) if a.has("--") else a
+	var p := OS.create_process(OS.get_executable_path(), PackedStringArray(a + ["--", "brief"]))
+	if p <= 0: OS.set_restart_on_exit(true, PackedStringArray(a + ["--", "brief"])); get_tree().quit(); return
+	print("SWITCH ", k, " ", p); show_(""); var w := _t("Loading " + k, st, 60); w.position = Vector2(114, 480); hold.add_child(w)
+	await get_tree().create_timer(.6).timeout
+	if main.peer: main.peer.disconnect_from_host()
+	if main.pid > 0: OS.kill(main.pid); main.pid = -1
+	get_tree().root.hide(); await get_tree().create_timer(.1).timeout
+	OS.kill(OS.get_process_id())
 
 const GUN := {"SMLE": ["smle", "Short Magazine Lee-Enfield", "Ten rounds, loaded five at a time, and a bolt worked by hand between shots. A trained man gets off fifteen aimed shots a minute."], "Rifle": ["garand", "M1 Garand", "Eight rounds, one shot for each pull of the trigger. It hits hard right across this town, and the empty clip rings out when it is done."], "Carbine": ["carbine", "M1A1 carbine", "Fifteen light rounds and a folding stock, made for men who jump. Quick to bring up, weaker at a distance."], "Thompson": ["thompson", "M1A1 Thompson", "Thirty rounds, fully automatic. The best thing to be holding inside a house, and little use down a long street."]}
 
@@ -353,6 +362,7 @@ func progress(t: String) -> void:
 func loaded() -> void:
 	ready_ = true; load_p = 1.0
 	await get_tree().create_timer(.35).timeout
+	if now == "load" and "swaptest" in OS.get_cmdline_user_args(): get_tree().create_timer(4).timeout.connect(func(): battle("Le Quesnoy" if cfg.battle != "Le Quesnoy" else "Carentan"))
 	if now == "load": show_("brief" if "brief" in OS.get_cmdline_user_args() else "title"); if OS.has_environment("CR_TEST"): return
 func fatal(t: String) -> void:
 	bad = t; if now != "load": show_("load")
@@ -411,9 +421,9 @@ func _roster(L: Array) -> Control:
 	var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 26); g.add_theme_constant_override("v_separation", 7)
 	for h in ["Your squad", "", "", "Hits"]: g.add_child(_t(h, b6, 19, BONE))
 	for q in L:
-		var off: bool = q[2] in ["Killed", "Sent back"]; var c := Color(DIM, .5) if off else DIM
+		var off: bool = q[2] in ["Killed", "Sent back", "Court-martialled"]; var c := Color(DIM, .5) if off else DIM
 		g.add_child(_t(str(q[0]), b6, 20, Color(BONE, .45) if off else BONE)); g.add_child(_t(str(q[1]), b5, 19, c))
-		var w := _t(str(q[2]), b5, 19, Color("#c4543c") if q[2] in ["Killed", "Down", "Hit", "Shaken"] else c); w.custom_minimum_size.x = 92; g.add_child(w); g.add_child(_t(str(int(q[4])) if int(q[4]) else "", b5, 19, c))
+		var w := _t(str(q[2]), b5, 19, Color("#c4543c") if q[2] in ["Killed", "Down", "Hit", "Shaken", "Court-martialled", "Under charge"] else c); w.custom_minimum_size.x = 92; g.add_child(w); g.add_child(_t(str(int(q[4])) if int(q[4]) else "", b5, 19, c))
 	return g
 
 func _dead() -> void:
@@ -445,15 +455,15 @@ func _report(from: String) -> void:
 	for q in rp.get("st", []):
 		var w := _t(str(q[0]), b5, 21, DIM); w.custom_minimum_size.x = 330; g.add_child(w); g.add_child(_t("%d min %02d s" % [int(q[1]) / 60, int(q[1]) % 60], b5, 21, DIM)); g.add_child(_t(str(int(q[2])), b6, 21)); g.add_child(_t(str(int(q[3])), b6, 21))
 	var y: Array = rp.get("you", [0, 0, 0, 0, 0, 0]); var u := VBoxContainer.new(); u.position = Vector2(120, 470); u.add_theme_constant_override("separation", 7); hold.add_child(u); L.append(u); u.add_child(_t("You", b6, 20, BONE))
-	for q in ["Rounds fired: %d" % int(y[0]), "Enemy you hit and put out of the fight: %d" % int(y[1]), "Times you fell and another man took over: %d" % int(y[2]), "Casualties you brought back: %d" % int(y[5]), "Enemy who broke and fell back: %d" % int(y[3]), "Prisoners at the end: %d" % int(y[4])]: u.add_child(_t(q, b5, 21, DIM))
+	for q in ["Rounds fired: %d" % int(y[0]), "Enemy you hit and put out of the fight: %d" % int(y[1]), "Times you fell and another man took over: %d" % int(y[2]), "Casualties you brought back: %d" % int(y[5]), "Enemy who broke and fell back: %d" % int(y[3]), "Prisoners at the end: %d" % int(y[4])] + (["Civilians you shot: %d" % int(rp.cv)] if int(rp.get("cv", 0)) else []): u.add_child(_t(q, b5, 21, DIM))
 	var men: Array = rp.get("men", []); var k := men.filter(func(m): return m[2] == "Killed").size(); var wo := men.filter(func(m): return m[2] == "Wounded").size()
 	var hd := _t("The men who served under you: %d. Killed %d, wounded %d" % [men.size(), k, wo], b6, 22, BONE, 860); hd.position = Vector2(960, 190); hold.add_child(hd); L.append(hd)
 	var sc := ScrollContainer.new(); sc.position = Vector2(960, 236); sc.size = Vector2(880, 610); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; hold.add_child(sc); L.append(sc)
 	var m := GridContainer.new(); m.columns = 5; m.add_theme_constant_override("h_separation", 22); m.add_theme_constant_override("v_separation", 5); sc.add_child(m)
 	for h in ["Name", "Duty", "", "Where hit", "Hits"]: m.add_child(_t(h, b6, 18, BONE))
-	men.sort_custom(func(a, b): return ["Killed", "Wounded", "Hit, stayed", "Unhurt"].find(a[2]) < ["Killed", "Wounded", "Hit, stayed", "Unhurt"].find(b[2]))
+	men.sort_custom(func(a, b): return ["Court-martialled", "Under charge", "Killed", "Wounded", "Hit, stayed", "Unhurt"].find(a[2]) < ["Court-martialled", "Under charge", "Killed", "Wounded", "Hit, stayed", "Unhurt"].find(b[2]))
 	for q in men:
-		var bad: bool = q[2] in ["Killed", "Wounded"]; m.add_child(_t(str(q[0]), b6, 19)); m.add_child(_t(str(q[1]), b5, 18, DIM)); m.add_child(_t(str(q[2]), b5, 18, Color("#c4543c") if bad else DIM)); m.add_child(_t((str(q[3]) + (". " + str(q[4]) if q[4] else "")) if bad else "", b5, 18, DIM, 330)); m.add_child(_t(str(int(q[5])) if int(q[5]) else "", b5, 18, DIM))
+		var bad: bool = q[2] in ["Killed", "Wounded", "Court-martialled", "Under charge"]; m.add_child(_t(str(q[0]), b6, 19)); m.add_child(_t(str(q[1]), b5, 18, DIM)); m.add_child(_t(str(q[2]), b5, 18, Color("#c4543c") if bad else DIM)); m.add_child(_t((str(q[3]) + (". " + str(q[4]) if q[4] else "")) if bad else "", b5, 18, DIM, 330)); m.add_child(_t(str(int(q[5])) if int(q[5]) else "", b5, 18, DIM))
 	var v := HBoxContainer.new(); v.position = Vector2(120, 884); hold.add_child(v); var b := Item.new(self, "Back", func():
 		for q in hold.get_children(): q.queue_free()
 		if from == "end": _end()
