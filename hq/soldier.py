@@ -70,6 +70,11 @@ def head(hair):
         if g_!='helper-upper-teeth' :k.D[:,2]=np.where(True,k.D[:,2],0)
         else:k.D[:,2]*=0
         k.lod=(1,0,0);R.append(k)
+    b_=bvh(R[0].X,R[0].F);h_=hit(b_,np.array([.013,HM[1,3]-.0592,.4]),np.array([0,0,-1.]))
+    if h_ and os.environ.get('WHO','soldier')=='soldier':
+        p0=h_[0]-[0,0,.006];d_=np.array([.22,-.20,1.]);d_/=np.linalg.norm(d_)
+        for a_,b2,c_,r_ in((0,.058,'#d8d2c0',.0038),(.058,.0625,'#8b877f',.0036),(.0610,.0640,'#ff4a10',.0031)):
+            k=tube([p0+d_*t for t in np.linspace(a_,b2,4)],r_,8,None,c_,PW);N_=vnorm(k.X,k.tri());k.w(one(('head',1)));k.lod=(1,.5,0);k.grp=12;R.append(k)
     return R
 def hands():
     R=[]
@@ -78,7 +83,7 @@ def hands():
     return R
 J=human.J
 def human_arm(X,q):a,b=J['el'+q],J['ha'+q];d=b-a;return((X-a)@d)/(d@d)
-def cloth(n,c,cut=None,shrink=0,lod=(.27,.07,.018)):
+def cloth(n,c,cut=None,shrink=0,lod=(.34,.07,.018)):
     d=np.load(f'out/{n}.npz');X=d['X'].copy();f=[tuple(a) for a in d['F']];w=d['W']
     o=M(X,f,m=CL);N=vnorm(X,o.tri())
     if cut:k=ss(cut-.03,cut+.03,X[:,1]);X-=N*(k*shrink)[:,None]
@@ -87,7 +92,13 @@ def cloth(n,c,cut=None,shrink=0,lod=(.27,.07,.018)):
         top=.262 if n=='ust' else .345
         for q in'01':
             a,b=J['ft'+q],J['kn'+q];t=((X[:,1]-a[1])/(b[1]-a[1]))[:,None];ax=a+(b-a)*t;ax[:,2]-=.010;d_=(X-ax)*[1,0,1];rr=np.linalg.norm(d_,axis=1);side=L_==(q=='0');want=.055+.075*ss(top-.015,top+.085,X[:,1]);k=side&(X[:,1]<top+.085)&(rr>want);X[k]=(ax+d_/np.maximum(rr,1e-6)[:,None]*want[:,None])[k]*[1,0,1]+X[k]*[0,1,0]
-    o.X=X;o.N=vnorm(X,o.tri());o.W=w;o.C=np.clip(np.tile(lin(c),(len(X),1))*(1+.10*noise(X,22,3)+.05*noise(X,80,4))[:,None],0,1);o.lod=lod;return o
+    o.X=X;o.N=vnorm(X,o.tri());o.W=w;o.C=np.clip(np.tile(lin(c),(len(X),1))*(1+.10*noise(X,22,3)+.05*noise(X,80,4))[:,None],0,1);
+    y=X[:,1];md=np.zeros(len(X))
+    if n in('ust','det'):md=.55*ss(.62,.24,y+.10*noise(X,16,5))+.35*np.exp(-((y-.50)/.09)**2)*ss(.0,.10,X[:,2])
+    else:
+        for q in'01':t=human_arm(X,q);md+=.40*(w[:,P('farm'+q)]+w[:,P('uarm'+q)]>.5)*np.exp(-((t-.05)/.35)**2)*ss(.02,-.06,X[:,2]-J['el'+q][2])
+        md+=.28*ss(.95,.72,y)
+    md=np.clip(md*(1+.5*noise(X,26,7)),0,.8);o.C=np.clip(o.C*(1-md[:,None])+lin('#5d4e39')*md[:,None],0,1);o.lod=lod;return o
 def skirtw(o,k=.5): # the skirt of a jacket follows the thighs a little
     X=o.X;y=ss(.95,.78,X[:,1]);
     for s,q in((1,'0'),(-1,'1')):
@@ -100,15 +111,41 @@ def surf(b,o,n,off=0):
     return (h[0]+h[1]*off,h[1])
 def near(kd,g,X):
     return np.array([g.W[kd.find(Vector(x))[1]] for x in X])
-def patch(b,kd,g,c,n,u,w,h,th,col,m=CL,bul=.004,nu=13,nv=13,round_=.10,flap=0,rot=0):
+def patch(b,kd,g,c,n,u,w,h,th,col,m=CL,bul=.004,nu=13,nv=13,round_=.10,flap=0,rot=0,axis=None,sm=5):
     n=np.array(n,float);n/=np.linalg.norm(n);u=np.array(u,float);u-=n*(u@n);u/=np.linalg.norm(u);v=np.cross(n,u)
     if rot:u,v=u*math.cos(rot)+v*math.sin(rot),v*math.cos(rot)-u*math.sin(rot)
     def layer(cx,cy,w,h,th,bul,nu,nv,lift=0):
         t=np.r_[-1,-1,-1,np.linspace(-.97,.97,nu),1,1,1];q=np.r_[-1,-1,-1,np.linspace(-.97,.97,nv),1,1,1];E=lambda k,n_:-.5 if k in(0,n_-1) else .25 if k in(1,n_-2) else .85 if k in(2,n_-3) else 1.
-        Q=np.zeros((len(t),len(q),3))
+        Q=np.zeros((len(t),len(q),3));S=np.zeros_like(Q);NN=np.zeros_like(Q)
+        if axis is not None:
+            A,B=np.array(axis[0],float),np.array(axis[1],float);ad=(B-A)/np.linalg.norm(B-A);c0=np.array(c)-A;c0=c0-ad*(c0@ad);n0=n-ad*(n@ad);n0/=np.linalg.norm(n0);t0=np.cross(ad,n0);t0*=np.sign(t0@u) or 1;v0=ad*(np.sign(ad@v) or 1);y0=(np.array(c)-A)@ad
+            h0=hit(b,A+ad*y0+n0*.30,-n0);R0=np.linalg.norm(h0[0]-A-ad*y0) if h0 else .08
+        G_=np.full(S.shape[:2],np.nan);O_=np.zeros_like(S)
         for i,a in enumerate(t):
             for j,d in enumerate(q):
-                r=max(abs(a),abs(d));k=1-round_*max(0,abs(a)+abs(d)-1.55);s,nn=surf(b,np.array(c)+u*(cx+a*w/2*k)+v*(cy+d*h/2*k),n);e=min(E(i,len(t)),E(j,len(q)));Q[i,j]=s+nn*(th*e+lift*(e>.2)+bul*max(0,1-a*a)*max(0,1-d*d))
+                k=1-round_*max(0,abs(a)+abs(d)-1.55)
+                if axis is None:o_=np.array(c)+u*(cx+a*w/2*k)+v*(cy+d*h/2*k);dr=n
+                else:an=(cx+a*w/2*k)/R0;dr=n0*math.cos(an)+t0*math.sin(an);o_=A+ad*y0+v0*(cy+d*h/2*k)
+                h_=hit(b,o_+dr*.30,-dr);O_[i,j]=o_;NN[i,j]=dr
+                if h_:G_[i,j]=(h_[0]-o_)@dr
+        from scipy.ndimage import median_filter,gaussian_filter
+        gq=G_[2:-2,2:-2];ok=np.isfinite(gq);md=np.median(gq[ok]);ok&=abs(gq-md)<(.05 if axis is None else R0*.40)
+        ii,jj=np.nonzero(ok);A2=lambda x_,y_:np.c_[np.ones(len(x_)),x_,y_,x_*x_,y_*y_,x_*y_];xs=ii/gq.shape[0]-.5;ys=jj/gq.shape[1]-.5;cf=np.linalg.lstsq(A2(xs,ys),gq[ok],rcond=None)[0]
+        I_,J2=np.meshgrid(np.arange(gq.shape[0]),np.arange(gq.shape[1]),indexing='ij');fit=(A2(I_.ravel()/gq.shape[0]-.5,J2.ravel()/gq.shape[1]-.5)@cf).reshape(gq.shape);ok&=abs(np.where(np.isfinite(gq),gq,0)-fit)<.022
+        g1=np.where(ok,gq,fit);g2=gaussian_filter(median_filter(g1,5 if min(gq.shape)>6 else 3,mode='nearest'),1.1,mode='nearest');g2=g2+np.clip(g1-g2,0,.0045);g2=g2+np.clip(gaussian_filter(np.clip(g1-g2,0,.01),1.0),0,.006)
+        S[2:-2,2:-2]=O_[2:-2,2:-2]+NN[2:-2,2:-2]*g2[...,None];
+        for z_ in(NN,):
+            pass
+        for e0,e1 in((0,2),(1,2),(-1,-3),(-2,-3)):S[e0]=S[e1];
+        for e0,e1 in((0,2),(1,2),(-1,-3),(-2,-3)):S[:,e0]=S[:,e1]
+        if axis is None:
+            Nm=np.zeros_like(S);Nm[:]=n;gu=np.gradient(S[2:-2,2:-2],axis=0);gv=np.gradient(S[2:-2,2:-2],axis=1);g3=np.cross(gu,gv);g3/=np.maximum(np.linalg.norm(g3,axis=2,keepdims=True),1e-9);g3*=np.sign((g3*n).sum(2,keepdims=True));Nm[2:-2,2:-2]=g3
+            for e0,e1 in((0,2),(1,2),(-1,-3),(-2,-3)):Nm[e0]=Nm[e1]
+            for e0,e1 in((0,2),(1,2),(-1,-3),(-2,-3)):Nm[:,e0]=Nm[:,e1]
+            NN=Nm
+        for i,a in enumerate(t):
+            for j,d in enumerate(q):
+                s,nn=S[i,j],NN[i,j];e=min(E(i,len(t)),E(j,len(q)));Q[i,j]=s+nn*(th*e+lift*(e>.2)+bul*max(0,1-a*a)*max(0,1-d*d))
         X,f=grid(Q);o=M(X,f,col,m);o.W=near(kd,g,X);return o
     R=[layer(0,0,w,h,th,bul,nu,nv)]
     if flap:R.append(layer(0,h/2-flap/2+.004,w*1.04,flap,th*.9,.001,nu,5,lift=th+bul*.45))
@@ -139,7 +176,7 @@ def strap(b,pts,wd,th,c,m=WB,off=.003,n=46,ax=(0,0,.0)):
     o=ribbon(X,N,wd,th,c,m);T=vnorm(o.X,o.tri())
     if (T*np.repeat(N,7,0)).sum()<0:o.F=[f[::-1] for f in o.F]
     y=o.X[:,1];h_=ss(1.12,1.0,y);o.W=TOR*(1-h_[:,None])+HIP*h_[:,None];o.lod=(1,.35,.0);return o
-def boots(top,col,lace):
+def boots(top,col,lace,rows=52):
     R=[]
     for s,q in((1,'0'),(-1,'1')):
         a=J['ft'+q];x0=a[0];ang=s*.16;rg=[]
@@ -152,14 +189,20 @@ def boots(top,col,lace):
             for j in range(n):
                 th=j/n*2*math.pi;u=math.cos(th);v=math.sin(th);e=.86;u=math.copysign(abs(u)**e,u);v=math.copysign(abs(v)**e,v);r=rf if v>0 else rb;Q[i,j]=np.array(c)+[u*rx,v*r*math.sin(t),v*r*math.cos(t)]
         # refine along the length
-        k=52;q2=np.stack([spline(Q[:,j],k) for j in range(n)],1);q2[...,1]=np.maximum(q2[...,1],-.060);X,f=grid(q2,cv=True,flip=True);
+        k=rows;q2=np.stack([spline(Q[:,j],k) for j in range(n)],1);q2[...,1]=np.maximum(q2[...,1],-.060);X,f=grid(q2,cv=True,flip=True);
         o=M(X,f,col,LE);y=X[:,1];z=X[:,2]-a[2]
         cr=np.exp(-((y-.075)/.022)**2)*.0028*np.sin(y*330+z*60)+np.exp(-((z-.10)/.016)**2)*.0016*np.sin(z*520)*(y>-.04)
         N=vnorm(X,o.tri());cs=((X-X.mean(0))*N).sum()
         if cs<0:o.F=[g[::-1] for g in o.F];N=-N
-        cap=.0016*(z>.138)*(y>-.055);o.X=X+N*(cr+cap+.0007*noise(X,90,3))[:,None];o.C=np.clip(o.C*(1+.18*noise(X,45,2)+.10*noise(X,160,3))[:,None]*(1-.35*ss(.0,-.06,y))[:,None],0,1);pr=[o]
-        ol=[];half=[(-.056,.024),(-.048,.034),(-.02,.036),(.01,.034),(.05,.038),(.09,.0475),(.125,.0500),(.155,.0455),(.180,.030),(.193,.010)]
-        ol=[(x_,z_) for z_,x_ in half]+[(-x_,z_) for z_,x_ in half[::-1]];so=extrude([(x_,z_) for x_,z_ in ol],0,.014,.002,'#1d1713',LE);so.X=np.c_[so.X[:,0]+x0,so.X[:,2]-.0735,so.X[:,1]];so.F=[g[::-1] for g in so.F];he=extrude([(x_,z_) for x_,z_ in [(.024,-.057),(.034,-.048),(.036,-.02),(.034,.008),(-.034,.008),(-.036,-.02),(-.034,-.048),(-.024,-.057)]],0,.014,.002,'#17120f',LE);he.X=np.c_[he.X[:,0]+x0,he.X[:,2]-.0865,he.X[:,1]];he.F=[g[::-1] for g in he.F];pr+=[so,he]
+        cap=.0016*(z>.138)*(y>-.055);o.X=X+N*(cr+cap+.0007*noise(X,90,3))[:,None];o.C=np.clip(o.C*(1+.18*noise(X,45,2)+.10*noise(X,160,3))[:,None]*(1-.35*ss(.0,-.06,y))[:,None],0,1);md=np.clip(ss(.10,-.05,y+.05*noise(X,38,6))*.75+.25*ss(.3,1.2,noise(X,30,8)),0,.85);o.C=o.C*(1-md[:,None])+lin('#6b5b43')*(.8+.2*noise(X,120,9))[:,None]*md[:,None];o.C=np.clip(o.C,0,1);pr=[o]
+        from scipy.spatial import ConvexHull
+        foot=o.X[(o.X[:,1]<-.022)][:,[0,2]];hu=foot[ConvexHull(foot).vertices];ce=hu.mean(0);hu=ce+(hu-ce)*(1+.0030/np.linalg.norm(hu-ce,axis=1,keepdims=True));dn=np.r_[hu,hu[:1]];L_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(dn,axis=0),axis=1))];hu=np.stack([np.interp(np.linspace(0,L_[-1],41)[:-1],L_,dn[:,k_]) for k_ in(0,1)],1)
+        zb=hu[:,1].min();wl=a[2]+.050;hu[:,0]=x0+(hu[:,0]-x0)*(1-.15*np.exp(-((hu[:,1]-wl)/.030)**2))
+        def slab(pl,y0,y1,c_,bv=.0015):
+            k_=extrude([(float(x_),float(z_)) for x_,z_ in pl],0,y1-y0,bv,c_,LE);X_=k_.X;k_.X=np.c_[X_[:,0],X_[:,2]+y0,X_[:,1]];N_=vnorm(k_.X,k_.tri())
+            if ((k_.X-k_.X.mean(0))*N_).sum()<0:k_.F=[g[::-1] for g in k_.F]
+            return k_
+        so=slab(hu,-.0735,-.0560,'#241a13');hl=hu.copy();hl[:,1]=np.minimum(hl[:,1],zb+.078);he=slab(hl[np.r_[True,np.linalg.norm(np.diff(hl,axis=0),axis=1)>1e-6]],-.0865,-.0730,'#17120f');pr+=[so,he]
         if lace:
             b=bvh(o.X,o.F)
             for i in range(9):
@@ -187,28 +230,36 @@ def collar(col,h,fold,gap,nb,tilt=.0):
     for _ in range(3):R[1:-1]=(R[:-2]+2*R[1:-1]+R[2:])/4
     X,f=grid(R);o=M(X,f,col,CL);N=vnorm(X,o.tri());o.C=np.clip(o.C*(1+.1*noise(X,40,2))[:,None],0,1);m=(X[:,1]>1.5);o.W=np.tile(TOR,(len(X),1));o.lod=(1,.4,.1);o.ds=True;return o
 def helmet(us):
-    a=np.arange(48)/48*2*math.pi;L=[];hw,hl,ht=(.1185,.142,.139) if us else (.120,.139,.128)
-    P_=[]
-    for i,e in enumerate(np.r_[np.linspace(0,1,15)]):
-        row=[]
-        for t in a:
-            f=math.cos(t);sd=abs(math.sin(t))
-            rim=(.052+.0*f if f>0 else .052)-(.030*sd**2)-(.040*max(0,-f)**1.5) if us else .036-.012*sd**2-.026*max(0,-f)**1.5+.010*max(0,f)
-            ph=e*math.pi/2;r=math.sin(ph)**.92;y=.052+math.cos(ph)*ht if e<1 else .052;drop=(.052-rim)*ss(.62,1,np.array([e]))[0];fl=(.013 if us else .004)*ss(.80,1,np.array([e]))[0]*(1+.9*max(0,f)**3*(1 if us else .2));row.append([math.sin(t)*(hw*r+fl),y-drop,math.cos(t)*(hl*r+fl)-.004])
-        P_.append(row)
-    top=np.array(P_);inn=top[::-1].copy();k=np.linspace(0,1,15)[::-1][:,None,None];inn=inn*[.972,1,.972]-[0,.0035,0];lip=top[-1:]+[0,-.0032,0];Q=np.concatenate([top,lip,inn+[0,0,0]]);X,f=grid(Q,cv=True,flip=False);o=M(X,f,'#4a4d38' if us else '#565b45',PM);N=vnorm(X,o.tri())
-    if (N[:48*12]*(X[:48*12]-[0,.05,0])).sum()<0:o.F=[g[::-1] for g in o.F]
-    n=len(X);iq=np.arange(n)>=48*16;o.C[iq]=lin('#2e2a22');o.C=np.clip(o.C*(1+.14*noise(X,30,3)+.10*noise(X,120,4))[:,None],0,1);R=[o];o.lod=(1,.5,.2);hb=bvh(X[:48*15],[f_ for f_ in f if max(f_)<48*15])
+    if us:
+        n_=72;a=np.arange(n_)/n_*2*math.pi;hw,hl,ht=.1165,.1385,.112;y0=.068
+        tq=lambda t:np.abs((t+math.pi)%(2*math.pi)-math.pi);rimf=lambda t:.050-.036*ss(.55,1.55,tq(t))-.006*ss(1.9,3.1,tq(t));flf=lambda t:.021*np.exp(-(tq(t)/.62)**2)+.0045+.006*ss(2.0,3.0,tq(t))
+        def shell(e,t,off=0):
+            # e from 0 at the crown to 1 where the sides run straight, and on to 2 at the rim
+            t=np.asarray(t,float)
+            if e<=1:ph=e*math.pi/2;q=math.sin(ph)**.90;return np.stack([np.sin(t)*(hw*q+off*math.sin(ph)),y0+math.cos(ph)*(ht+off)*np.ones_like(t),np.cos(t)*(hl*q+off*math.sin(ph))-.004],-1)
+            k=e-1;f=flf(t)*k**2.6+off;return np.stack([np.sin(t)*(hw+f),y0+(rimf(t)-y0)*k,np.cos(t)*(hl+f)-.004],-1)
+        es=[*np.linspace(0,1,15),1.25,1.5,1.72,1.88,1.96,2.];top=np.array([shell(e,a) for e in es]);m_=len(es);lip=top[-1:]+[0,-.0026,0];inn=top[::-1]*[.975,1,.975]-[0,.0035,0];X,f=grid(np.concatenate([top,lip,inn]),cv=True);o=M(X,f,'#45493a',PM);N=vnorm(X,o.tri())
+        if (N[:n_*10]*(X[:n_*10]-[0,.05,0])).sum()<0:o.F=[g[::-1] for g in o.F]
+        ix_=np.arange(len(X));o.C[ix_>=n_*(m_+1)]=lin('#3a3426');o.C=np.clip(o.C*(1+.14*noise(X,30,3)+.10*noise(X,120,4))[:,None],0,1);ed=(ix_>=n_*(m_-1))&(ix_<n_*(m_+1))&(noise(X,60,8)>.15);o.C[ed]=lin('#6e6c60');R=[o];o.lod=(1,.5,.2);hb=bvh(X[:n_*m_],[f_ for f_ in f if max(f_)<n_*m_])
+    else:
+        a=np.arange(48)/48*2*math.pi;L=[];hw,hl,ht=(.1185,.142,.139) if us else (.120,.139,.128)
+        P_=[]
+        for i,e in enumerate(np.r_[np.linspace(0,1,15)]):
+            row=[]
+            for t in a:
+                f=math.cos(t);sd=abs(math.sin(t))
+                rim=(.052+.0*f if f>0 else .052)-(.030*sd**2)-(.040*max(0,-f)**1.5) if us else .036-.012*sd**2-.026*max(0,-f)**1.5+.010*max(0,f)
+                ph=e*math.pi/2;r=math.sin(ph)**.92;y=.052+math.cos(ph)*ht if e<1 else .052;drop=(.052-rim)*ss(.62,1,np.array([e]))[0];fl=(.013 if us else .004)*ss(.80,1,np.array([e]))[0]*(1+.9*max(0,f)**3*(1 if us else .2));row.append([math.sin(t)*(hw*r+fl),y-drop,math.cos(t)*(hl*r+fl)-.004])
+            P_.append(row)
+        top=np.array(P_);inn=top[::-1].copy();k=np.linspace(0,1,15)[::-1][:,None,None];inn=inn*[.972,1,.972]-[0,.0035,0];lip=top[-1:]+[0,-.0032,0];Q=np.concatenate([top,lip,inn+[0,0,0]]);X,f=grid(Q,cv=True,flip=False);o=M(X,f,'#4a4d38' if us else '#565b45',PM);N=vnorm(X,o.tri())
+        if (N[:48*12]*(X[:48*12]-[0,.05,0])).sum()<0:o.F=[g[::-1] for g in o.F]
+        n=len(X);iq=np.arange(n)>=48*16;o.C[iq]=lin('#2e2a22');o.C=np.clip(o.C*(1+.14*noise(X,30,3)+.10*noise(X,120,4))[:,None],0,1);R=[o];o.lod=(1,.5,.2);hb=bvh(X[:48*15],[f_ for f_ in f if max(f_)<48*15])
     if us:
         # string net with half-inch mesh: two families of cords wound over the shell
         for fam in(1,-1):
-            for i in range(34):
-                pts=[];
-                for e in np.linspace(.10,.90,16):
-                    t=i/34*2*math.pi+fam*(e-.1)*.62;ph=e*math.pi/2;d=np.array([math.sin(t)*math.sin(ph)*hw,math.cos(ph)*ht,math.cos(t)*math.sin(ph)*hl]);h=hit(hb,np.array([0,.052 if e<.9 else .045-.0*e,-.004])+d*2,-d)
-                    if h:pts.append(h[0]+h[1]*(.0006 if fam>0 else .0014) if h[1]@d>0 else h[0]-h[1]*(.0006 if fam>0 else .0014))
-                if len(pts)>10:
-                    k=tube(pts,.00085,5,30,'#56543a',WB);k.lod=(1,0,0);R.append(k)
+            for i in range(44):
+                pts=[shell(e,i/44*2*math.pi+fam*(e-.1)*.46,.0007 if fam>0 else .0013) for e in np.linspace(.14,1.93,20)]
+                k=tube([np.array(q) for q in pts],.00085,4,34,'#57563c',WB);k.lod=(1,0,0);R.append(k)
         # the white spade of the 506th, with the 2nd Battalion tick below
         for s in(1,-1):
             def sp(q):
@@ -229,7 +280,7 @@ def helmet(us):
             k.lod=(1,.5,0);R.append(k)
         c='#7d7550'
     else:c='#4a3828'
-    hx=lambda s:[(s*.110,.045,.012),(s*.0965,.0,.022),(s*.083,-.045,.036),(s*.060,-.088,.060),(s*.028,-.111,.086),(0,-.116,.092)]
+    hx=lambda s:[(s*.108,.030,.006),(s*.0955,-.004,.020),(s*.083,-.045,.036),(s*.060,-.088,.060),(s*.028,-.111,.086),(0,-.116,.092)]
     for s in(1,-1):
         P2=spline(hx(s),16);N2=np.array([[s*.9,-.1-.6*i/15,.5*i/15] for i in range(16)]);N2/=np.linalg.norm(N2,axis=1,keepdims=True);k=ribbon(P2,N2,.014,.0018,c,WB if us else LE)
         if (vnorm(k.X,k.tri())*np.repeat(N2,7,0)).sum()<0:k.F=[g[::-1] for g in k.F]
@@ -237,29 +288,55 @@ def helmet(us):
     k=rbox(.046,.026,.007,.003,'#4b3a2a',LE,2);k.X[:,2]-=(k.X[:,0]/.023)**2*.010;k.tr(Rx(.55),(0,-.107,.102));k.lod=(1,.5,0);R.append(k)
     for k in R:k.X=k.X+HM[:3,3]+[0,.018,0]*np.where((k.X[:,1:2]>.02),1,.0+np.clip((k.X[:,1:2]+.10)/.12,0,1));k.W=np.tile(one(('head',1)),(len(k.X),1))
     return R
+def tuck(ja,tr_):
+    hem=ja.X[ja.W[:,[P('torso'),P('hips'),P('thigh0'),P('thigh1')]].sum(1)>.6][:,1].min();jt=bvh(ja.X,[f for f in ja.F if sum(ja.W[i,[P(a+q) for a in('uarm','farm','hand') for q in'01']].sum() for i in f)<.6])
+    for i in np.nonzero((tr_.X[:,1]>hem-.05))[0]:
+        x=tr_.X[i];y=max(x[1],hem+.012);d=np.array([x[0],0,x[2]-.005]);l=np.linalg.norm(d)
+        if l<.01:continue
+        d/=l;h=hit(jt,np.array([0,y,.005])+d*.5,-d)
+        if h:
+            lim=np.linalg.norm((h[0]-[0,y,.005]))-.011-.030*ss(hem-.005,hem+.05,np.array([x[1]]))[0]
+            if l>lim:k_=ss(hem-.05,hem,np.array([x[1]]))[0];x[[0,2]]=np.array([0,.005])+d[[0,2]]*(l+(lim-l)*k_)
+    tr_.F=[f for f in tr_.F if max(tr_.X[i,1] for i in f)<hem+.075]
+    # the cloth under the belt lies in flat gathers, not in a knot
+    nb_=[set() for _ in ja.X]
+    for f in ja.F:
+        for a,b_ in zip(f,f[1:]+f[:1]):nb_[a].add(b_);nb_[b_].add(a)
+    wk_=np.exp(-((ja.X[:,1]-1.03)/.045)**2)*(ja.W[:,[P('torso'),P('hips')]].sum(1)>.5);ix=np.nonzero(wk_>.05)[0]
+    for _ in range(14):
+        m_=np.array([ja.X[list(nb_[i])].mean(0) for i in ix]);ja.X[ix]+=(m_-ja.X[ix])*wk_[ix,None]*.8
+    ja.N=vnorm(ja.X,ja.tri());tr_.N=vnorm(tr_.X,tr_.tri())
 def build(us):
-    R=[];hl=[];ja=cloth('usj' if us else 'dej','#8a7c5c' if us else '#8d8a6b');tr_=cloth('ust' if us else 'det','#84775a' if us else '#5e666b',cut=.84 if us else .70,shrink=.034 if us else .058,lod=(.26,.07,.018));skirtw(ja,.45);skirtw(tr_,0)
-    N=ja.X;R+=[ja,tr_];ar_=ja.W[:,[P(a+q) for a in('uarm','farm','hand') for q in'01']].sum(1);jb=bvh(ja.X,[f for f in ja.F if max(ar_[i] for i in f)<.35]);jall=bvh(ja.X,ja.F);jarm=bvh(ja.X,[f for f in ja.F if max(ar_[i] for i in f)>.3]);tb=bvh(tr_.X,tr_.F);kd=KDTree(len(ja.X));[kd.insert(Vector(x),i) for i,x in enumerate(ja.X)];kd.balance();kt=KDTree(len(tr_.X));[kt.insert(Vector(x),i) for i,x in enumerate(tr_.X)];kt.balance()
+    R=[];hl=[];ja=cloth('usj' if us else 'dej','#7a7556' if us else '#8d8a6b');tr_=cloth('ust' if us else 'det','#726f52' if us else '#5e666b',cut=.84 if us else .70,shrink=.006 if us else .010,lod=(.34,.07,.018));skirtw(ja,.45);skirtw(tr_,0)
+    tuck(ja,tr_);R+=[ja,tr_];ar_=ja.W[:,[P(a+q) for a in('uarm','farm','hand') for q in'01']].sum(1);jb=bvh(ja.X,[f for f in ja.F if max(ar_[i] for i in f)<.35]);jall=bvh(ja.X,ja.F);jarm=bvh(ja.X,[f for f in ja.F if max(ar_[i] for i in f)>.3]);tb=bvh(tr_.X,tr_.F);kd=KDTree(len(ja.X));[kd.insert(Vector(x),i) for i,x in enumerate(ja.X)];kd.balance();kt=KDTree(len(tr_.X));[kt.insert(Vector(x),i) for i,x in enumerate(tr_.X)];kt.balance()
     u,f=pick((W[:,P('head')]>.1)&(V[:,1]>1.50));nb=bvh(V[u],f)
-    R+=head('#3a2a1e' if us else '#5a452e')+hands();R.append(collar('#83765a' if us else '#7f7d61',.030,.040 if us else .046,.26 if us else .30,nb))
+    R+=head('#3a2a1e' if us else '#5a452e')+hands();R.append(collar('#746f51' if us else '#7f7d61',.030,.040 if us else .046,.26 if us else .30,nb))
     pj=lambda *a,**k:R.extend(patch(jb,kd,ja,*a,**k));pt=lambda *a,**k:R.extend(patch(tb,kt,tr_,*a,**k))
-    Fz=(0,0,1)
+    last=[len(R)]
+    def mk(n):
+        for o in R[last[0]:]:o.grp=n
+        last[0]=len(R)
+    Fz=(0,0,1);patch_=lambda *a,**k:R.extend(patch(*a,**k))
     if us:
         for s in(1,-1):
-            pj((s*.088,1.285,.1),(s*.25,0,1),(1,0,0),.128,.140,.0022,'#83765a',flap=.050,rot=s*.16,bul=.007);pj((s*.105,.875,.1),(s*.45,0,1),(1,0,0),.150,.135,.0022,'#83765a',flap=.048,rot=s*.10,bul=.008)
+            pj((s*.088,1.285,.1),(s*.25,0,1),(1,0,0),.128,.140,.0022,'#746f51',flap=.050,rot=s*.16,bul=.007);pj((s*.105,.875,.1),(s*.45,0,1),(1,0,0),.150,.135,.0022,'#746f51',flap=.048,rot=s*.10,bul=.008)
             for c,n in(((s*.088,1.332,.1),(s*.25,0,1)),((s*.105,.918,.1),(s*.45,0,1))):
                 for dx in(-.03,.03):
                     p,m=surf(jb,np.array(c)+[dx,0,0],n);k=snap(p+m*.008,m);k.W=near(kd,ja,k.X);R.append(k)
-            q='0' if s>0 else '1';pt((s*.21,.60,.0),(s,0,.15),(0,0,1),.165,.215,.0024,'#7c7054',flap=.060,bul=.018,nu=11,nv=15)  # cargo pockets
-            pt((s*.13,.47,.12),(s*.15,0,1),(1,0,0),.125,.205,.0022,'#59603f',WB,bul=.0005)                                        # green canvas knees
-            c=J['el'+q]+[s*.02,0,-.06];R.extend(patch(jarm,kd,ja,c,(s*.45,0,-1),(1,0,0),.092,.180,.0022,'#59603f',WB,bul=.0005))
+            q='0' if s>0 else '1';lg=(J['kn'+q],J['hp'+q]+[s*.0,0,0]);tl=bvh(tr_.X,[f for f in tr_.F if sum(tr_.X[i,0] for i in f)*s>.02]);pw=lambda *a,**k:R.extend(patch(tl,kt,tr_,*a,axis=lg,**k));pw((s*.21,.63,.0),(s,0,.15),(0,0,1),.165,.205,.0026,'#6d6a4d',flap=.060,bul=.030,nu=13,nv=15)  # cargo pockets
+            patch_(tl,kt,tr_,(s*.13,J['kn'+q][1]+.01,.12),(s*.10,0,1),(1,0,0),.120,.190,.0022,'#625f45',WB,bul=.0005,axis=(J['ft'+q],J['hp'+q]))                                        # green canvas knees
+            c=J['el'+q]+[s*.02,0,-.06];jq=bvh(ja.X,[f for f in ja.F if max(ja.W[i,P('uarm'+q)]+ja.W[i,P('farm'+q)] for i in f)>.3]);patch_(jq,kd,ja,J['el'+q],(s*.45,0,-1),(1,0,0),.088,.150,.0022,'#625f45',WB,bul=.0005,axis=(J['ha'+q],J['el'+q]*2-J['ha'+q]))
+            for y_,z_ in((.585,.0),):
+                sh_=lambda n_,w_,o_:patch_(tl,kt,tr_,(s*.16,y_,z_),n_,(0,0,1) if abs(n_[0])>.5 else (1,0,0),w_,.015,o_,'#6a6647',WB,bul=.0003,nu=17,nv=3,round_=0,axis=lg,sm=2)
+                sh_((s,0,.0),.20,.0215);sh_((0,0,1),.17,.0045);sh_((0,0,-1),.17,.0045)
+                for d_,w_ in((.0,.10),(.014,.075)):k=rbox(.013,w_,.0016,.0006,'#6a6647',WB);hq_=hit(tl,np.array([s*.5,y_-.01,-.035-d_]),np.array([-s,0.,0.]));k.tr(Ry(math.pi/2),(0,0,0));k.tr(Rx(.12),((hq_[0][0] if hq_ else s*.17)+s*.020,y_-w_/2,-.035-d_));k.W=near(kt,tr_,k.X);k.lod=(1,.3,0);R.append(k)
             for y in(.655,):                                                                                                        # leg ties
                 a_=[];o,at=ring(tb,y,.019,.002,'#8d8464',WB,cen=(J['hp'+q][0]+s*.012,0,.004),n=40,off=.002,sm=3) if 0 else (None,None)
         pj((-.205,1.375,0),(-1,.1,.1),(0,0,-1),.058,.075,.0016,'#2b2a28',CL,bul=.0,nu=7,nv=7,round_=.35) if 0 else None
     else:
         for s in(1,-1):
             pj((s*.092,1.27,.1),(s*.25,0,1),(1,0,0),.018,.155,.0030,'#77765c',WB,bul=.001,nu=5,nv=11,rot=s*.45);pj((s*.105,.90,.1),(s*.45,0,1),(1,0,0),.018,.150,.0030,'#77765c',WB,bul=.001,nu=5,nv=11,rot=s*.30)
-    pj((0,1.20,.12),Fz,(1,0,0),.034,.50,.0024,'#83765a' if us else '#7b795d',CL,bul=.001,nu=5,nv=22)                              # front placket
+    pj((0,1.20,.12),Fz,(1,0,0),.034,.50,.0024,'#746f51' if us else '#7b795d',CL,bul=.001,nu=5,nv=22)                              # front placket
     ob=join([M(ja.X,ja.F).w(ja.W),M(tr_.X,tr_.F).w(tr_.W)]);arm_=ob.W[:,[P(a+q) for a in('uarm','farm','hand') for q in'01']].sum(1);bb=bvh(ob.X,[f for f in ob.F if max(arm_[i] for i in f)<.25])
     belt,at=ring(bb,1.000,.056 if us else .045,.0032,'#8f8560' if us else '#1b1815',WB if us else LE,off=.004);belt.W=np.tile(HIP,(len(belt.X),1));belt.lod=(1,.4,.12);R.append(belt)
     def on(o,ang,lift,dy=0,spin=0,w=HIP,lod=(1,.35,.10)):
@@ -269,45 +346,81 @@ def build(us):
         for a_ in(.46,.86,1.24,-.46,-.86,-1.24):                                                                                        # rigger-made ammunition pouches
             on(rbox(.074,.088,.034,.009,'#867b57',WB,2,.004),a_,.018,-.012);on(rbox(.077,.040,.010,.004,'#80754f',WB,2),a_,.036,.016)
             k=lathe([(1e-6,.004),(.004,.0036),(.0065,.0015),(.0065,-.002)],10,'#4b4a38',BM);on(k,a_,.043,.002,lod=(1,0,0))
+        mk(0)
         cn=rbox(.118,.165,.062,.028,'#7d7450',WB,3,.004);on(cn,1.98,.036,-.075);on(rbox(.120,.050,.066,.022,'#8a815b',WB,3),1.98,.036,-.012);on(cyl(.017,-.012,.012,.003,14,'#26261f',PM,'y'),1.98,.034,.022)
-        on(rbox(.108,.205,.020,.008,'#7a714e',WB,2,.004),2.62,.014,-.11);on(cyl(.013,-.13,.13,.003,12,'#7d5a38',WD,'y'),2.62,.026,-.18)   # folding shovel in its cover
-        on(rbox(.050,.200,.022,.007,'#5a3c26',LE,2),-1.72,.014,-.10);on(rbox(.022,.105,.020,.007,'#3b2a1d',LE,2),-1.72,.016,.045)         # trench knife
+        mk(10)
+        mk(0)
+        on(rbox(.108,.205,.020,.008,'#7a714e',WB,2,.004),2.62,.014,-.11);on(cyl(.013,-.13,.13,.003,12,'#7d5a38',WD,'y'),2.62,.026,-.18)
+        mk(4)
+        mk(0)
+        on(rbox(.050,.200,.022,.007,'#5a3c26',LE,2),-1.72,.014,-.10);on(rbox(.022,.105,.020,.007,'#3b2a1d',LE,2),-1.72,.016,.045)
+        mk(5)
+        mk(0)
         on(rbox(.115,.155,.050,.016,'#807650',WB,3,.008),-2.55,.028,-.085);on(rbox(.118,.070,.054,.014,'#786e49',WB,3),-2.55,.028,-.035)
+        mk(6)
         for s in(1,-1):
             R.append(strap(jall,[(s*.082,1.02,.15),(s*.085,1.20,.15),(s*.090,1.36,.14),(s*.092,1.46,.08),(s*.088,1.515,.0),(s*.085,1.46,-.08),(s*.080,1.34,-.13),(s*.078,1.15,-.13),(s*.076,1.02,-.13)],.032,.0026,'#93895f'))
             p,n=surf(jb,(s*.0905,1.375,.1),(s*.2,.25,1));k=place(rbox(.040,.030,.005,.002,'#5f5d49',BM),p,n,.008);k.W=np.tile(TOR,(len(k.X),1));k.lod=(1,0,0);R.append(k)
-        for k,(w_,h_,d_,y_,z_,c_) in enumerate(((.285,.270,.105,1.245,-.196,'#7f7550'),(.292,.135,.113,1.335,-.197,'#776d49'))):
+        mk(0)
+        for k,(w_,h_,d_,y_,z_,c_) in enumerate(((.285,.270,.105,1.245,-.172,'#7f7550'),(.292,.135,.113,1.335,-.173,'#776d49'))):
             o=rbox(w_,h_,d_,.030,c_,WB,3,.012);X=o.X;X[:,2]+=.03*np.clip((X[:,0]/.14)**2,0,1);o.C=np.clip(o.C*(1+.14*noise(X,24,3))[:,None],0,1);X+=N_n(X)*0;o.tr(None,(0,y_,z_)).w(TOR);o.lod=(1,.35,.12);R.append(o)      # musette bag on the back
         for s in(1,-1):
-            k=rbox(.020,.17,.004,.0015,'#93895f',WB);k.tr(None,(s*.075,1.235,-.262)).w(TOR);k.lod=(1,.4,0);R.append(k);k=rbox(.030,.022,.006,.002,'#4f4e3f',BM);k.tr(None,(s*.075,1.205,-.266)).w(TOR);k.lod=(1,0,0);R.append(k)
-        p,n=surf(jb,(-.125,1.425,.1),(-.35,.35,1));k=place(rbox(.105,.062,.026,.010,'#6f6a48',WB,3,.005),p,n,.014,spin=.12);k.W=np.tile(TOR,(len(k.X),1));k.lod=(1,.35,.1);R.append(k)       # first-aid packet
+            k=rbox(.020,.17,.004,.0015,'#93895f',WB);k.tr(None,(s*.075,1.235,-.238)).w(TOR);k.lod=(1,.4,0);R.append(k);k=rbox(.030,.022,.006,.002,'#4f4e3f',BM);k.tr(None,(s*.075,1.205,-.242)).w(TOR);k.lod=(1,0,0);R.append(k)
+        mk(3)
+        mk(0)
+        p,n=surf(jb,(-.125,1.425,.1),(-.35,.35,1));k=place(rbox(.105,.062,.026,.010,'#6f6a48',WB,3,.005),p,n,.014,spin=.12);k.W=np.tile(TOR,(len(k.X),1));k.lod=(1,.35,.1);R.append(k)
+        mk(2)
+        mk(0)
         g=join([cyl(.029,-.034,.034,.013,18,'#4c5238',PM,'y'),*[cyl(.0296,-.0011,.0011,.0005,18,'#3f452e',PM,'y').tr(None,(0,y,0)) for y in(-.018,-.006,.006,.018)],cyl(.010,.034,.062,.002,12,'#77766c',BM,'y'),rbox(.010,.062,.012,.003,'#77766c',BM).tr(Rz(.18),(.022,.030,0))])
         for s,y in((1,1.17),):
             p,n=surf(jb,(s*.090,y,.1),(s*.25,0,1));k=place(M(g.X.copy(),g.F,g.C.copy(),g.m.copy()),p,n*[1,0,1],.030);k.W=np.tile(TOR,(len(k.X),1));k.lod=(1,.35,0);R.append(k)
-        R+=boots(.262,'#5e3a22',True)
+        mk(7)
+        mk(0)
+        bd=[(-.060,1.515,.02),(-.045,1.44,.09),(-.01,1.36,.14),(.045,1.26,.15),(.095,1.15,.15),(.150,1.06,.10),(.16,1.06,.0),(.13,1.12,-.10),(.06,1.25,-.13),(-.01,1.39,-.13),(-.05,1.48,-.08),(-.062,1.515,-.01)]
+        k=strap(jb,bd,.058,.0045,'#857b57',CL,.006,60);k.C=np.clip(k.C*(1+.12*noise(k.X,60,4))[:,None],0,1);R.append(k)
+        for t_ in(.16,.235,.31,.385,.46):
+            q=np.array(spline(bd,60));i_=int(t_*59);p_=q[i_];dn=q[i_+1]-q[i_-1];nn_=np.array([p_[0]*.5,0,p_[2]]);nn_/=np.linalg.norm(nn_);h=hit(jb,p_+nn_*.2,-nn_)
+            if h:dn-=nn_*(dn@nn_);dn/=np.linalg.norm(dn);k=rbox(.056,.050,.019,.007,'#8a805b',CL,2,.003);k.X=k.X@np.stack([np.cross(dn,nn_),dn,nn_])+h[0]+nn_*.0145;k.W=np.tile(TOR,(len(k.X),1));k.lod=(1,.3,.1);N=vnorm(k.X,k.tri());k.F=k.F if ((k.X-k.X.mean(0))*N).sum()>0 else [g[::-1] for g in k.F];R.append(k)
+        mk(1)
+        mk(0)
+        on(cyl(.0125,-.045,.045,.004,12,'#7d5a38',WD,'x'),2.62,.026,-.315)
+        mk(4)
+        R+=boots(.262,'#55301f',True)
     else:
         on(rbox(.062,.046,.007,.002,'#8c8b80',BM),0,.005)
         for a_ in(.62,-.62):                                                                                                            # leather cartridge pouches, three to a set
             for d in(-.145,.0,.145):on(rbox(.047,.080,.040,.009,'#1c1916',LE,2,.003),a_+d*1.55,.021,-.012);on(rbox(.049,.040,.043,.009,'#24201b',LE,2),a_+d*1.55,.022,.012)
-        k=cyl(.052,-.115,.115,.004,28,'#5a6152',PM,'x');on(k,2.62,.055,.02,spin=.35)                                                      # gas mask tin
+        mk(0)
+        k=cyl(.052,-.115,.115,.004,28,'#5a6152',PM,'x');on(k,2.62,.055,.02,spin=.35)
         for x_ in(-.08,-.03,.03,.08):on(cyl(.0535,x_-.003,x_+.003,.001,28,'#525949',PM,'x'),2.62,.055,.02,spin=.35,lod=(1,.4,0))
         on(cyl(.054,.085,.119,.003,28,'#525949',PM,'x'),2.62,.055,.02,spin=.35,lod=(1,.4,.1))
+        mk(1)
         o=rbox(.215,.205,.050,.022,'#7f7a5f',WB,3,.010);on(o,-2.45,.030,-.115);o=rbox(.220,.115,.055,.022,'#76715a',WB,3,.006);on(o,-2.45,.030,-.065)      # bread bag
+        mk(2)
         k=lathe([(1e-6,-.085),(.030,-.083),(.046,-.066),(.052,-.03),(.052,.02),(.043,.055),(.022,.075),(.014,.082),(.014,.098),(1e-6,.099)],24,'#5b5348',WB,'y');k.X[:,2]*=.68;on(k,-2.35,.085,-.10)
+        mk(3)
         on(rbox(.034,.225,.018,.006,'#23201c',BM,2),1.85,.012,-.125);on(rbox(.024,.100,.024,.006,'#5b3a22',WD,2),1.85,.014,.030);on(rbox(.150,.180,.012,.005,'#3b3a30',LE,2),2.05,.018,-.115)      # bayonet and entrenching tool
+        mk(4)
         for s in(1,-1):
             R.append(strap(jall,[(s*.095,1.02,.15),(s*.095,1.22,.15),(s*.095,1.38,.14),(s*.092,1.47,.07),(s*.085,1.515,.0),(s*.06,1.46,-.08),(s*.030,1.34,-.13),(s*.012,1.15,-.13),(s*.008,1.02,-.13)],.028,.0026,'#201c18',LE))
             p,n=surf(jb,(s*.095,1.30,.1),(s*.2,.1,1));k=place(rbox(.036,.024,.004,.0015,'#8c8b80',BM),p,n,.007);k.W=np.tile(TOR,(len(k.X),1));k.lod=(1,0,0);R.append(k)
         for s in(1,-1):                                                                                                                 # stick grenade through the belt
             pass
         p,n=at(.98);g=join([cyl(.0115,-.145,.10,.003,12,'#8a6a42',WD,'y'),cyl(.033,.10,.175,.003,20,'#4b5042',PM,'y'),cyl(.0135,-.160,-.143,.002,12,'#4b5042',PM,'y')]);place(g,p,n*[1,0,1],.052,spin=-.30);g.W=np.tile(HIP,(len(g.X),1));g.lod=(1,.4,.1);R.append(g)
+        mk(5)
         R+=boots(.345,'#201a16',False)
-    hel=helmet(us);return R,hel
+    mk(0);hel=helmet(us)
+    for k in hel:
+        if us and k is not hel[0] and (k.m==WB).all() and len(k.X)<200:k.grp=11
+    return R,hel
 N_n=lambda X:np.zeros_like(X)
 def dec(o,ratio):
     """Blender decimation, then colour, weights and fine normals looked up from the original"""
     T=o.tri()
     if ratio<=0:return None
+    if not getattr(o,'vk',0) and not getattr(o,'ds',False):
+        o.vk=1;c0=o.X.mean(0);x_=o.X-c0
+        if np.einsum('ij,ij->i',np.cross(x_[T[:,0]],x_[T[:,1]]),x_[T[:,2]]).sum()/6<-1e-6:o.F=[tuple(f[::-1]) for f in o.F];T=o.tri()          # built inside out: turn it round
     N0=vnorm(o.X,T)
     if ratio>=.999:X,T2=o.X,T;ix=np.arange(len(X));N=N0
     else:
@@ -318,10 +431,14 @@ def dec(o,ratio):
     if getattr(o,'ds',False):n=len(X);r.X=np.r_[X,X-N*.0004];r.N=np.r_[N,-N];r.F=r.F+[tuple(i+n for i in f[::-1]) for f in r.F];r.C=np.r_[r.C,r.C*.6];r.m=np.r_[r.m,r.m];r.W=np.r_[r.W,r.W];r.D=np.r_[r.D,r.D]
     return r
 def finish(L,lv,occ):
-    q=[a for a in(dec(o,o.lod[lv]) for o in L) if a is not None];o=join(q);N=np.concatenate([a.N for a in q]);T=np.array(o.F)
+    q=[];PI=[];GI=[]
+    for i_,o_ in enumerate(L):
+        a=dec(o_,o_.lod[lv])
+        if a is not None:q.append(a);PI.append(np.full(len(a.X),i_));GI.append(np.full(len(a.X),getattr(o_,'grp',0)))
+    o=join(q);PI=np.concatenate(PI);GI=np.concatenate(GI);N=np.concatenate([a.N for a in q]);T=np.array(o.F)
     # weld decimated parts keep their own normals; darken by real occlusion
     k=ao(o.X,N,occ,40 if lv==0 else 28,.40);C=o.C*(.18+.82*k**1.15)[:,None];W_=o.W;j=np.argsort(-W_,1)[:,:4];w=np.take_along_axis(W_,j,1);w/=w.sum(1,keepdims=True);w=np.round(w*255).astype(int);w[:,0]+=255-w.sum(1)
-    d=dict(X=o.X,N=N,C=C,m=o.m,T=T,J=j.astype('u1'),W=w.astype('u1'))
+    d=dict(X=o.X,N=N,C=C,m=o.m,T=T,J=j.astype('u1'),W=w.astype('u1'),P=PI,G=GI)
     if lv<2 and abs(o.D).max()>1e-5:d['D']=o.D
     return d
 if __name__=='__main__':

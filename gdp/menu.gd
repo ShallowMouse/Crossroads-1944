@@ -27,7 +27,7 @@ var load_t := "Loading"
 var load_p := 0.0
 var binding = null
 var picker = null
-var cfg := {"mode": "Fullscreen", "vsync": "On", "cap": "Off", "fov": 62.0, "bright": 1.0, "psens": 1.0, "dead": .12, "pinv": "Off", "rumble": "On", "sticks": "Normal", "trig": "Normal", "glyph": "Auto", "lay": "Default", "pad": "Any", "mus": .6, "duck": "On", "battle": "Carentan"}
+var cfg := {"mode": "Fullscreen", "res": "Your screen", "vsync": "On", "cap": "Off", "fov": 62.0, "bright": 1.0, "psens": 1.0, "dead": .12, "pinv": "Off", "rumble": "On", "sticks": "Normal", "trig": "Normal", "glyph": "Auto", "lay": "Default", "pad": "Any", "mus": .6, "duck": "On", "battle": "Carentan"}
 var binds := {}
 var des := Label.new()
 var dtt := Label.new()
@@ -283,6 +283,12 @@ func display() -> void:
 	var w := get_window(); var want := Window.MODE_WINDOWED if cfg.mode == "Window" else Window.MODE_FULLSCREEN
 	if not OS.has_environment("CR_TEST"):
 		if w.mode != want: w.mode = want
+		var R := _res(cfg.res); var own := R == Vector2i.ZERO
+		if want == Window.MODE_WINDOWED and not own:
+			var lim := DisplayServer.screen_get_usable_rect(w.current_screen).size; var k := minf(1.0, minf(float(lim.x) / R.x, float(lim.y) / R.y)); w.size = Vector2i(Vector2(R) * k); w.move_to_center()
+		## at any size but the screen's own, the whole picture is made at that size and then fitted to the screen
+		var cm := Window.CONTENT_SCALE_MODE_CANVAS_ITEMS if own or want == Window.MODE_WINDOWED else Window.CONTENT_SCALE_MODE_VIEWPORT; var cs := Vector2i(1920, 1080) if cm == Window.CONTENT_SCALE_MODE_CANVAS_ITEMS else R
+		if w.content_scale_mode != cm or w.content_scale_size != cs: w.content_scale_mode = cm; w.content_scale_size = cs; if main.st.has("S"): main.upscaling.call_deferred(str(main.st.S.ups))
 		DisplayServer.window_set_vsync_mode({"On": DisplayServer.VSYNC_ENABLED, "Low delay": DisplayServer.VSYNC_MAILBOX, "Off": DisplayServer.VSYNC_DISABLED}.get(cfg.vsync, DisplayServer.VSYNC_ENABLED))
 	Engine.max_fps = 0 if cfg.cap == "Off" else int(cfg.cap)
 
@@ -366,7 +372,7 @@ func _enter(l: Array, from := .05, gap := .045, dx := -26.0) -> void:
 		if not c.get_parent() is Container: var x := c.position.x; c.position.x = x + dx; w.tween_property(c, "position:x", x, .42).set_delay(from + i * gap)
 
 func _name(big: int) -> Control:
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", int(-big * .34)); v.mouse_filter = MOUSE_FILTER_IGNORE; v.add_child(_t("Crossroads", st, big)); v.add_child(_t("1944", st, big)); return v
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", int(-big * .34)); v.mouse_filter = MOUSE_FILTER_IGNORE; v.add_child(_t("Rendezvous", st, big)); v.add_child(_t("With Destiny", st, big)); return v
 
 func _load() -> void:
 	var m := MapView.new(); m.m = self; m.t = -99; m.size = Vector2(2300, 2238); m.position = Vector2(-120, -620); m.modulate = Color(.30, .31, .27); hold.add_child(m)
@@ -494,6 +500,15 @@ const TABS := ["Game", "Controls", "Picture", "Sound", "Microphone", "Controller
 func js(k: String, v) -> void: main.st.S[k] = v; main.tell({"opt": {"k": k, "v": v}})
 func _row(n: String, k: String, v, f: Callable, h := "") -> Row:
 	var r := Row.new(); r.m = self; r.name_ = n; r.kind = k; r.val = v; r.put = f; r.hint = h; return r
+## "2560 x 1440" and so on; nothing when it is the screen's own size
+func _res(v) -> Vector2i:
+	var p := str(v).split(" x "); if p.size() < 2: return Vector2i.ZERO
+	var q := Vector2i(int(p[0]), int(p[1])); return Vector2i.ZERO if q == DisplayServer.screen_get_size() or q.y < 1080 else q
+func _sizes() -> Array:
+	var n := DisplayServer.screen_get_size(); var a := float(n.x) / maxf(1, n.y); var l: Array = ["Your screen"]; if a < 1.5: a = 16.0 / 9
+	for h in [1080, 1440, 1600, 1800, 2160]:
+		var t := "%d x %d" % [int(round(h * a / 2) * 2), h]; if h != n.y and not t in l: l.append(t)
+	return l
 func _pick(k: String, n: String, h: String) -> Row: var r := _row(n, "pick", main.st.S[k], func(v): js(k, v), h); r.opts = main.st.OPT[k]; return r
 func _loc(k: String, n: String, l: Array, h: String) -> Row: var r := _row(n, "pick", cfg[k], _put_loc.bind(k), h); r.opts = l; return r
 func _put_loc(v, k: String) -> void:
@@ -540,9 +555,9 @@ func _settings() -> void:
 			for a in ACT: var r := _row(a[1], "key", a[0], func(q): binding = q; q.queue_redraw(), "Press Enter or click, then press the new key. If it is already in use, the two swap. Fire, aim and Escape stay where they are."); r.show_ = keyname; rows.append(r)
 			rows.append(_row("Put all keys back", "act", "Reset", func(_q): binds.clear(); keep(); page(1), "Goes back to the keys the game came with."))
 		2:
-			var b := _loc("mode", "Window", ["Fullscreen", "Window"], "F11 changes this at any time."); var q := _pick("quality", "Detail", "Shadows, bounced light, reflections, grass and how far fine detail reaches. High suits an RTX 2070 Super."); var u := _pick("ups", "Upscaling", "Draws fewer pixels and rebuilds the rest. NVIDIA DLSS is used when it is installed, otherwise the built-in upscaler."); u.extra = func(x): hud.dlss_row(x)
+			var b := _loc("mode", "Window", ["Fullscreen", "Window"], "F11 changes this at any time."); var rs := _loc("res", "Resolution", _sizes(), "The size of the finished picture, in full screen or in a window. Your screen is %d x %d, and looks sharpest at that. A larger size is drawn finer and then shrunk to fit, which is smooth but hard work. DLSS chooses its own smaller working size from this." % [DisplayServer.screen_get_size().x, DisplayServer.screen_get_size().y]); var q := _pick("quality", "Detail", "Shadows, bounced light, reflections, grass and how far fine detail reaches. High suits an RTX 2070 Super."); var u := _pick("ups", "Upscaling", "Draws fewer pixels and rebuilds the rest. NVIDIA DLSS is used when it is installed, otherwise the built-in upscaler."); u.extra = func(x): hud.dlss_row(x)
 			var tu := _row("Optimise for this PC", "act", "Start", func(_v): tune(), "Tries the picture at different settings for about twenty seconds, times your graphics card, and keeps the best one that should hold 60 frames a second in a fight.")
-			rows = [b, tu, q, u, _slide("Field of view", cfg.fov, 50, 80, 1, func(x): cfg.fov = x; keep(), func(x): return "%d°" % x, "How wide you see, from top to bottom. 62 is close to what the eye takes in clearly at a desk."), _slide("Brightness", cfg.bright, .6, 1.6, .05, func(x): cfg.bright = x; keep(), pc, "Turn it up if you cannot make out men in dark rooms."), _loc("vsync", "Match the screen’s refresh", ["On", "Low delay", "Off"], "On stops the picture tearing. Low delay does too, on most screens, and answers the mouse sooner. Off is quickest, but the picture may tear."), _loc("cap", "Limit frames a second", ["Off", "60", "90", "120", "144"], "Keeps the graphics card cooler and quieter.")]
+			rows = [b, rs, tu, q, u, _slide("Field of view", cfg.fov, 50, 80, 1, func(x): cfg.fov = x; keep(), func(x): return "%d°" % x, "How wide you see, from top to bottom. 62 is close to what the eye takes in clearly at a desk."), _slide("Brightness", cfg.bright, .6, 1.6, .05, func(x): cfg.bright = x; keep(), pc, "Turn it up if you cannot make out men in dark rooms."), _loc("vsync", "Match the screen’s refresh", ["On", "Low delay", "Off"], "On stops the picture tearing. Low delay does too, on most screens, and answers the mouse sooner. Off is quickest, but the picture may tear."), _loc("cap", "Limit frames a second", ["Off", "60", "90", "120", "144"], "Keeps the graphics card cooler and quieter.")]
 		3: rows = [_slide("Volume", float(S.vol), 0, 1, .05, func(x): js("vol", x); js("sound", "On"), pc, "Everything you hear."), _slide("Voices", float(S.vvol), 0, 1.5, .05, func(x): js("vvol", x), pc, "Shouting, on both sides, against the rest of the sound."), _slide("Music", float(cfg.mus), 0, 1, .05, func(x): cfg.mus = x; keep(), pc, "The band on the menus. It stops when the mission starts."), _pick("voice", "Cries of the wounded", "On is how it was. Fewer cries leaves most of them out. Off silences all voices."), _devrow("out", "Play sound through")]
 		4:
 			var ex := func(x):

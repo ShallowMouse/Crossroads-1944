@@ -42,6 +42,7 @@ var slow := 0.0
 var expo_k := 1.46
 
 func _ready() -> void:
+	get_window().title = "Rendezvous With Destiny"
 	snd.main = self; add_child(snd)
 	scen = get_world_3d().scenario
 	Engine.max_fps = 0
@@ -181,11 +182,13 @@ func quality(q: String) -> void:
 	get_viewport().mesh_lod_threshold = [3.0, 2.0, 1.2, 0.8][n]
 	fire.shadow_enabled = true; fire.shadow_bias = .06; fire.shadow_normal_bias = 1.5; fire.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID if n < 2 else OmniLight3D.SHADOW_CUBE
 
+## the size of the finished picture, which need not be the size of the window
+func out() -> Vector2i: return Vector2i(get_viewport().get_texture().get_size()) if get_window().content_scale_mode == Window.CONTENT_SCALE_MODE_VIEWPORT else get_window().size
 func upscaling(u: String) -> void:
 	var vp := get_viewport()
 	if dlss: dlss.set("dlss_mode", 0)
 	vp.use_taa = false; vp.msaa_3d = Viewport.MSAA_DISABLED; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
-	var h := float(get_window().size.y) * float(get_window().size.x)
+	var h := float(out().y) * float(out().x)
 	var s: float = {"Off": 1.0, "Quality": .67, "Balanced": .59, "Performance": .5}.get(u, 0.67 if h > 1.9e6 else 0.77)
 	if u == "Off":
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = 1.0; vp.use_taa = true
@@ -260,7 +263,7 @@ func _process(dt: float) -> void:
 		while peer.get_available_bytes() >= 8 and Time.get_ticks_msec() - t < 30: _read()
 		return
 	while peer.get_available_bytes() >= 8: _read()
-	var s := get_window().size
+	var s := out()
 	tell({"f": {"dt": clampf(dt, .001, .1), "w": s.x, "h": s.y, "ev": ev, "pad": _pad()}}); ev = []
 	var t0 := Time.get_ticks_usec()
 	while _read() != 5:
@@ -355,6 +358,7 @@ func _mat(o: Dictionary) -> void:
 				P.call("scan", 1); P.call("sC", T_(s.t + "_c")); P.call("sN", T_(s.t + "_n")); P.call("sk", s.k); P.call("sm", Vector3(s.m[0], s.m[1], s.m[2])); P.call("sa", s.a); P.call("sd", s.d); P.call("loc", s.has("local")); P.call("only", int(s.get("only", -1)))
 		"skin":
 			m.shader = _sh("skin"); P.call("clT", tx.get("cloth")); P.call("de", o.de == 1)
+			if o.get("det"): P.call("det", load("res://tx/det_%s.png" % o.det)); P.call("hasD", true)
 		"land":
 			m.shader = _sh("land"); P.call("su", T_(o.su.t)); P.call("sr", Vector4(o.su.r[0], o.su.r[1], o.su.r[2], o.su.r[3]))
 			for z in [["aC", "road_c"], ["aN", "road_n"], ["tC", "setts_c"], ["tN", "setts_n"], ["mC", "earth_c"], ["mN", "earth_n"], ["gC", "grass_c"], ["gN", "grass_n"]]: P.call(z[0], T_(z[1]))
@@ -563,7 +567,7 @@ func _frame(b: PackedByteArray) -> void:
 	flash.position = Vector3(f[24], f[25], f[26]); flash.light_energy = f[27] / PI; flash.visible = f[27] > 0.0
 	fire.position = Vector3(f[28], f[29], f[30]); fire.light_energy = f[31] / PI if nl == 0.0 else nl
 	if not hud.o.get("nt") == null: _lamps()
-	_more(hud.o.get("ls")); water.follow(cam, get_window().size)
+	_more(hud.o.get("ls")); water.follow(cam, out())
 	RenderingServer.global_shader_parameter_set("g_fl", Vector4(f[24], f[25], f[26], f[27]))
 	hud.post(f[32], f[33], f[34], f[35], f[36], f[37], f[38])
 	env.tonemap_exposure = f[42] * expo_k * hud.menu.cfg.bright

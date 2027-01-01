@@ -108,4 +108,4 @@ jobs:
           if [ -z "$GH_TOKEN" ]; then echo "::warning title=release::Not published - add the RELEASES_TOKEN secret"; exit 0; fi
           git log -1 --pretty=%s > notes.md
           gh release create "v$GAME_VERSION" --repo ShallowMouse/Crossroads-1944-Releases \
-            --title "Crossroads 1944 $GAME_VERSION" --notes-file notes.md dist/*
+            --title "Rendezvous With Destiny $GAME_VERSION" --notes-file notes.md dist/*

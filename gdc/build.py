@@ -36,7 +36,7 @@ s=s[:i]+"""function draw(dt){frameN++;cam.updateMatrixWorld();cam.updateProjecti
 r("lprog('Preparing graphics');try{ren.setRenderTarget(RTs.main);","lprog('Preparing graphics');try{throw 0;")
 r("catch(e){console.warn('compile',e)}","catch(e){}")
 s=s.replace("const G=window.G={","const G=window.G={",1)
-r("requestAnimationFrame(t=>{last=t;loop(t);","const BRG=new Bridge({T,G,S,scene,cam,SUN,sun,flashL,fireL,BNC,VMg,smk,P,FM,skT,ROWT,hTx,VISB,noiseT,CLT,smU,cast,castAll,RES,H,OPT,sync,save,size,WEP,keys,aids,nades,lots});G.BRG=BRG;G.LIST=LIST;\nrequestAnimationFrame(t=>{last=t;loop(t);")
+r("requestAnimationFrame(t=>{last=t;loop(t);","const BRG=new Bridge({T,G,S,scene,cam,SUN,sun,flashL,fireL,BNC,VMg,smk,P,FM,skT,ROWT,hTx,VISB,noiseT,CLT,smU,cast,castAll,RES,H,OPT,sync,save,size,WEP,keys,aids,nades,lots});G.BRG=BRG;BRG.DET=isNZ()?['us18','de18']:['us','de'];G.LIST=LIST;\nrequestAnimationFrame(t=>{last=t;loop(t);")
 s=s.replace("import('./a/","import('./a/")
 # rigid bodies
 r("HOOK.add=b=>{NVM?.add(b);SA?.wall?.()};HOOK.del=b=>{NVM?.del(b);SA?.wall?.()};","HOOK.add=b=>{NVM?.add(b);SA?.wall?.();G.occ?.(b)};HOOK.del=b=>{NVM?.del(b);SA?.wall?.();G.occ?.(b)};")
@@ -147,7 +147,7 @@ r("P.fT=G.t;P.cd=w.rate;G.shots++;","P.fT=G.t;P.cd=w.rate;G.shots++;rum(w.auto?.
 r("function harm(d,from){if(G.mode!='play'||G.god)return;","function harm(d,from){if(G.mode!='play'||G.god)return;rum(.8,1,.28);")
 r("br=.16*pw){","br=.16*pw){{const k=clamp(1.25-hypot(p.x-P.p.x,p.z-P.p.z)/(26*pw));if(k>.05)rum(k,k*.6,.18+.35*k)}")
 r("if(e.code=='KeyR')reload();","if(e.code=='KeyR')reload();if(e.code=='Swap')swap(P.have[P.w==P.have[0]?1:0]);")
-r("Object.assign(G,{HATCH,","Object.assign(G,{IT,LOAD,radioM,acts,assign,kd:c=>c=='KeyC'?crouchKey():proneKey(),SQD,sqList,skillOf,next,FB,Soldier,PW,V,hear:hearRoom,DOORS,stepDoors,micTick,snd,note,RS,LEAF,PH,GUNS,menuScene,pause,explode,shotTo:(i,t)=>{shI=i;shT=t},HATCH,")
+r("Object.assign(G,{HATCH,","Object.assign(G,{IT,LOAD,LATE,inView,setPhase,radioM,acts,assign,kd:c=>c=='KeyC'?crouchKey():proneKey(),SQD,sqList,skillOf,next,FB,Soldier,PW,V,hear:hearRoom,DOORS,stepDoors,micTick,snd,note,RS,LEAF,PH,GUNS,menuScene,pause,explode,shotTo:(i,t)=>{shI=i;shT=t},HATCH,")
 r("const c=new(window.AudioContext||webkitAudioContext)(),o=c.createGain()","const c=new Ctx(),o=c.createGain()")
 # sound: Steam Audio's web build answers the sound card from JavaScript and came too late one time in eight, which was heard as crackle. Direction, walls and echo are now worked out by compiled code.
 r("if(A){loadVoices();steam()}","if(A){SA=0;loadVoices();for(const k in BUF)bufKey(BUF[k])}")
@@ -225,7 +225,7 @@ r("if(!m||m.dead||!m.rd||s.t<0){if(m)m.hlp=null;s.st='plan';return true}","if(!m
 r("||s.pt&&s.st=='aid'||s.gun=='mg')return false;","||s.pt&&s.st=='aid'||s.gun=='mg'||s.noA>G.t)return false;")
 os.makedirs(D+'a',exist_ok=True)
 # ---------- light from every muzzle and every fire
-r("function muzzle(p,d,big=1){","function muzzle(p,d,big=1){(G.FLS??=[]).push([p.x+d.x*.25,p.y+d.y*.25,p.z+d.z*.25,42*big,G.t]);if(G.FLS.length>24)G.FLS.shift();")
+r("function muzzle(p,d,big=1){","function muzzle(p,d,big=1){G.lastShot=G.t;(G.FLS??=[]).push([p.x+d.x*.25,p.y+d.y*.25,p.z+d.z*.25,42*big,G.t]);if(G.FLS.length>24)G.FLS.shift();")
 r("let fiT=0;","G.FIRES=FIRES;let fiT=0;")
 # ---------- faces: every man keeps his own, and it carries what he has been through (see skin.gdshader)
 r("if(!this.tone){const t=RR(.80,1.05);this.tone=[t*1.02,t,RR(.92,1.12)];this.fv=[R()*R()*1.3,R()*R()*1.3];if(R()<.4)this.fv.reverse()}","if(!this.tone||this.fsk!==this.man)faceNew(this);faceSet(this);")
@@ -259,6 +259,31 @@ function underfoot(x,y,z){for(const h of HOUSES)if(h.rooms||h.fl>1){const[a,b]=t
 function snd(n,p,vol=1,rate=1){if(n=='step'){stepLoad();const q=p||P.p;n='st_'+underfoot(q.x,q.y+(p?0:.05),q.z)+(Math.random()*5|0);vol*=p?.9:.62;rate=(rate>1.3?1.15:rate)*RR(.93,1.07)}if(!A||!BUF[n]||S.sound!='On')return;""")
 r(" /* hand over hand: a dip"," /* hand over hand: a dip") if 0 else None
 r("else{brain(s,dt);if(s.dead||s.rd)s.rag(min(dt,.033));else s.pose(dt)}","else{brain(s,dt);if(s.spd>.5&&!s.dead&&!s.rd&&(s.stD=(s.stD||0)+s.spd*dt)>(s.spd>3?1.7:1.35)){s.stD=0;const d=hypot(s.x-P.p.x,s.z-P.p.z);if(d<(s.spd>3?26:13))snd('step',V(s.x,s.y+.05,s.z),s.spd>3?.55:.30)}if(s.dead||s.rd)s.rag(min(dt,.033));else s.pose(dt)}")
+# ---------- every man his own: rank, kit, hair, face blacking, a cigarette ----------
+r("m=AS[h.name]={n:h.n};","m=AS[h.name]={n:h.n,gk:h.gk};")
+r("I[i]=Math.round(m.C[i*4+3]/20)}","if(m.gk){I[i]=m.C[i*4+3]%10;(m.gp??=new Float32Array(m.n))[i]=floor(m.C[i*4+3]/10)}else I[i]=Math.round(m.C[i*4+3]/20)}if(m.gp)g.setAttribute('gp',new T.BufferAttribute(m.gp,1));")
+r("const NAMES=['Pvt. Alden','Pvt. Brill','Cpl. Carrow','Pvt. Dunmore','Pvt. Ellery','Pfc. Farrow','Pvt. Gage','Sgt. Holloway','Pvt. Ives','Pfc. Jarrett','Pvt. Kell','Pvt. Lomax','Cpl. Marsh','Pvt. Nance','Pvt. Orr','Pfc. Pruitt','Pvt. Quill','Pvt. Rusk','Pvt. Sayer','Pvt. Tolland','Pvt. Upton','Cpl. Vance','Pvt. Weller','Pvt. Yates']","const NAMES=['Pvt. Alden','Sgt. Brill','Cpl. Carrow','Pvt. Dunmore','Sgt. Ellery','Pfc. Farrow','Pvt. Gage','Sgt. Holloway','Pvt. Ives','Pfc. Jarrett','Pvt. Kell','Sgt. Lomax','Cpl. Marsh','Pvt. Nance','T/5 Orr','Pfc. Pruitt','T/5 Quill','Pvt. Rusk','Sgt. Sayer','Pfc. Tolland','Pvt. Upton','Cpl. Vance','Cpl. Weller','Pfc. Yates']")
+# the job goes to the man whose rank it is
+r("const s=l.find(s=>!s.role||s.role=='rifle');if(s){s.role=r;","const s=byRank(l.filter(s=>!s.role||s.role=='rifle'),r);if(s){s.role=r;")
+r("const s=l[0];SQD.fell.push","l.sort((a,b)=>rankOf(b.man?.n)-rankOf(a.man?.n));const s=l[0];SQD.fell.push")
+r("function brain(s,dt){handle(s,dt);","function brain(s,dt){smokeTick(s,dt);handle(s,dt);")
+JS_=open('/home/claude/gdc/man.js').read();i=s.index("function faceNew(s){");s=s[:i]+JS_+s[i:]
+r("(m.xw??=[])[i]=this.fw;","(m.xw??=[])[i]=this.fw;manRow(this,row);")
+# ---------- nobody pops in or out of sight ----------
+JA_=open('/home/claude/gdc/arrive.js').read();i=s.index("function spawn(l,o={}){");s=s[:i]+JA_+s[i:]
+r("s.home={x:up.x,z:up.z};soldiers.push(s);continue}","s.home={x:up.x,z:up.z};if(arrive(s))soldiers.push(s);continue}")
+r("s.home={x:s.x,z:s.z};soldiers.push(s)}trim()}","s.home={x:s.x,z:s.z};if(arrive(s))soldiers.push(s)}trim()}")
+r("soldiers.push(q_);manUp(q_,man_)}}","manUp(q_,man_);if(G.ph||G.inP)arrive(q_);if(!LATE.some(l=>l.s===q_))soldiers.push(q_)}}")
+r("const i=soldiers.findIndex(s=>s.f==f&&s.dead);if(i<0)break;","let i=soldiers.findIndex(s=>s.f==f&&s.dead&&!inView(s.x,s.y-.8,s.z));if(i<0)i=soldiers.findIndex(s=>s.f==f&&s.dead);if(i<0)break;")
+r("const i=soldiers.indexOf(s);if(i>=0)soldiers.splice(i,1)}else{const old","s.gone=1;s.out=true;s.man=null;if(!s.dead&&!s.rd){s.st='idle';s.path=[]}}else{const old")
+r("function battlefield(dt){","function battlefield(dt){comings(dt);")
+r("function setPhase(n,re){G.ph=n;","function setPhase(n,re){G.inP=!re;if(re)LATE.length=0;G.ph=n;")
+r("squad();G.n0=fighting('de').length;","squad();G.inP=true;G.n0=fighting('de').length+LATE.filter(l=>l.s.f=='de').length;")
+# ---------- the dead are silent, and the red mark means dead ----------
+r("if(this.vn&&(this.fp=='h'||Math.random()<.6))hush(this,this.fp=='h'?.02:.16);else if(this.rd)say(this,'x_gasp',{force:1,last:1});","if(this.vn)hush(this,this.fp=='h'?.02:.10);this.vw=0;if(this.kBy&&G.t-this.kBy<3&&this.f!='us')mark(true);")
+r("if(byP){G.kills++;mark(true)}","if(byP){G.kills++;s.kBy=G.t;mark(s.dead)}")
+r("s.vw=0;if(!r||","s.vw=0;if(s.dead||!r||")
+r("function speakNow(s,key,o,L,buf,at,dur,env){","function speakNow(s,key,o,L,buf,at,dur,env){if(s.dead)return;")
 # ---------- a fuller Norman house (hq/furn44.py), and where the height map lies
 r("'prop.bin','furn.bin']","'prop.bin','furn.bin','furn44.bin']")
 r("post:[.11,1.12,.11]};","post:[.11,1.12,.11],litclos:[2.11,2.04,1.29],ltable:[2.44,.76,.82],meal:[.84,.28,.46],copper:[1.02,.38,.14],clog:[.24,.10,.34],canne:[.38,.44,.34],logs:[.78,.42,.42],coats:[.98,1.10,.20],blind:[1.06,.50,.06],mary:[.13,.23,.13],broom:[.22,1.38,.18],tonneau:[.74,.90,.80]};")

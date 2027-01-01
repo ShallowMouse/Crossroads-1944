@@ -4,10 +4,10 @@ import soldier as S
 KH,KD='#6f6546','#7a6f4c'
 def puttees(col):
     """ankle boots with cloth wound up the shin"""
-    R=boots(.345,'#4a3020',False)
+    R=boots(.345,'#4a3020',False,150)
     for o in(R[0],R[3]):
         X=o.X;y=X[:,1];k=y>.105;N=vnorm(X,o.tri());a=np.arctan2(X[:,0]-X[k,0].mean(),X[:,2]-X[k,2].mean());ph=(y/.036+a/(2*math.pi))%1
-        X[k]+=(N*(.0042*(1-ph)+.0012)[:,None])[k];c=np.tile(lin(col),(len(X),1))*(1+.12*noise(X,60,3)-.35*np.exp(-(ph/.10)**2)-.10*np.exp(-((1-ph)/.08)**2))[:,None];o.C[k]=np.clip(c[k],0,1);o.m=np.array(o.m);o.m[k]=CL
+        X[k]+=(N*(.0048*(1-ph)*np.clip(ph/.06,0,1)+.0012+.0008*noise(X,30,9))[:,None])[k];c=np.tile(lin(col),(len(X),1))*(1+.12*noise(X,60,3)-.35*np.exp(-(ph/.10)**2)-.10*np.exp(-((1-ph)/.08)**2))[:,None];md=(.55*ss(.26,.10,y+.05*noise(X,18,4)))[:,None];c=c*(1-md)+lin('#5d4e39')*md;o.C[k]=np.clip(c[k],0,1);o.m=np.array(o.m);o.m[k]=CL;o.lod=(.7,.10,.03)
     return R
 def onhead(R):
     for k in R:k.X=k.X+HM[:3,3]+[0,.018,0]*np.where((k.X[:,1:2]>.02),1,.0+np.clip((k.X[:,1:2]+.10)/.12,0,1));k.W=np.tile(one(('head',1)),(len(k.X),1))
@@ -26,19 +26,26 @@ def brodie():
         k.lod=(1,.5,0);k.ds=True;R.append(k)
     return onhead(R)
 def stahl():
-    R=S.helmet(False);o=R[0];n=len(o.X);c=lin('#565c48')/np.maximum(lin('#565b45'),1e-6);o.C=np.clip(o.C*c,0,1);L=[]
+    R=S.helmet(False);n_=72;a=np.arange(n_)/n_*2*math.pi;rows=[];hw,hl=.1165,.1365
+    # M1916: a high dome, a peak over the brow, a step at the temple, and a deep skirt over ears and neck
+    th=np.abs((a+math.pi)%(2*math.pi)-math.pi);st=ss(.86,1.22,th);rim=.052*(1-st)+st*(.006-.020*ss(1.5,3.0,th));fl=.030*ss(.95,.55,th)+.007+.022*ss(1.7,2.9,th);fl=(np.roll(fl,1)+2*fl+np.roll(fl,-1))/4
+    for e in np.linspace(0,1,15):ph=e*math.pi/2;q=math.sin(ph)**.86;rows.append(np.c_[np.sin(a)*hw*q,np.full(n_,.066+math.cos(ph)*.122),np.cos(a)*hl*q-.004])
+    for e in(.2,.45,.7,.88,1.):y=.066+(rim-.066)*e;k_=fl*e**2.0;rows.append(np.c_[np.sin(a)*(hw+k_),y,np.cos(a)*(hl+k_)-.004])
+    top=np.array(rows);lip=top[-1:]+[0,-.0028,0];inn=top[::-1]*[.972,1,.972]-[0,.0035,0];X,f=grid(np.concatenate([top,lip,inn]),cv=True);o=M(X,f,'#565c48',PM);N=vnorm(X,o.tri())
+    if (N[:n_*10]*(X[:n_*10]-[0,.05,0])).sum()<0:o.F=[g[::-1] for g in o.F]
+    o.C[np.arange(len(X))>=n_*21]=lin('#2a261f');o.C=np.clip(o.C*(1+.15*noise(X,30,3)+.12*noise(X,150,4))[:,None],0,1);o.lod=(1,.5,.2);onhead([o]);R[0]=o;L=[]
     for s in(1,-1):L.append(cyl(.0105,s*.117 if s>0 else -.134,s*.134 if s>0 else -.117,.002,16,'#4d5340',PM,'x').tr(None,(0,.088,.020)))
     for k in onhead(L):k.lod=(1,.5,0);R.append(k)
     return R
 def build18(us):
     R=[];JC=KH if us else '#6c7061';TC='#6a6143' if us else '#5f6468'
-    ja=cloth('usj' if us else 'dej',JC);tr_=cloth('ust',TC,cut=.84,shrink=.034 if us else .040,lod=(.26,.07,.018));skirtw(ja,.45);skirtw(tr_,0)
+    ja=cloth('usj' if us else 'dej',JC);tr_=cloth('ust',TC,cut=.84,shrink=.006,lod=(.34,.07,.018));skirtw(ja,.45);skirtw(tr_,0)
     # breeches drawn in below the knee to go under the puttees
     if 1:
         X=tr_.X
         for q in'01':
             a,b=J['ft'+q],J['kn'+q];s=1 if q=='0' else -1;k=(X[:,0]*s>0)&(X[:,1]<.43);t=((X[:,1]-a[1])/(b[1]-a[1]))[:,None];ax=a+(b-a)*t;ax[:,2]-=.010;d_=(X-ax)*[1,0,1];rr=np.linalg.norm(d_,axis=1);want=.052+.075*ss(.335,.45,X[:,1]);m=k&(rr>want);X[m]=(ax+d_/np.maximum(rr,1e-6)[:,None]*want[:,None])[m]*[1,0,1]+X[m]*[0,1,0]
-    R+=[ja,tr_];ar_=ja.W[:,[P(a+q) for a in('uarm','farm','hand') for q in'01']].sum(1);jb=bvh(ja.X,[f for f in ja.F if max(ar_[i] for i in f)<.35]);jall=bvh(ja.X,ja.F);tb=bvh(tr_.X,tr_.F);kd=KDTree(len(ja.X));[kd.insert(Vector(x),i) for i,x in enumerate(ja.X)];kd.balance()
+    tuck(ja,tr_);R+=[ja,tr_];ar_=ja.W[:,[P(a+q) for a in('uarm','farm','hand') for q in'01']].sum(1);jb=bvh(ja.X,[f for f in ja.F if max(ar_[i] for i in f)<.35]);jall=bvh(ja.X,ja.F);tb=bvh(tr_.X,tr_.F);kd=KDTree(len(ja.X));[kd.insert(Vector(x),i) for i,x in enumerate(ja.X)];kd.balance()
     jarm=bvh(ja.X,[f for f in ja.F if max(ar_[i] for i in f)>.3])
     u,f=pick((W[:,P('head')]>.1)&(V[:,1]>1.50));nb=bvh(V[u],f);R+=head('#3a2a1e' if us else '#5a452e')+hands();R.append(collar('#695f42' if us else '#666a5a',.034 if us else .040,.040,.22 if us else .26,nb))
     pj=lambda *a,**k:R.extend(patch(jb,kd,ja,*a,**k))
