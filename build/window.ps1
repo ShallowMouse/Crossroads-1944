@@ -19,13 +19,13 @@ $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object System
 $s = New-Object System.Drawing.Bitmap $m, 800, ([int](800 * $b.Height / $b.Width)); $f = New-Object IO.MemoryStream; $s.Save($f, [System.Drawing.Imaging.ImageFormat]::Jpeg)
 'PICTURE ' + [Convert]::ToBase64String($f.ToArray())
 Stop-Process -Id $p.Id -Force; Start-Sleep 2; Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*\gdo\*' } | Stop-Process -Force
-# choosing another battle has to end with the game running again on that battle
+# choosing another battle has to load it in the same window, without the game closing
 $q = Start-Process $g -ArgumentList '--windowed', '--', 'swaptest' -WorkingDirectory (Split-Path $g) -PassThru -RedirectStandardOutput o2.txt -RedirectStandardError e2.txt
-$went = $q.WaitForExit(480000); Start-Sleep 45
-$now = @(Get-Process | Where-Object { $_.Path -eq $g -and $_.Id -ne $q.Id })
-(Get-Content o2.txt, e2.txt) | Select-Object -Last 12
-if (-not $went -or $now.Count -lt 1) { Write-Output "::error title=switch::Changing battle did not bring the game back (old one closed: $went, new ones running: $($now.Count))"; exit 1 }
-'Changing battle works'; $now | Stop-Process -Force
+$ok = $false; for ($i = 0; $i -lt 90 -and -not $q.HasExited; $i++) { Start-Sleep 10; if ((Get-Content e2.txt -Raw) -match 'SWITCHED ready') { $ok = $true; break } }
+if ($ok) { Start-Sleep 15 }
+(Get-Content o2.txt, e2.txt) | Where-Object { $_ -match 'SWITCH|SCRIPT|ERROR' } | Select-Object -Last 20
+if (-not $ok -or $q.HasExited) { Write-Output "::error title=switch::Changing battle failed (loaded: $ok, game closed: $($q.HasExited))"; exit 1 }
+'Changing battle works'; Stop-Process -Id $q.Id -Force
 Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*\gdo\*' } | Stop-Process -Force
 Remove-Item -Recurse -Force gdo\nvidia -ErrorAction SilentlyContinue
 if ($t -notmatch 'created through the layer' -or $t -notmatch 'Vulkan .* Using Device') { Write-Output '::error title=window::Vulkan did not start through the add-on'; exit 1 }

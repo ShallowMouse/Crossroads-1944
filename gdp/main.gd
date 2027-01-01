@@ -39,14 +39,15 @@ var frames := 0
 var started := Time.get_ticks_msec()
 var ups_scale := 0.0
 var slow := 0.0
-var expo_k := 1.3
+var expo_k := 1.46
 
 func _ready() -> void:
 	snd.main = self; add_child(snd)
 	scen = get_world_3d().scenario
 	Engine.max_fps = 0
 	for g in [["g_nt", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null], ["g_h", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, null], ["g_vis", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, null], ["g_vo", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4()], ["g_hr", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(-124, -150, 216, 286)], ["g_wy", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, -9999.0], ["g_vk", RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(1, 1)], ["g_bnc", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3()], ["g_sun", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3(0, 1, 0)], ["g_fl", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4()]]:
-		RenderingServer.global_shader_parameter_add(g[0], g[1], g[2])
+		if not again_: RenderingServer.global_shader_parameter_add(g[0], g[1], g[2])
+		elif g[2] != null: RenderingServer.global_shader_parameter_set(g[0], g[2])
 	_world()
 	pad.main = self
 	hud = load("res://hud.gd").new(); pad.hud = hud
@@ -102,6 +103,22 @@ func _launch() -> void:
 	pid = OS.create_process(exe, [js, str(srv.get_local_port())])
 	if pid <= 0: hud.fatal("The game's logic could not start.\n" + exe)
 
+## another battle: everything that belongs to this one goes, and the scene is built again for the new one. The window never closes
+static var again_ := false
+func swap() -> void:
+	set_process(false); ready_ = false
+	if peer: peer.disconnect_from_host(); peer = null
+	if pid > 0: OS.kill(pid); pid = -1
+	srv.stop()
+	for id in obj.keys(): _free(id)
+	for k in occ: RenderingServer.free_rid(occ[k][1]); RenderingServer.free_rid(occ[k][0])
+	occ.clear()
+	if smoke_inst.is_valid(): RenderingServer.free_rid(smoke_inst); RenderingServer.free_rid(smoke_mm)
+	for g in ["g_nt", "g_h", "g_vis"]: RenderingServer.global_shader_parameter_set(g, null)
+	while AudioServer.bus_count > 1: AudioServer.remove_bus(1)
+	while AudioServer.get_bus_effect_count(0) > 0: AudioServer.remove_bus_effect(0, 0)
+	again_ = true; get_tree().reload_current_scene()
+
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_CLOSE_REQUEST or w == NOTIFICATION_PREDELETE:
 		if peer: peer.disconnect_from_host()
@@ -135,7 +152,7 @@ func _world() -> void:
 	env.ssao_enabled = true; env.ssao_radius = 1.2; env.ssao_intensity = 1.6; env.ssao_light_affect = 0.0
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_density = 0.0010; env.fog_light_color = Color(.40, .50, .62).linear_to_srgb(); env.fog_sun_scatter = 0.25; env.fog_sky_affect = 0.0
 	env.glow_enabled = true; env.glow_intensity = 0.35; env.glow_bloom = 0.0; env.glow_hdr_threshold = 1.6; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
-	env.adjustment_enabled = true; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.08
+	env.adjustment_enabled = true; env.adjustment_contrast = 1.12; env.adjustment_saturation = .92
 	var at := CameraAttributesPractical.new()
 	we.environment = env; we.camera_attributes = at
 	add_child(we); add_child(water)

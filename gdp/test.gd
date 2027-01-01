@@ -48,6 +48,8 @@ func _film() -> void:
 		if q.has("nosun"): main.sun.visible = false
 		if q.has("info"): printerr("INFO fire ", main.fire.position, " ", main.fire.light_energy, " ", main.fires.map(func(l): return [l.visible, l.position, l.light_energy]), " guns ", main.guns.map(func(l): return [l.visible, l.position, l.light_energy]), " exp ", main.env.tonemap_exposure, " sun ", main.sun.light_energy, " cam ", main.cam.global_position, " water ", main.water.want, main.water.boxes, main.water.y, main.water.vp.size)
 		if q.has("mir"): main.water.vp.get_texture().get_image().save_png("/tmp/mir.png")
+	if F.has("tm"): main.env.tonemap_mode = int(F.tm)
+	if F.has("look"): main.env.adjustment_contrast = F.look[0]; main.env.adjustment_saturation = F.look[1]; main.env.tonemap_exposure *= F.look[2]; main.env.glow_intensity = F.look[3]
 	if F.get("noarm", 0): main.cam.cull_mask = 1
 	if F.get("hq", 0): main.water.want = true
 	RenderingServer.render_loop_enabled = on

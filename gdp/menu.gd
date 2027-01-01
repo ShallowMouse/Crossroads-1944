@@ -57,7 +57,7 @@ const BT := {
 		"end": "Le Quesnoy is free", "endt": "The garrison has laid down its arms, and people are coming out of the cellars. One week later the war was over.",
 		"way": [[[-157, 38], [-133, 41], [-104, 36]], [[-90, 36], [-50, 45], [-16, 45]], [[-8, 38], [-6, 14], [1, 1], [6, -6]], [[13, -8], [32, -10], [52, 3]]], "aim": [[-112, 38], [-7, 47], [11, -9], [61, 6]], "num": [[-10, -76], [-6, 56], [-66, -44], [44, -40]], "hold": -1}}
 func bt() -> Dictionary: return BT.get(cfg.battle, BT["Carentan"])
-## the other battle needs its own ground and its own men, so the game starts afresh and goes straight to the briefing
+## the other battle needs its own ground and its own men, so the old ones are cleared away and the new ones loaded in their place, in the same window
 ## the builder's check that changing battle really brings the game back
 func _swaptest() -> void:
 	var t := Time.get_ticks_msec()
@@ -65,19 +65,7 @@ func _swaptest() -> void:
 	printerr("SWITCHING after ", Time.get_ticks_msec(), " ms"); battle("Le Quesnoy" if cfg.battle != "Le Quesnoy" else "Carentan")
 func battle(k: String) -> void:
 	if k == cfg.battle: show_("brief"); return
-	cfg.battle = k; keep(); var a := Array(OS.get_cmdline_args()); var dr := RenderingServer.get_current_rendering_driver_name()
-	if DisplayServer.get_name() == "headless": a.append("--headless")
-	elif dr == "d3d12": a.append_array(["--rendering-driver", "d3d12"])             # safe mode stays safe mode
-	# The new mission is started before this one closes. Left to restart on the way out, a fault in the graphics driver while closing meant it never came back.
-	a = a.slice(0, a.find("--")) if a.has("--") else a
-	var p := OS.create_process(OS.get_executable_path(), PackedStringArray(a + ["--", "brief"]))
-	if p <= 0: OS.set_restart_on_exit(true, PackedStringArray(a + ["--", "brief"])); get_tree().quit(); return
-	printerr("SWITCH ", k, " ", p); show_(""); var w := _t("Loading " + k, st, 60); w.position = Vector2(114, 480); hold.add_child(w)
-	await get_tree().create_timer(.6).timeout
-	if main.peer: main.peer.disconnect_from_host()
-	if main.pid > 0: OS.kill(main.pid); main.pid = -1
-	get_tree().root.hide(); await get_tree().create_timer(.1).timeout
-	OS.kill(OS.get_process_id())
+	cfg.battle = k; keep(); printerr("SWITCH ", k); show_("load"); await get_tree().process_frame; await get_tree().process_frame; main.swap()
 
 const GUN := {"SMLE": ["smle", "Short Magazine Lee-Enfield", "Ten rounds, loaded five at a time, and a bolt worked by hand between shots. A trained man gets off fifteen aimed shots a minute."], "Rifle": ["garand", "M1 Garand", "Eight rounds, one shot for each pull of the trigger. It hits hard right across this town, and the empty clip rings out when it is done."], "Carbine": ["carbine", "M1A1 carbine", "Fifteen light rounds and a folding stock, made for men who jump. Quick to bring up, weaker at a distance."], "Thompson": ["thompson", "M1A1 Thompson", "Thirty rounds, fully automatic. The best thing to be holding inside a house, and little use down a long street."]}
 
@@ -259,7 +247,7 @@ func _ready() -> void:
 		if c.has_section("keys"): for k in c.get_section_keys("keys"): binds[k] = int(c.get_value("keys", k))
 	for q in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
 		var j := InputEventJoypadButton.new(); j.button_index = q[1]; j.device = -1; if not InputMap.action_has_event(q[0], j): InputMap.action_add_event(q[0], j)
-	if "swaptest" in OS.get_cmdline_user_args(): _swaptest()
+	if "swaptest" in OS.get_cmdline_user_args() and not main.again_: _swaptest()
 	display(); show_("load")
 
 func keep() -> void:
@@ -368,7 +356,8 @@ func progress(t: String) -> void:
 func loaded() -> void:
 	ready_ = true; load_p = 1.0
 	await get_tree().create_timer(.35).timeout
-	if now == "load": show_("brief" if "brief" in OS.get_cmdline_user_args() else "title"); if OS.has_environment("CR_TEST"): return
+	if now == "load" and main.again_: printerr("SWITCHED ready ", cfg.battle)
+	if now == "load": show_("brief" if main.again_ or "brief" in OS.get_cmdline_user_args() else "title"); if OS.has_environment("CR_TEST"): return
 func fatal(t: String) -> void:
 	bad = t; if now != "load": show_("load")
 	hold.get_node("say").queue_free(); var l := _t("The game could not start.\n" + t + "\nPlease send this text.", b5, 22, BONE, 1100); l.position = Vector2(122, 200); hold.add_child(l)
