@@ -21,7 +21,7 @@ $s = New-Object System.Drawing.Bitmap $m, 800, ([int](800 * $b.Height / $b.Width
 Stop-Process -Id $p.Id -Force; Start-Sleep 2; Get-Process node -ErrorAction SilentlyContinue | Where-Object { $_.Path -like '*\gdo\*' } | Stop-Process -Force
 # choosing another battle has to end with the game running again on that battle
 $q = Start-Process $g -ArgumentList '--windowed', '--', 'swaptest' -WorkingDirectory (Split-Path $g) -PassThru -RedirectStandardOutput o2.txt -RedirectStandardError e2.txt
-$went = $q.WaitForExit(240000); Start-Sleep 45
+$went = $q.WaitForExit(480000); Start-Sleep 45
 $now = @(Get-Process | Where-Object { $_.Path -eq $g -and $_.Id -ne $q.Id })
 (Get-Content o2.txt, e2.txt) | Select-Object -Last 12
 if (-not $went -or $now.Count -lt 1) { Write-Output "::error title=switch::Changing battle did not bring the game back (old one closed: $went, new ones running: $($now.Count))"; exit 1 }

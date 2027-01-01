@@ -234,7 +234,7 @@ const hashN=(n,k)=>{let h=2166136261^k*7919;for(const c of String(n))h=Math.imul
 function faceNew(s){s.fsk=s.man;const n=s.man?s.man.n:s.tone?s.fid:(s.fid='x'+fcN+++R());s.fid=n;const t=.84+.21*hashN(n,1);s.tone=[t*1.02,t,.92+.20*hashN(n,2)];s.fsd=hashN(n,3);s.fcA=.6+.6*hashN(n,4);s.fcB=.6+.6*hashN(n,5);s.vet=s.f=='us'||s.f=='de'?.22+.72*hashN(n,6):.85;s.strs=0}
 /* wear: how long he has been at it, 0 to 1. strain: this moment, 0 to 1 */
 function faceSet(s){const k=s.man?skillOf(s.man):s.vet,civ=s.f!='us'&&s.f!='de',want=s.dead||civ?0:s.rd?1:clamp((s.sup||0)*.42+(s.hits?.35:0)+(s.alert?.10:0))*(1.15-.55*k);s.strs=lerp(s.strs||0,want,.06);if(!civ)s.fv=[max(0,(k-.28)*1.45)*s.fcA,max(0,(.95-k)*1.25)*s.fcB];else s.fv??=[s.fcA-.6,s.fcB-.6];
- s.fw=(s.f=='cw'?100000:0)+Math.round(clamp(s.strs)*9)*10000+Math.min(99,floor(s.fsd*100))*100+Math.round(clamp((k-.2)/.75)*99)}
+ s.fw=(s.f=='cw'?100000:0)+Math.round(clamp(s.strs)*9)*10000+Math.min(99,floor(s.fsd*100))*100+Math.round(clamp((k-.2)/.75)*99)+Math.round(clamp(((s.ml||0)-450)/1750+(s.dead?min(.35,(s.tD||0)*.004):0))*9)*1000000}
 class Soldier{constructor(""")
 r("m.ins.setXYZW(i,row,this.mo||0,this.fv[0],this.fv[1]);","m.ins.setXYZW(i,row,this.dead?this.mo||0:max(this.mo||0,this.strs*.30),this.fv[0],this.fv[1]);(m.xw??=[])[i]=this.fw;")
 # no crown may grow through a house
@@ -247,6 +247,10 @@ r("o.y=p.y-dy*k;o.z=p.z-dz*k}}}\n  if(!this.thd","o.y=p.y-dy*k;o.z=p.z-dz*k}}}\n
 r("s.cd=s.gun=='kar'?RR(1.7,2.5):s.gun=='mp40'?.12:s.gun=='lmg'?.125:s.gun=='carbine'?RR(.3,.6):RR(.45,.95);if(s.n<=0){s.st='hide';s.t=RR(.9,2.4)}","{const D_=s.lx!==undefined?hypot(s.lx-s.x,s.lz-s.z):30,q=!s.see?1.9:D_<13?.7:D_<32?1.35:2.2;if(!s.see)s.bfT=G.t;s.cd=s.gun=='kar'?RR(1.7,2.5)*max(1,q*.8):s.gun=='mp40'?.12:s.gun=='lmg'?.125:s.gun=='carbine'?RR(.3,.6)*q:RR(.45,.95)*q;if(s.n<=0){s.st='hide';s.t=s.see?RR(.9,2.4):RR(3.5,9);if(!s.see)s.bfR=G.t+RR(7,16)}}")
 r("function fire(s,blind){","function busy(s){if(s.gun=='mg')return false;if(s.bfR>G.t)return true;let n=0;for(const q of soldiers)if(q!==s&&q.f==s.f&&!q.dead&&q.gun!='mg'&&G.t-(q.bfT??-9)<2.5)n++;return n>=2}\nfunction fire(s,blind){if(blind&&busy(s))return false;")
 r("if(P.stm<.55||P.lung>0)snd('breath',null,.10+.28*(1-P.stm))}","if(P.stm<.22||P.lung>0)snd('breath',null,P.lung>0?.16:.07,RR(.78,.92))}")
+# ---------- wounds as they are: see skin.gdshader and decal.gdshader for what they look like
+r("alphaTest:.5,roughness:.16,polygonOffset:true,polygonOffsetFactor:-7","alphaTest:.5,roughness:.48,polygonOffset:true,polygonOffsetFactor:-7")
+r("r:(rf?.17:.11)*(full()?1:.7),h:rf?RR(.009,.021):RR(.0045,.008),n:'x'}]","r:(rf?.17:.11)*(full()?1:.7),h:rf?(part=='h'?RR(.020,.034):part[0]=='l'?RR(.014,.026):RR(.010,.023)):RR(.0045,.008),n:'x'}]")
+r("RES.n.clone(),RR(.30,.45)+RES.t*.22,'spat')}}","RES.n.clone(),RR(.30,.45)+RES.t*.22,'spat');/* whoever stands behind him wears it */if(full())for(const q of soldiers){if(q.wall_>6||q.dead)continue;const c=q.j[1],dx=c.x-at.x,dz=c.z-at.z,l=hypot(dx,dz);if(l<.15||l>1.9||(dx*n.x+dz*n.z)/l<.72)continue;q.wall_=(q.wall_||0)+1;const k=Math.random()<.4?'head':'torso',o=q.j[k=='head'?2:1];(q.wnew??=[]).push({k,at:o.clone().addScaledVector(n,-.14).add(V(rnd(.07),rnd(.09),rnd(.07))),r:RR(.03,.06),h:0,n:'sp'+q.wall_})}}}")
 # ---------- a fuller Norman house (hq/furn44.py), and where the height map lies
 r("'prop.bin','furn.bin']","'prop.bin','furn.bin','furn44.bin']")
 r("post:[.11,1.12,.11]};","post:[.11,1.12,.11],litclos:[2.11,2.04,1.29],ltable:[2.44,.76,.82],meal:[.84,.28,.46],copper:[1.02,.38,.14],clog:[.24,.10,.34],canne:[.38,.44,.34],logs:[.78,.42,.42],coats:[.98,1.10,.20],blind:[1.06,.50,.06],mary:[.13,.23,.13],broom:[.22,1.38,.18],tonneau:[.74,.90,.80]};")
