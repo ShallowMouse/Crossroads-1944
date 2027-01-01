@@ -74,6 +74,8 @@ jobs:
         run: node build/smoke.mjs gdo/logic
       - name: Try the second battle
         run: node build/smoke.mjs gdo/logic quesnoy.mjs
+      - name: Try the drop
+        run: node build/smoke.mjs gdo/logic drop.mjs
       - name: The whole game stays up on Windows with Vulkan and the add-on (must pass to ship)
         shell: pwsh
         env: { GH_TOKEN: '${{ github.token }}' }

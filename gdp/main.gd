@@ -56,12 +56,27 @@ func _ready() -> void:
 		dlss = Engine.get_singleton("LatencyUpscaling")
 	srv.listen(0, "127.0.0.1")
 	if hud.menu.cfg.battle == "Le Quesnoy": _dull()
+	elif hud.menu.cfg.battle == "The Drop": _night()
 	snd.mus.stream = load("res://mu/%s.ogg" % hud.menu.bt().mus)
 	_launch()
 
 ## 4 November 1918: low cloud and mist hanging over the ditches
 func _dull() -> void:
 	skym.set_shader_parameter("ov", 1.0); env.fog_density = 0.0034; env.fog_light_color = Color(.50, .53, .55).linear_to_srgb(); env.fog_sun_scatter = .06; env.fog_sky_affect = .25; env.adjustment_saturation = .94; env.ambient_light_energy = 1.0; sun.light_specular = .08; sun.light_angular_distance = 6.0
+
+## the small hours of 6 June 1944
+func _night() -> void:
+	room = AABB(Vector3(-1200, -60, -700), Vector3(2400, 420, 1400))
+	skym.set_shader_parameter("ni", 1.0); env.fog_density = .0026; env.fog_light_color = Color(.0235, .032, .048).linear_to_srgb(); env.fog_sun_scatter = .05; env.fog_sky_affect = .0; env.adjustment_saturation = .86; env.ambient_light_energy = 1.0; sun.light_angular_distance = .6; sun.light_specular = .5
+	env.volumetric_fog_ambient_inject = .6; cam.far = 1500.0
+var nt := []
+var room := AABB(Vector3(-400, -60, -400), Vector3(800, 200, 800))   # everything that moves stays inside this
+func _lamps() -> void:                                                 # what the logic says about the cloud outside and the lamp by the door
+	var q = hud.o.get("nt"); if not q is Array or q == nt: return
+	nt = q; env.fog_density = q[0]; fire.light_color = Color(q[1], q[2], q[3]); fire.omni_range = 9.0
+	if q[4] > 0: nl = q[4]
+	else: nl = 0.0
+var nl := 0.0
 
 func _launch() -> void:
 	var base := OS.get_executable_path().get_base_dir().path_join("logic")
@@ -348,7 +363,7 @@ func _obj(o: Dictionary) -> void:
 		2, 3:
 			var mm := RenderingServer.multimesh_create()
 			RenderingServer.multimesh_allocate_data(mm, maxi(1, e.cap), RenderingServer.MULTIMESH_TRANSFORM_3D, e.k == 2, e.k == 3)
-			RenderingServer.multimesh_set_mesh(mm, mesh.get_rid()); RenderingServer.multimesh_set_custom_aabb(mm, AABB(Vector3(-400, -60, -400), Vector3(800, 200, 800)))
+			RenderingServer.multimesh_set_mesh(mm, mesh.get_rid()); RenderingServer.multimesh_set_custom_aabb(mm, room)
 			e.mm = mm
 			if e.k == 3:
 				var m: ShaderMaterial = e.mat.duplicate(); e.mat = m
@@ -384,7 +399,7 @@ func _tiers(e: Dictionary) -> void:
 	for j in 3:                                                          # quarter, far, shadows of the near ones
 		var mm := RenderingServer.multimesh_create()
 		RenderingServer.multimesh_allocate_data(mm, maxi(1, e.cap), RenderingServer.MULTIMESH_TRANSFORM_3D, e.k == 2, e.k == 3)
-		RenderingServer.multimesh_set_mesh(mm, L[[0, 1, 0][j]].get_rid()); RenderingServer.multimesh_set_custom_aabb(mm, AABB(Vector3(-400, -60, -400), Vector3(800, 200, 800)))
+		RenderingServer.multimesh_set_mesh(mm, L[[0, 1, 0][j]].get_rid()); RenderingServer.multimesh_set_custom_aabb(mm, room)
 		RenderingServer.multimesh_set_visible_instances(mm, 0)
 		var i := _inst(mm, e); RenderingServer.instance_geometry_set_cast_shadows_setting(i, [RenderingServer.SHADOW_CASTING_SETTING_OFF, RenderingServer.SHADOW_CASTING_SETTING_ON, RenderingServer.SHADOW_CASTING_SETTING_SHADOWS_ONLY][j])
 		e.t.append([mm, i])
@@ -498,7 +513,8 @@ func _frame(b: PackedByteArray) -> void:
 		sun.light_color = Color(f[17], f[18], f[19]).linear_to_srgb(); sun.light_energy = f[20] / PI
 		RenderingServer.global_shader_parameter_set("g_bnc", Vector3(f[21], f[22], f[23]))
 	flash.position = Vector3(f[24], f[25], f[26]); flash.light_energy = f[27] / PI; flash.visible = f[27] > 0.0
-	fire.position = Vector3(f[28], f[29], f[30]); fire.light_energy = f[31] / PI
+	fire.position = Vector3(f[28], f[29], f[30]); fire.light_energy = f[31] / PI if nl == 0.0 else nl
+	if not hud.o.get("nt") == null: _lamps()
 	RenderingServer.global_shader_parameter_set("g_fl", Vector4(f[24], f[25], f[26], f[27]))
 	hud.post(f[32], f[33], f[34], f[35], f[36], f[37], f[38])
 	env.tonemap_exposure = f[42] * expo_k * hud.menu.cfg.bright
@@ -521,7 +537,7 @@ func _frame(b: PackedByteArray) -> void:
 			var cnt := b.decode_u32(p + 4); p += 8
 			if not smoke_mm.is_valid():
 				smoke_mm = RenderingServer.multimesh_create(); RenderingServer.multimesh_allocate_data(smoke_mm, 900, RenderingServer.MULTIMESH_TRANSFORM_3D, true, true)
-				var qm := QuadMesh.new(); geo["smoke"] = qm; RenderingServer.multimesh_set_mesh(smoke_mm, qm.get_rid()); RenderingServer.multimesh_set_custom_aabb(smoke_mm, AABB(Vector3(-400, -60, -400), Vector3(800, 200, 800)))
+				var qm := QuadMesh.new(); geo["smoke"] = qm; RenderingServer.multimesh_set_mesh(smoke_mm, qm.get_rid()); RenderingServer.multimesh_set_custom_aabb(smoke_mm, room)
 				var m := ShaderMaterial.new(); m.shader = _sh("smoke"); mats["smoke"] = m; m.render_priority = 10
 				smoke_inst = RenderingServer.instance_create2(smoke_mm, scen); RenderingServer.instance_geometry_set_material_override(smoke_inst, m.get_rid()); RenderingServer.instance_geometry_set_cast_shadows_setting(smoke_inst, RenderingServer.SHADOW_CASTING_SETTING_OFF)
 			RenderingServer.multimesh_set_buffer(smoke_mm, b.slice(p, p + 900 * 80).to_float32_array()); RenderingServer.multimesh_set_visible_instances(smoke_mm, cnt)

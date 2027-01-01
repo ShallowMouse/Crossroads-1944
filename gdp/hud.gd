@@ -105,7 +105,7 @@ func _level() -> void:
 func _apply() -> void:
 	var play: bool = o.get("hud", false) and not o.get("menu", false) and not o.get("panel", false)
 	menu.update(o); _level()
-	note.visible = play; note.text = o.get("note", ""); bt.text = o.get("bt", ""); bd.text = o.get("bd", "")
+	note.visible = play; note.text = main.pad.words(o.get("note", "")); bt.text = o.get("bt", ""); bd.text = o.get("bd", "")
 	ammo.visible = play and o.get("aids", false); am.text = "%s  %s" % [o.get("am", ""), o.get("rs", "")]; wn.text = "%s\nGrenades %s" % [o.get("wn", ""), o.get("gn", "")]
 	use.visible = play and o.get("use", "") != "" and not main.pad.card; use.text = main.pad.words(o.get("use", "")); bar.size = Vector2(use.size.x * o.get("bar", 0) / 100.0, 5); bar.position = Vector2(0, use.size.y - 5)
 	for c in subs.get_children(): c.queue_free()

@@ -171,5 +171,7 @@ func o_rumble() -> bool:
 
 ## "Hold F to treat his wound" with whatever is really in his hands
 func words(s: String) -> String:
+	if "Press N" in s: s = s.replace("Press N", "Press " + ("D-pad right" if on else hud.menu.keyname("KeyN")))
+	if "Press V" in s: s = s.replace("Press V", "Press " + ("D-pad up" if on else hud.menu.keyname("KeyV")))
 	if not ("Hold F " in s): return s
 	return s.replace("Hold F ", "Hold %s " % (who("use") if on else hud.menu.keyname("KeyF")))

@@ -38,6 +38,12 @@ var goal := {"blur": 0.0, "dim": 1.0, "side": 0.0}
 const ACT := [["KeyW", "Forward"], ["KeyS", "Back"], ["KeyA", "Left"], ["KeyD", "Right"], ["ShiftLeft", "Run, or steady your aim"], ["KeyC", "Crouch"], ["KeyZ", "Lie down"], ["Space", "Climb over"], ["KeyQ", "Lean left"], ["KeyE", "Lean right"], ["KeyR", "Reload"], ["KeyT", "Check ammunition"], ["Digit1", "First weapon"], ["Digit2", "Second weapon"], ["KeyG", "Throw grenade"], ["KeyH", "Throw smoke"], ["KeyF", "Use, treat or pick up"], ["KeyJ", "Take morphine"], ["KeyY", "Drag a wounded man"], ["Tab", "Speak an order"], ["KeyV", "Send the squad"], ["KeyX", "Squad, hold"], ["KeyB", "Squad, follow"], ["KeyN", "Call the mortars"], ["KeyM", "Compass"]]
 ## the battles. Each has its own logic file, map, light and words
 const BT := {
+	"The Drop": {"js": "drop.mjs", "map": "map44", "mus": "m1944", "box": [-118.0, 140.0, -55.1, 196.0], "place": "Over the Cotentin, Normandy. 6 June 1944, 0115.",
+		"go": "Jump into Normandy", "hint": "6 June 1944, a quarter past one in the morning. Jump with the 506th, land alone in the wrong place, and find your squad in the dark.",
+		"head": "The night drop", "brief": "The 2nd Battalion, 506th is to land west of Sainte-Marie-du-Mont. Cloud and flak will see to it that you do not. One click of the cricket asks who is there, and two clicks is a friend. Anyone without a cricket gets Flash, and answers Thunder.",
+		"obj": ["Jump, and find your squad in the dark", "Bring them to the crossroads by the church"],
+		"end": "No longer alone", "endt": "You have part of a squad again, and some of the Eighty-second with it. It is still dark. Somewhere to the south is Carentan.",
+		"way": [[[-112, 6], [-84, 4], [-58, 2]], [[-36, 14], [34, 52], [88, 128]]], "aim": [[-44, 2], [104, 146]], "num": [[-20, 110], [-130, -30]], "hold": -1},
 	"Carentan": {"js": "core.mjs", "map": "map", "mus": "m1944", "box": [-118.0, 104.0, -132.0, 84.0], "place": "Carentan, Normandy. 12 June 1944.",
 		"go": "Fight for Carentan", "hint": "June 1944. Take the junction with the 506th, street by street, and hold it against the counter-attack.",
 		"head": "The road junction", "brief": "The 506th comes down the road from Auvers at first light. The junction outside Carentan has to be ours, and stay ours. If you fall, the next man carries on.",
@@ -98,7 +104,7 @@ class MapView extends Control:
 		for i in 9: draw_rect(r.grow(3 + i * 5).grow_individual(0, -6, 0, 8), Color(0, 0, 0, .055))
 		draw_texture_rect(tx, r, false); draw_rect(r, Color(.05, .05, .02, .16))
 		var k := size.x / 1000.0
-		for i in 4:
+		for i in AIM.size():
 			if ph >= 0 and i != ph: continue
 			var s := (t - .5 - i * .75) if ph < 0 else t - .3
 			var strong := hot < 0 or hot == i
@@ -359,12 +365,12 @@ func _title() -> void:
 
 func _main() -> void:
 	var n := _name(118); n.position = Vector2(114, 92); hold.add_child(n)
-	var L: Array = [[BT["Carentan"].go, func(): battle("Carentan"), BT["Carentan"].hint], [BT["Le Quesnoy"].go, func(): battle("Le Quesnoy"), BT["Le Quesnoy"].hint], ["Settings", func(): back_to = "main"; show_("settings"), "Picture, sound, controls and your microphone."]]
+	var L: Array = [[BT["The Drop"].go, func(): battle("The Drop"), BT["The Drop"].hint], [BT["Carentan"].go, func(): battle("Carentan"), BT["Carentan"].hint], [BT["Le Quesnoy"].go, func(): battle("Le Quesnoy"), BT["Le Quesnoy"].hint], ["Settings", func(): back_to = "main"; show_("settings"), "Picture, sound, controls and your microphone."]]
 	var v := VBoxContainer.new(); v.position = Vector2(120, 430); v.add_theme_constant_override("separation", 4); hold.add_child(v); var it: Array = []
 	for q in L: var i := Item.new(self, q[0], q[1], q[2]); v.add_child(i); it.append(i)
 	var u: Item = Item.new(self, "Update", hud.upd.press, ""); u.name = "upd"; v.add_child(u); it.append(u); hud.upd.item = u; hud.upd.paint()
 	var x := Item.new(self, "Quit", func(): get_tree().quit(), "Leave the game."); v.add_child(x); it.append(x)
-	_dress(des, b5, 22, BONE, 520); des.position = Vector2(122, 790); hold.add_child(des); _enter([n] + it + [des]); it[0].grab_focus.call_deferred()
+	_dress(des, b5, 22, BONE, 520); des.position = Vector2(122, 862); hold.add_child(des); _enter([n] + it + [des]); it[0].grab_focus.call_deferred()
 
 func _brief() -> void:
 	var mv := MapView.new(); mv.m = self; mv.size = Vector2(900, 876); mv.position = Vector2(908, 92); mv.pivot_offset = mv.size / 2; mv.rotation = deg_to_rad(1.1); hold.add_child(mv)
@@ -372,7 +378,7 @@ func _brief() -> void:
 	var t := _t(bt().head, st, 74); t.position = Vector2(116, 72); hold.add_child(t)
 	var d := _t(bt().brief, b5, 22, DIM, 700); d.position = Vector2(120, 172); hold.add_child(d)
 	var ob := VBoxContainer.new(); ob.position = Vector2(120, 290); ob.add_theme_constant_override("separation", 6); hold.add_child(ob)
-	for i in 4:
+	for i in bt().obj.size():
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 20); h.mouse_filter = MOUSE_FILTER_STOP; var num := _t(str(i + 1), st, 32, RED.lightened(.12) if i != bt().hold else BLUE.lightened(.42)); num.custom_minimum_size.x = 26; h.add_child(num)
 		h.add_child(_t(bt().obj[i], b5, 23)); h.mouse_entered.connect(func(): mv.hot = i); h.mouse_exited.connect(func(): mv.hot = -1); ob.add_child(h)
 	var g := Control.new(); g.position = Vector2(120, 486); g.size = Vector2(700, 236); hold.add_child(g); var im := TextureRect.new(); im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; im.position = Vector2(0, 0); im.size = Vector2(700, 160); g.add_child(im)
@@ -423,8 +429,10 @@ func _end() -> void:
 		var h := PanelContainer.new(); h.add_theme_stylebox_override("panel", _flat(Color(BONE, .05), 22, 9)); var x := HBoxContainer.new(); var n := _t(str(q[0]), b5, 24, DIM); n.size_flags_horizontal = SIZE_EXPAND_FILL; x.add_child(n); x.add_child(_t(str(q[1]), b6, 28)); h.add_child(x); var mg := MarginContainer.new(); mg.add_theme_constant_override("margin_bottom", 4); mg.add_child(h); g.add_child(mg); r.append(mg)
 	var mv := MapView.new(); mv.m = self; mv.size = Vector2(700, 681); mv.position = Vector2(1096, 176); mv.pivot_offset = mv.size / 2; mv.rotation = deg_to_rad(1.3); hold.add_child(mv)
 	var v := HBoxContainer.new(); v.position = Vector2(120, 884); hold.add_child(v); var c := Item.new(self, "Full report", func(): _report("end"), "", 34); var a := Item.new(self, "Fight again", func(): main.tell({"click": "again"}), "", 34); var b := Item.new(self, "Main menu", func(): main.tell({"click": "tomenu"}), "", 34)
-	for i in [c, a, b]: i.custom_minimum_size.x = 290; v.add_child(i)
-	_enter([t, d, mv] + r + [c, a, b], .3, .09); c.grab_focus.call_deferred()
+	var L: Array = [c, a, b]
+	if cfg.battle == "The Drop": L[1] = Item.new(self, "On to Carentan", func(): battle("Carentan"), "", 34)
+	for i in L: i.custom_minimum_size.x = 290; v.add_child(i)
+	_enter([t, d, mv] + r + L, .3, .09); (L[1] if cfg.battle == "The Drop" else c).grab_focus.call_deferred()
 
 ## the whole record: each stage, then what became of every man who served under you
 func _report(from: String) -> void:

@@ -231,7 +231,7 @@ A=D+'a';
 if os.path.islink(A):os.unlink(A)
 shutil.rmtree(A,ignore_errors=True);os.makedirs(A)
 for f in os.listdir('fps/a'):
-    if f.endswith('.bin') or f in('nav.js','cellar.mp3','crowd18.mp3'):shutil.copy('fps/a/'+f,A)
+    if f.endswith('.bin') or f in('nav.js','cellar.mp3','crowd18.mp3','drop44.mp3'):shutil.copy('fps/a/'+f,A)
 shutil.copytree('fps/a/sa',A+'/sa');p=A+'/sa/world-Bk9sEgRW.js';w=open(p).read()
 for k in('workletUrl','ambisonicWorkletUrl'):
     assert f'addModule({k})' in w;w=w.replace(f'addModule({k})',f'addModule(decodeURIComponent({k}.pathname).replace(/^\\/([A-Za-z]:)/,"$1"))')
