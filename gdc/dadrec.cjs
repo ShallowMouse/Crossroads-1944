@@ -1,0 +1,5 @@
+// records the story's lines: node dadrec.cjs lines.json outdir
+const fs=require('fs'),path=require('path'),S=require('sherpa-onnx-node'),D=path.join(__dirname,'tts'),f=n=>path.join(D,n);
+(async()=>{const tts=await S.OfflineTts.createAsync({model:{supertonic:{durationPredictor:f('duration_predictor.int8.onnx'),textEncoder:f('text_encoder.int8.onnx'),vectorEstimator:f('vector_estimator.int8.onnx'),vocoder:f('vocoder.int8.onnx'),ttsJson:f('tts.json'),unicodeIndexer:f('unicode_indexer.bin'),voiceStyle:f('voice.bin')},numThreads:2,provider:'cpu'},maxNumSentences:1});
+const L=JSON.parse(fs.readFileSync(process.argv[2])),o=process.argv[3];console.log('speakers',tts.numSpeakers,tts.sampleRate);
+for(const l of L){const a=await tts.generateAsync({text:l.t,enableExternalBuffer:false,generationConfig:new S.GenerationConfig({sid:l.sid,speed:l.sp||.92,numSteps:l.st||16,extra:{lang:l.lang||'en'}})});S.writeWave(path.join(o,l.n+'.wav'),{samples:Float32Array.from(a.samples),sampleRate:a.sampleRate});console.log(l.n,(a.samples.length/a.sampleRate).toFixed(1))}})();

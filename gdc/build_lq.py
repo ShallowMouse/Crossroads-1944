@@ -290,4 +290,13 @@ r("if(P.mag[P.w]==0&&P.w=='garand'){snd('ping'","if(false){snd('ping'")
 
 # hours pass between the stages: the section comes up and forms on you before the next one
 r("$('use').hidden=true;setPhase(G.ph+1)}","$('use').hidden=true;document.body.classList.add('blk');setPhase(G.ph+1);later(.15,regroup);later(1.1,()=>document.body.classList.remove('blk'))}\nfunction regroup(){const me=regAt(P.p.x,P.p.z),q=covers.filter(c=>!c.up&&hypot(c.x-P.p.x,c.z-P.p.z)<20&&hypot(c.x-P.p.x,c.z-P.p.z)>1.6&&regOf(c)==me).sort(()=>Math.random()-.5);let k=0;for(const s of soldiers){if(!fitUS(s))continue;if(regAt(s.x,s.z)==me&&hypot(s.x-P.p.x,s.z-P.p.z)<26&&!s.vt&&s.y>-1)continue;let c=q.pop(),x,z;if(c&&!soldiers.some(o=>o!==s&&!o.dead&&hypot(o.x-c.x,o.z-c.z)<1.1)){x=c.x;z=c.z}else{c=null;[x,z]=snap(P.p.x+sin(k*2.4)*RR(3,7),P.p.z+cos(k*2.4)*RR(3,7));if(regAt(x,z)!=me){x=P.p.x+rnd(1.2);z=P.p.z+rnd(1.2)}}k++;s.vt=null;s.x=x;s.z=z;s.y=floorAt(x,z,H(x,z)+.6);s.path.length=0;s.st='hide';s.t=RR(.5,2);s.sup=0;s.cv=c?{...c,fx:c.x,fz:c.z}:null;s.low=c?c.low:true;s.fs=null}for(const L of LAD)if(L.who&&!L.who.vt)L.who=null}")
+s+="""
+/* ---------- as his father told it ----------
+   The wall, the ladder and the little bridge are always there. The rest is never the same twice: how many there were, where they stood, what time it was, how thick the fog. */
+if(process.env.CR_MEM){let a=+process.env.CR_MEM*7919>>>0;const r=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},q=(x,y)=>x+(y-x)*r();
+ const at=(x,z,d)=>{const y=H(x,z);for(let i=0;i<40;i++){const X=x+q(-d,d),Z=z+q(-d,d);if(inside(X,Z,3)&&free(X,Z)&&abs(H(X,Z)-y)<.9)return[X,Z]}return[x,z]},hr=q(-3.6,.2);
+ [['The wall','He was never sure how many of them there were.'],['Another wall','Or the same one twice.'],['The little bridge','He could have drawn it for you.'],['A street','He never learned the name of it.']].forEach((t,i)=>{PH[i].t=t[0];PH[i].d=t[1];PH[i].hr+=hr;
+  const e=[];for(const o of PH[i].e){const[x,z,g]=o;if(g=='mg'){const p=at(x,z,2.5);e.push([p[0],p[1],g,...o.slice(3)]);continue}if(r()<.22)continue;const n=r()<.24?2:1;for(let k=0;k<n;k++){const p=at(x,z,9);e.push([p[0],p[1],g,...o.slice(3)])}}PH[i].e=e});
+ G.nt=[q(.0095,.0185),1,.54,.21,0,1];G.MEM=1}
+"""
 open(D+'quesnoy.mjs','w').write(s);print('quesnoy',len(s))

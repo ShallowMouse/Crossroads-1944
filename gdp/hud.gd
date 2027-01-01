@@ -27,6 +27,7 @@ var use := Label.new()
 var bar := ColorRect.new()
 var stat := Label.new()
 var menu
+var story
 var lvl: ProgressBar
 var lvt: Label
 var hm_t := 0.0
@@ -79,6 +80,7 @@ func _ready() -> void:
 	_lab(stat, b5, 16); stat.position = Vector2(12, 8); root.add_child(stat)
 	upd = load("res://updater.gd").new(); upd.hud = self; add_child(upd)
 	menu = load("res://menu.gd").new(); menu.hud = self; root.add_child(menu)
+	story = load("res://story.gd").new(); root.add_child(story); story.setup(self)
 	state({"mode": "load"})
 
 func options() -> void: menu.devices()

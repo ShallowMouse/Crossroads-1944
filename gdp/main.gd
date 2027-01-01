@@ -57,7 +57,8 @@ func _ready() -> void:
 	if ClassDB.class_exists("LatencyUpscaling") or Engine.has_singleton("LatencyUpscaling"):
 		dlss = Engine.get_singleton("LatencyUpscaling")
 	srv.listen(0, "127.0.0.1")
-	if hud.menu.cfg.battle == "Le Quesnoy": _dull()
+	if hud.menu.cfg.battle in ["Le Quesnoy", "Memory"]: _dull()
+	if hud.menu.cfg.battle == "Memory": env.adjustment_saturation = .60; env.adjustment_contrast *= .95
 	elif hud.menu.cfg.battle == "The Drop": _night()
 	water.setup(env)
 	snd.mus.stream = load("res://mu/%s.ogg" % hud.menu.bt().mus)
@@ -107,6 +108,8 @@ func _launch() -> void:
 	if OS.has_environment("CR_LOGIC"):
 		js = OS.get_environment("CR_LOGIC"); exe = "node"
 	if OS.has_environment("CR_TEST"): add_child(load("res://test.gd").new())
+	if hud.menu.bt().has("mem"): OS.set_environment("CR_MEM", str(randi() % 1000000 + 1))
+	else: OS.unset_environment("CR_MEM")
 	pid = OS.create_process(exe, [js, str(srv.get_local_port())])
 	if pid <= 0: hud.fatal("The game's logic could not start.\n" + exe)
 

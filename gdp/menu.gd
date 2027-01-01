@@ -27,7 +27,7 @@ var load_t := "Loading"
 var load_p := 0.0
 var binding = null
 var picker = null
-var cfg := {"mode": "Fullscreen", "res": "Your screen", "vsync": "On", "cap": "Off", "fov": 62.0, "bright": 1.0, "psens": 1.0, "dead": .12, "pinv": "Off", "rumble": "On", "sticks": "Normal", "trig": "Normal", "glyph": "Auto", "lay": "Default", "pad": "Any", "mus": .6, "duck": "On", "battle": "Carentan"}
+var cfg := {"mode": "Fullscreen", "res": "Your screen", "story": 0, "told": false, "vsync": "On", "cap": "Off", "fov": 62.0, "bright": 1.0, "psens": 1.0, "dead": .12, "pinv": "Off", "rumble": "On", "sticks": "Normal", "trig": "Normal", "glyph": "Auto", "lay": "Default", "pad": "Any", "mus": .6, "duck": "On", "battle": "Carentan"}
 var binds := {}
 var des := Label.new()
 var dtt := Label.new()
@@ -62,7 +62,8 @@ const BT := {
 		"obj": ["Get up the lane", "Clear the hamlet", "Follow them to the far end", "Hold it when they come back"],
 		"end": "You held it", "endt": "Nobody will remember the name of this place. Make new ground from the briefing and it will be somewhere else.",
 		"way": [[], [], [], []], "aim": [[0, 0], [0, 0], [0, 0], [0, 0]], "num": [[40, -40], [-110, 30], [40, 60], [60, -60]], "hold": 3}}
-func bt() -> Dictionary: return BT.get(cfg.battle, BT["Carentan"])
+const MEM := {"place": "As he told it.", "go": "", "head": "As he told it", "brief": "", "end": "", "endt": "", "mem": true}
+func bt() -> Dictionary: return BT["Le Quesnoy"].merged(MEM, true) if cfg.battle == "Memory" else BT.get(cfg.battle, BT["Carentan"])
 ## the other battle needs its own ground and its own men, so the old ones are cleared away and the new ones loaded in their place, in the same window
 ## the builder's check that changing battle really brings the game back
 func _swaptest() -> void:
@@ -341,7 +342,7 @@ func show_(s: String) -> void:
 		"settings": main.tell({"dev": 1}); _settings()
 		"pause": _pause()
 		"dead": _dead()
-		"end": _end()
+		"end": _end() if cfg.battle != "Memory" else hud.story.over()
 	_foot()
 
 func _foot() -> void:
@@ -387,6 +388,7 @@ func loaded() -> void:
 	ready_ = true; load_p = 1.0
 	await get_tree().create_timer(.35).timeout
 	if now == "load" and main.again_: printerr("SWITCHED ready ", cfg.battle)
+	if now == "load" and main.again_ and not OS.has_environment("CR_TEST") and hud.story.telling(): hud.story.opened(); return
 	if now == "load": show_("brief" if main.again_ or "brief" in OS.get_cmdline_user_args() else "title"); if OS.has_environment("CR_TEST"): return
 func fatal(t: String) -> void:
 	bad = t; if now != "load": show_("load")
@@ -399,9 +401,11 @@ func _title() -> void:
 
 func _main() -> void:
 	var n := _name(118); n.position = Vector2(114, 92); hold.add_child(n)
-	var L: Array = [[BT["The Drop"].go, func(): battle("The Drop"), BT["The Drop"].hint], [BT["Carentan"].go, func(): battle("Carentan"), BT["Carentan"].hint], [BT["New ground"].go, func(): battle("New ground"), BT["New ground"].hint], [BT["Le Quesnoy"].go, func(): battle("Le Quesnoy"), BT["Le Quesnoy"].hint], ["Settings", func(): back_to = "main"; show_("settings"), "Picture, sound, controls and your microphone."]]
+	var ch := clampi(int(cfg.story), 0, hud.story.CH.size() - 1); var pick := func(k): cfg.told = false; battle(k)
+	var L: Array = [["Begin the story" if ch == 0 else "Go on with the story", func(): hud.story.begin(ch), "June 1944, and what his father told him about the other one." if ch == 0 else "Carry on from where you left it."], [BT["The Drop"].go, func(): pick.call("The Drop"), BT["The Drop"].hint], [BT["Carentan"].go, func(): pick.call("Carentan"), BT["Carentan"].hint], [BT["New ground"].go, func(): pick.call("New ground"), BT["New ground"].hint], [BT["Le Quesnoy"].go, func(): pick.call("Le Quesnoy"), BT["Le Quesnoy"].hint], ["Settings", func(): back_to = "main"; show_("settings"), "Picture, sound, controls and your microphone."]]
 	var v := VBoxContainer.new(); v.position = Vector2(120, 430); v.add_theme_constant_override("separation", 4); hold.add_child(v); var it: Array = []
 	for q in L: var i := Item.new(self, q[0], q[1], q[2]); v.add_child(i); it.append(i)
+	if ch > 0: var rs := Item.new(self, "Start the story again", func(): hud.story.begin(0), "Back to the aircraft."); v.add_child(rs); it.append(rs)
 	var u: Item = Item.new(self, "Update", hud.upd.press, ""); u.name = "upd"; v.add_child(u); it.append(u); hud.upd.item = u; hud.upd.paint()
 	var x := Item.new(self, "Quit", func(): get_tree().quit(), "Leave the game."); v.add_child(x); it.append(x)
 	_dress(des, b5, 22, BONE, 520); des.position = Vector2(122, 862); hold.add_child(des); _enter([n] + it + [des]); it[0].grab_focus.call_deferred()
@@ -417,7 +421,7 @@ func _brief() -> void:
 		h.add_child(_t(bt().obj[i], b5, 23)); h.mouse_entered.connect(func(): mv.hot = i); h.mouse_exited.connect(func(): mv.hot = -1); ob.add_child(h)
 	var g := Control.new(); g.position = Vector2(120, 486); g.size = Vector2(700, 236); hold.add_child(g); var im := TextureRect.new(); im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; im.position = Vector2(0, 0); im.size = Vector2(700, 160); g.add_child(im)
 	var gt := _t("", b5, 20, DIM, 700); gt.position = Vector2(0, 168); g.add_child(gt)
-	var gk := func(k): return "SMLE" if cfg.battle == "Le Quesnoy" else k
+	var gk := func(k): return "SMLE" if cfg.battle in ["Le Quesnoy", "Memory"] else k
 	var set_gun := func(k0: String): var k: String = gk.call(k0); im.texture = load("res://tx/gun_%s.png" % GUN[k][0]); gt.text = GUN[k][2]; im.modulate.a = 0; im.position.x = 30; var w := create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); w.tween_property(im, "modulate:a", 1.0, .25); w.tween_property(im, "position:x", 0.0, .35)
 	var S: Dictionary = main.st.S; var rows := VBoxContainer.new(); rows.position = Vector2(120, 734); rows.size.x = 700; rows.custom_minimum_size.x = 700; rows.add_theme_constant_override("separation", 0); hold.add_child(rows)
 	var a := _row("You carry", "pick", S.arm, func(v): js("arm", v); set_gun.call(v)); a.opts = main.st.OPT.arm; a.show_ = func(v): return GUN[gk.call(v)][1]
@@ -466,9 +470,10 @@ func _end() -> void:
 	var mv := MapView.new(); mv.m = self; mv.size = Vector2(700, 681); mv.position = Vector2(1096, 176); mv.pivot_offset = mv.size / 2; mv.rotation = deg_to_rad(1.3); hold.add_child(mv)
 	var v := HBoxContainer.new(); v.position = Vector2(120, 884); hold.add_child(v); var c := Item.new(self, "Full report", func(): _report("end"), "", 34); var a := Item.new(self, "Fight again", func(): main.tell({"click": "again"}), "", 34); var b := Item.new(self, "Main menu", func(): main.tell({"click": "tomenu"}), "", 34)
 	var L: Array = [c, a, b]
-	if cfg.battle == "The Drop": L[1] = Item.new(self, "On to Carentan", func(): battle("Carentan"), "", 34)
+	var fwd: bool = hud.story.more(); if fwd: L[1] = Item.new(self, "Go on", hud.story.next, "", 34)
+	elif cfg.battle == "The Drop": L[1] = Item.new(self, "On to Carentan", func(): battle("Carentan"), "", 34)
 	for i in L: i.custom_minimum_size.x = 290; v.add_child(i)
-	_enter([t, d, mv] + r + L, .3, .09); (L[1] if cfg.battle == "The Drop" else c).grab_focus.call_deferred()
+	_enter([t, d, mv] + r + L, .3, .09); (L[1] if fwd or cfg.battle == "The Drop" else c).grab_focus.call_deferred()
 
 ## the whole record: each stage, then what became of every man who served under you
 func _report(from: String) -> void:
