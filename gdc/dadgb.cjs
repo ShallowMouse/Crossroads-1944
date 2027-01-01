@@ -1,0 +1,4 @@
+// records the father's lines in a British voice: node dadgb.cjs modeldir lines.json outdir   (Kokoro 82M v1.0, Apache 2.0)
+const fs=require('fs'),path=require('path'),S=require('sherpa-onnx-node'),M=process.argv[2],f=n=>path.join(M,n);
+const tts=new S.OfflineTts({model:{kokoro:{model:f('model.onnx'),voices:f('voices.bin'),tokens:f('tokens.txt'),dataDir:f('espeak-ng-data'),dictDir:f('dict'),lexicon:f('lexicon-gb-en.txt'),lang:'en-gb'},numThreads:2,provider:'cpu'},maxNumSentences:1});
+console.log(tts.numSpeakers,tts.sampleRate);for(const l of JSON.parse(fs.readFileSync(process.argv[3]))){const a=tts.generate({text:l.t,sid:l.sid,speed:l.sp,enableExternalBuffer:false});S.writeWave(path.join(process.argv[4],l.n+'.wav'),{samples:Float32Array.from(a.samples),sampleRate:a.sampleRate});console.log(l.n,(a.samples.length/a.sampleRate).toFixed(1))}

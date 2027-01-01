@@ -1,10 +1,56 @@
 [
-{"n":"h1","sid":5,"sp":0.95,"t":"There was a ladder against the church at Beuzeville. Somebody had been mending the roof when the war got in the way. I stood and looked at it longer than I should have. My father could never walk past a ladder."},
-{"n":"d0","sid":7,"sp":0.86,"t":"You want to hear about the wall. Everybody wants to hear about the wall. Well. It was a ladder, son. One ladder, and a whole town sitting up there behind it."},
-{"n":"d1","sid":7,"sp":0.86,"t":"There was fog. Maybe there was fog. There is now, whenever I think about it."},
-{"n":"d2","sid":7,"sp":0.86,"t":"Then there was another wall. Or it was the same wall twice. I've told it both ways."},
-{"n":"d3","sid":7,"sp":0.86,"t":"The last one, the ladder only reached from a little stone bridge. Now that part's true. I could draw you that bridge."},
-{"n":"d4","sid":7,"sp":0.86,"t":"And then we were in. A street. Some doors. I never did learn the name of it. There were people down in the cellars, and they'd been waiting four years."},
-{"n":"d5","sid":7,"sp":0.86,"t":"They came out and kissed us. I had mud up to here. I don't think I've been looked at like that since. Your mother says I ought to start with that part."},
-{"n":"h2","sid":5,"sp":0.95,"t":"He always stopped there. If you asked him who was on the ladder before him, he would go out and see to the garden. It was getting light. Somebody said Carentan was south of us, so we picked up our things."}
+{
+"n": "h1",
+"sid": 5,
+"sp": 0.95,
+"t": "There was a ladder against the church at Beuzeville. Somebody had been mending the roof when the war got in the way. I stood and looked at it longer than I should have. My father could never walk past a ladder."
+},
+{
+"n": "d0",
+"sid": 27,
+"sp": 0.84,
+"t": "You want to hear about the wall. Everybody wants to hear about the wall. Well. It was a ladder, son. One ladder, and a whole town sitting up there behind it.",
+"voice": "kokoro bm_lewis"
+},
+{
+"n": "d1",
+"sid": 27,
+"sp": 0.84,
+"t": "There was fog. Maybe there was fog. There is now, whenever I think about it.",
+"voice": "kokoro bm_lewis"
+},
+{
+"n": "d2",
+"sid": 27,
+"sp": 0.84,
+"t": "Then there was another wall. Or it was the same wall twice. I've told it both ways.",
+"voice": "kokoro bm_lewis"
+},
+{
+"n": "d3",
+"sid": 27,
+"sp": 0.84,
+"t": "The last one, the ladder only reached from a little stone bridge. Now that part's true. I could draw you that bridge.",
+"voice": "kokoro bm_lewis"
+},
+{
+"n": "d4",
+"sid": 27,
+"sp": 0.84,
+"t": "And then we were in. A street. Some doors. I never did learn the name of it. There were people down in the cellars, and they'd been waiting four years.",
+"voice": "kokoro bm_lewis"
+},
+{
+"n": "d5",
+"sid": 27,
+"sp": 0.84,
+"t": "They came out and kissed us. I had mud up to here. I don't think I've been looked at like that since. Your mother says I ought to start with that part.",
+"voice": "kokoro bm_lewis"
+},
+{
+"n": "h2",
+"sid": 5,
+"sp": 0.95,
+"t": "He always stopped there. If you asked him who was on the ladder before him, he would go out and see to the garden. It was getting light. Somebody said Carentan was south of us, so we picked up our things."
+}
 ]
