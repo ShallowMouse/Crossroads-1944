@@ -388,7 +388,7 @@ r("const a=Math.random()*7,r=RR(10,24),n=2+Math.random()*3|0;","const A_=PH[G.ph
 r("shell(clamp(P.p.x+cos(a)*r+rnd(6),XB[0]+3,XB[1]-3),clamp(P.p.z+sin(a)*r+rnd(6),ZB[0]+3,ZB[1]-3),'none',.95)","shell(clamp(cx+rnd(7),XB[0]+3,XB[1]-3),clamp(cz+rnd(7),ZB[0]+3,ZB[1]-3),'none',.95)")
 # where a man goes, and when
 r("function anchor(s){if(s.f=='us'){","function anchor(s){if(s.tk&&G.mode=='play')return[s.tk.x,s.tk.z,s.tk.r];if(s.f=='us'){")
-r("if(!(s.kn&&s.kn.size)&&G.t-(G.lastShot??-99)>6)return true;let n=0;","if(!(s.kn&&s.kn.size)&&G.t-(G.lastShot??-99)>6)return true;const pl_=s.gr?.p;if(pl_&&s.tk){if(s.tk.m=='base'){if(hypot(s.x-s.tk.x,s.z-s.tk.z)<s.tk.r+2)return false}else if(pl_.mvS?.has(s)){if(pl_.go)return true;return(s.mvW=(s.mvW||0)+1)>9&&!(s.mvW=0)}else return false}let n=0;")
+r("if(!(s.kn&&s.kn.size)&&G.t-(G.lastShot??-99)>6)return true;let n=0;","if(!(s.kn&&s.kn.size)&&G.t-(G.lastShot??-99)>6)return true;const pl_=s.grp?.p;if(pl_&&s.tk){if(s.tk.m=='base'){if(hypot(s.x-s.tk.x,s.z-s.tk.z)<s.tk.r+2)return false}else if(pl_.mvS?.has(s)){if(pl_.go)return true;return(s.mvW=(s.mvW||0)+1)>9&&!(s.mvW=0)}else return false}let n=0;")
 r("case'plan':{still();if(!mayMove(s))","case'plan':{still();{const F=form_(s);if(F){s.cv=null;s.hs=null;s.form=1;s.fmT=1;s.path=pathS(s,F[0],F[1]);s.low=true;s.st='run';s.t=9;s.cyc=0;s.dash=0;break}s.form=0}if(!mayMove(s))")
 r("case'run':{s.crT=.12;const q=s.path[0];","case'run':{s.crT=.12;if(s.form&&(s.fmT-=dt)<0){s.fmT=RR(.6,1);const F=form_(s);if(F){s.path=pathS(s,F[0],F[1]);s.t=9}else if(s.kn?.size||G.t-(G.lastShot??-99)<2){s.form=0;s.st='plan';s.t=0;break}}const q=s.path[0];")
 r("case'hide':{still();s.crT=1;aim=.25;face=T_;","case'hide':{still();s.crT=1;aim=.25;face=T_;if(!T_&&s.form&&G.hd!==undefined&&s.wtc!==undefined&&quiet_(s)){const a_=G.hd+s.wtc;face=[s.x+sin(a_)*5,s.z+cos(a_)*5];s.crT=P.spd>.5?.3:.62;aim=.1;if(form_(s)){s.st='plan';s.t=0;break}}")
@@ -409,6 +409,20 @@ r(" pr('trunk',-49,1.5,.5,1.3,",""" /* by every door and wall */HOUSES.forEach((
 i=s.index("/* places a soldier can shelter: beside low walls");s=s[:i]+"/*L44*/"+open('/home/claude/gdc/live44.js').read()+"/*L44*/\n"+s[i:]
 r("if(G.mode=='play')stepNerve(dt);","if(G.mode=='play')stepNerve(dt);stepHens(dt);")
 
+# ---------- hand to hand, houses, rifle grenades
+r("/* something to get over straight in front:",open('/home/claude/gdc/melee.js').read()+"/* something to get over straight in front:")
+r("if(hurtStates(s,dt)){s.tchk=.2;return}","if(hurtStates(s,dt)){s.tchk=.2;s.mel=s.chg=null;s.og=max(0,(s.og||0)-dt*3);return}if(melee_(s,dt)||house_(s,dt)){gaze_(s,dt);return}")
+r("this.gp.copy(a1).lerp(a0,pa);","this.gp.copy(a1).lerp(a0,pa);onGuard(this,F,L,R_,che,gd,dt);")
+r("+.18*k+this.fo*.85;","+.18*k+this.fo*.85+(this.og||0)*(.10+(this.mel?.34*(ss(.2,.36,this.mel.u)-ss(.55,.92,this.mel.u)):0));")
+r("  else if(this.bolt>0&&this.bolt<.85&&","  else if(this.armed!==false&&this.bfx>0){/* the left hand brings it up from the belt and seats it */const u=1-this.bfx/1.6,w=ss(.25,.5,u);j[7].copy(j[0]).addScaledVector(L,.16).addScaledVector(F,.06).lerp(t1.copy(this.gp).addScaledVector(gd,.52),w*(1-ss(.9,1,u)))}\n  else if(this.bolt>0&&this.bolt<.85&&")
+r("setPosition(this.gp);g.setMatrixAt(i-1,M4)}","setPosition(this.gp);g.setMatrixAt(i-1,M4);const by=BYM[this.gun];if(by&&by.count<40&&hasBay(this))by.setMatrixAt(by.count++,M4)}")
+r("function drawSoldiers(){","function drawSoldiers(){for(const k in BYM)BYM[k].count=0;")
+r("for(const k in GM){GM[k].count=ix[k]||0;","for(const k in BYM)BYM[k].instanceMatrix.needsUpdate=true;for(const k in GM){GM[k].count=ix[k]||0;")
+r("g.swap(s.gun);g.am=s.am;","g.swap(s.gun);{const b=g.obj.children.find(c=>c.name=='by_'+s.gun);if(b)b.visible=hasBay(s)}g.am=s.am;")
+r("if(s.f=='de'&&G.mode=='play'&&hypot(P.p.x-s.x,P.p.z-s.z)<9){s.fold=0;s.st='yield'}","if(s.f=='de'&&G.mode=='play'&&(hypot(P.p.x-s.x,P.p.z-s.z)<9||soldiers.some(q=>q.f=='us'&&!q.dead&&!q.out&&!q.rd&&hypot(q.x-s.x,q.z-s.z)<7))){s.fold=0;s.st='yield'}")
+r(" if(B){s.graze=false;stab=true;"," if(B&&s.st!='yield'&&turned(s,{x:P.p.x,z:P.p.z,pl:1})){snd('clack',at,1,.75);snd('clank',at,.9,.8);P.stH=0;P.shake=max(P.shake,.5);if(!s.mel&&Math.random()<.6)stab_(s,pl,hasBay(s));return note('He knocked it aside')}\n if(B){s.graze=false;stab=true;")
+r("(s.gr??=2),L=l","(s.gre??=2),L=l");r("return ans(rep,s);s.gr--;","return ans(rep,s);s.gre--;")
+
 # ---------- nobody pops in or out of sight ----------
 JA_=open('/home/claude/gdc/arrive.js').read();i=s.index("function spawn(l,o={}){");s=s[:i]+JA_+s[i:]
 r("s.home={x:up.x,z:up.z};soldiers.push(s);continue}","s.home={x:up.x,z:up.z};if(arrive(s))soldiers.push(s);continue}")
@@ -425,7 +439,7 @@ r("if(byP){G.kills++;mark(true)}","if(byP){G.kills++;s.kBy=G.t;mark(s.dead)}")
 r("s.vw=0;if(!r||","s.vw=0;if(s.dead||!r||")
 r("function speakNow(s,key,o,L,buf,at,dur,env){","function speakNow(s,key,o,L,buf,at,dur,env){if(s.dead)return;")
 # ---------- a fuller Norman house (hq/furn44.py), and where the height map lies
-r("'prop.bin','furn.bin']","'prop.bin','furn.bin','furn44.bin','yard44.bin','garand.bin',...['thompson','carbine','m1911','kar98k','mp40','mg42','m1919','bazooka','mk2','m1bay'].map(n=>`w_${n}.bin`)/*W44*/]")
+r("'prop.bin','furn.bin']","'prop.bin','furn.bin','furn44.bin','yard44.bin','garand.bin',...['thompson','carbine','m1911','kar98k','mp40','mg42','m1919','bazooka','mk2','m1bay','s8498'].map(n=>`w_${n}.bin`)/*W44*/]")
 r("post:[.11,1.12,.11]};","post:[.11,1.12,.11],litclos:[2.11,2.04,1.29],ltable:[2.44,.76,.82],meal:[.84,.28,.46],copper:[1.02,.38,.14],clog:[.24,.10,.34],canne:[.38,.44,.34],logs:[.78,.42,.42],coats:[.98,1.10,.20],blind:[1.06,.50,.06],mary:[.13,.23,.13],broom:[.22,1.38,.18],tonneau:[.74,.90,.80]};")
 r("bx(HS.rooms?'flag':'wood',0,-.02,0,w-.2,.18,d-.2,{f});","bx(HS.rooms?'flag':'wood',0,-.02,0,w-.2,.18,d-.2,{f,c:HS.rooms&&hi%5<3?['#cbae9c','#c4a591','#d0b3a2'][hi%3]:undefined});")
 r("if(kind=='kitchen'){const m=mid('table',Q_()<.5?0:PI/2);","if(kind=='kitchen'){/* no box bed: those belong to Brittany */let T0='ltable',m=Q_()<.6?mid('ltable',Q_()<.5?0:PI/2,70):null;if(!m){T0='table';m=mid('table',Q_()<.5?0:PI/2)}")
