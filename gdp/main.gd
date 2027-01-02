@@ -57,9 +57,10 @@ func _ready() -> void:
 	if ClassDB.class_exists("LatencyUpscaling") or Engine.has_singleton("LatencyUpscaling"):
 		dlss = Engine.get_singleton("LatencyUpscaling")
 	srv.listen(0, "127.0.0.1")
-	if hud.menu.cfg.battle in ["Le Quesnoy", "Memory"]: _dull()
-	if hud.menu.cfg.battle == "Memory": env.adjustment_saturation = .60; env.adjustment_contrast *= .95
+	if hud.menu.cfg.battle in ["Le Quesnoy", "Memory", "Boards"]: _dull()
+	if hud.menu.bt().has("mem"): env.adjustment_saturation = .60; env.adjustment_contrast *= .95
 	elif hud.menu.cfg.battle == "The Drop": _night()
+	if hud.menu.cfg.battle == "Boards": _rain()
 	water.setup(env)
 	snd.mus.stream = load("res://mu/%s.ogg" % hud.menu.bt().mus)
 	_launch()
@@ -67,6 +68,15 @@ func _ready() -> void:
 ## 4 November 1918: low cloud and mist hanging over the ditches
 func _dull() -> void:
 	skym.set_shader_parameter("ov", 1.0); env.fog_density = 0.0034; env.fog_light_color = Color(.50, .53, .55).linear_to_srgb(); env.fog_sun_scatter = .06; env.fog_sky_affect = .25; env.adjustment_saturation = .94; env.ambient_light_energy = 1.0; sun.light_specular = .0; sun.light_angular_distance = 6.0
+
+## thin rain, blown a little. It falls round the eye, and is only seen: no sound of its own
+var rain: GPUParticles3D
+var dusk := 1.0                                                        # first light: the eye gets used to it, but never quite enough
+func _rain() -> void:
+	dusk = .36
+	rain = GPUParticles3D.new(); rain.amount = 1500; rain.lifetime = .8; rain.preprocess = 1.0; rain.local_coords = false; rain.visibility_aabb = AABB(Vector3(-12, -12, -12), Vector3(24, 24, 24)); rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var p := ParticleProcessMaterial.new(); p.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(9, 1.5, 9); p.direction = Vector3(-.16, -1, .08); p.spread = 1.5; p.initial_velocity_min = 8.0; p.initial_velocity_max = 10.5; p.gravity = Vector3.ZERO; p.particle_flag_align_y = true; rain.process_material = p
+	var q := QuadMesh.new(); q.size = Vector2(.0035, .16); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(.62, .66, .70, .17); m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y; m.billboard_keep_scale = true; m.disable_receive_shadows = true; m.proximity_fade_enabled = false; q.material = m; rain.draw_pass_1 = q; add_child(rain)
 
 ## the small hours of 6 June 1944
 func _night() -> void:
@@ -363,7 +373,7 @@ func _mat(o: Dictionary) -> void:
 			m.shader = _sh("skin"); P.call("clT", tx.get("cloth")); P.call("de", o.de == 1)
 			if o.get("det"): P.call("det", load("res://tx/det_%s.png" % o.det)); P.call("hasD", true)
 		"land":
-			m.shader = _sh("land"); P.call("su", T_(o.su.t)); P.call("sr", Vector4(o.su.r[0], o.su.r[1], o.su.r[2], o.su.r[3]))
+			m.shader = _sh("land"); P.call("sog", 1.0 if hud.menu.cfg.battle == "Boards" else 0.0); P.call("su", T_(o.su.t)); P.call("sr", Vector4(o.su.r[0], o.su.r[1], o.su.r[2], o.su.r[3]))
 			for z in [["aC", "road_c"], ["aN", "road_n"], ["tC", "setts_c"], ["tN", "setts_n"], ["mC", "earth_c"], ["mN", "earth_n"], ["gC", "grass_c"], ["gN", "grass_n"]]: P.call(z[0], T_(z[1]))
 		"glass": m.shader = _sh("glass")
 		"foli", "wind", "tuft":
@@ -560,7 +570,8 @@ func _xf(f: PackedFloat32Array, o: int) -> Transform3D:
 
 func _frame(b: PackedByteArray) -> void:
 	var f := b.slice(0, 43 * 4).to_float32_array()
-	cam.global_transform = _xf(f, 0); cam.fov = hud.menu.fov(clampf(f[12], 1, 120))
+	cam.global_transform = _xf(f, 0); if rain: rain.global_position = cam.global_position + Vector3(.6, 5.5, -.3)
+	cam.fov = hud.menu.fov(clampf(f[12], 1, 120))
 	var S := Vector3(f[14], f[15], f[16])
 	if S != skym.get_shader_parameter("sun"):
 		skym.set_shader_parameter("sun", S); RenderingServer.global_shader_parameter_set("g_sun", S)
@@ -573,7 +584,8 @@ func _frame(b: PackedByteArray) -> void:
 	_more(hud.o.get("ls")); water.follow(cam, out())
 	RenderingServer.global_shader_parameter_set("g_fl", Vector4(f[24], f[25], f[26], f[27]))
 	hud.post(f[32], f[33], f[34], f[35], f[36], f[37], f[38])
-	env.tonemap_exposure = f[42] * expo_k * hud.menu.cfg.bright
+	if rain: dusk = move_toward(dusk, [.36, .46, .58, .66, .66][clampi(int(hud.o.get("ph", 0)), 0, 4)], .0004)
+	env.tonemap_exposure = f[42] * dusk * expo_k * hud.menu.cfg.bright
 	var p := 43 * 4
 	var sw := b.decode_u32(p); var sh := b.decode_u32(p + 4); p += 8
 	var n := sw * sh * 16

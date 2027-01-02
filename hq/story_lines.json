@@ -52,5 +52,59 @@
 "sid": 5,
 "sp": 0.95,
 "t": "He always stopped there. If you asked him who was on the ladder before him, he would go out and see to the garden. It was getting light. Somebody said Carentan was south of us, so we picked up our things."
+},
+{
+"n": "e0",
+"sid": 27,
+"sp": 0.8,
+"t": "No. Not that one.",
+"voice": "kokoro bm_lewis"
+},
+{
+"n": "e1",
+"sid": 27,
+"sp": 0.8,
+"t": "You stay on the boards. That is all I'm going to tell you about it. You stay on the boards.",
+"voice": "kokoro bm_lewis"
+},
+{
+"n": "e2",
+"sid": 27,
+"sp": 0.8,
+"t": "They said it had been a farm.",
+"voice": "kokoro bm_lewis"
+},
+{
+"n": "e3",
+"sid": 27,
+"sp": 0.8,
+"t": "It hadn't been cut. Somebody knew that. Somebody must have known that.",
+"voice": "kokoro bm_lewis"
+},
+{
+"n": "e4",
+"sid": 27,
+"sp": 0.8,
+"t": "The next day they stopped shooting. They stood up and watched us. They let us do it. I've never known where to put that.",
+"voice": "kokoro bm_lewis"
+},
+{
+"n": "e5",
+"sid": 27,
+"sp": 0.8,
+"t": "Go to bed, son.",
+"voice": "kokoro bm_lewis"
+},
+{
+"n": "h3",
+"sid": 5,
+"sp": 0.95,
+"t": "Behind Carentan the fields were under water. Four of us carried a man out across one, and it was hardly past our knees. My father told me once that it took eight. I asked him, eight what? He got up and shut the window."
+},
+{
+"n": "h4",
+"sid": 5,
+"sp": 0.95,
+"t": "He only ever told it the once. In the morning he asked me not to say anything to my mother, and I never have. I had not thought about it in years."
 }
 ]

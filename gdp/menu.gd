@@ -63,7 +63,8 @@ const BT := {
 		"end": "You held it", "endt": "Nobody will remember the name of this place. Make new ground from the briefing and it will be somewhere else.",
 		"way": [[], [], [], []], "aim": [[0, 0], [0, 0], [0, 0], [0, 0]], "num": [[40, -40], [-110, 30], [40, 60], [60, -60]], "hold": 3}}
 const MEM := {"place": "As he told it.", "go": "", "head": "As he told it", "brief": "", "end": "", "endt": "", "mem": true}
-func bt() -> Dictionary: return BT["Le Quesnoy"].merged(MEM, true) if cfg.battle == "Memory" else BT.get(cfg.battle, BT["Carentan"])
+const BRD := {"js": "bellevue.mjs", "map": "gen", "way": [[], [], [], []], "aim": [[0, 0], [0, 0], [0, 0], [0, 0]]}
+func bt() -> Dictionary: return BT["Le Quesnoy"].merged(MEM, true).merged(BRD, true) if cfg.battle == "Boards" else BT["Le Quesnoy"].merged(MEM, true) if cfg.battle == "Memory" else BT.get(cfg.battle, BT["Carentan"])
 ## the other battle needs its own ground and its own men, so the old ones are cleared away and the new ones loaded in their place, in the same window
 ## the builder's check that changing battle really brings the game back
 func _swaptest() -> void:
@@ -298,7 +299,7 @@ func fov(f: float) -> float: return rad_to_deg(2 * atan(tan(deg_to_rad(f) / 2) *
 func ui(k: String) -> void: main.tell({"ui": k})
 func moved(c: Control) -> void:
 	ui("move"); c.queue_redraw()
-	if now in ["main", "pause"] and des.is_inside_tree(): des.text = c.hint
+	if now in ["main", "chap", "pause"] and des.is_inside_tree(): des.text = c.hint
 	if now == "settings" and c is Row:
 		dtt.text = c.name_; des.text = c.hint
 		for x in dex.get_children(): x.queue_free()
@@ -332,22 +333,23 @@ func show_(s: String) -> void:
 		for c in old.find_children("*", "Control", true, false): c.focus_mode = FOCUS_NONE; c.mouse_filter = MOUSE_FILTER_IGNORE
 	for c in foot.get_children(): c.queue_free()
 	des = Label.new(); dtt = Label.new(); dex = VBoxContainer.new(); hud.lvl = null
-	var gl: Array = {"load": [0, 1, 0], "title": [0, 0, .55], "main": [0, .04, 1], "brief": [4.2, .66, .3], "settings": [4.6, .74, 0], "pause": [3.4, .5, .8], "dead": [4.4, .72, .3], "end": [4.2, .6, .5], "": [0, 0, 0]}[s]; goal = {"blur": float(gl[0]), "dim": float(gl[1]), "side": float(gl[2])}
+	var gl: Array = {"load": [0, 1, 0], "title": [0, 0, .55], "main": [0, .04, 1], "chap": [0, .04, 1], "brief": [4.2, .66, .3], "settings": [4.6, .74, 0], "pause": [3.4, .5, .8], "dead": [4.4, .72, .3], "end": [4.2, .6, .5], "": [0, 0, 0]}[s]; goal = {"blur": float(gl[0]), "dim": float(gl[1]), "side": float(gl[2])}
 	main.tell({"mon": s == "settings" and tab == 4})
 	match s:
 		"load": _load()
 		"title": _title()
 		"main": _main()
+		"chap": _chap()
 		"brief": _brief()
 		"settings": main.tell({"dev": 1}); _settings()
 		"pause": _pause()
 		"dead": _dead()
-		"end": _end() if cfg.battle != "Memory" else hud.story.over()
+		"end": _end() if not bt().has("mem") else hud.story.over()
 	_foot()
 
 func _foot() -> void:
 	for c in foot.get_children(): c.queue_free()
-	var L: Array = {"main": [["Enter", "A", "Select"]], "brief": [["Enter", "A", "Select"], ["Esc", "B", "Back"]], "settings": [["Q  E", "LB  RB", "Change page"], ["Left  Right", "Left  Right", "Change"], ["Esc", "B", "Back"]], "pause": [["Enter", "A", "Select"], ["Esc", "B", "Back to it"]], "dead": [["Enter", "A", "Select"]], "end": [["Enter", "A", "Select"]]}.get(now, [])
+	var L: Array = {"main": [["Enter", "A", "Select"]], "chap": [["Enter", "A", "Select"], ["Esc", "B", "Back"]], "brief": [["Enter", "A", "Select"], ["Esc", "B", "Back"]], "settings": [["Q  E", "LB  RB", "Change page"], ["Left  Right", "Left  Right", "Change"], ["Esc", "B", "Back"]], "pause": [["Enter", "A", "Select"], ["Esc", "B", "Back to it"]], "dead": [["Enter", "A", "Select"]], "end": [["Enter", "A", "Select"]]}.get(now, [])
 	if pad and main.get("pad"):
 		for q in L:
 			for b in [["LB  RB", "LB", "RB"], ["A", "A"], ["B", "B"]]: if q[1] == b[0]: q[1] = "  ".join(b.slice(1).map(main.pad.named)); break
@@ -405,10 +407,17 @@ func _main() -> void:
 	var L: Array = [["Begin the story" if ch == 0 else "Go on with the story", func(): hud.story.begin(ch), "June 1944, and what his father told him about the other one." if ch == 0 else "Carry on from where you left it."], [BT["The Drop"].go, func(): pick.call("The Drop"), BT["The Drop"].hint], [BT["Carentan"].go, func(): pick.call("Carentan"), BT["Carentan"].hint], [BT["New ground"].go, func(): pick.call("New ground"), BT["New ground"].hint], [BT["Le Quesnoy"].go, func(): pick.call("Le Quesnoy"), BT["Le Quesnoy"].hint], ["Settings", func(): back_to = "main"; show_("settings"), "Picture, sound, controls and your microphone."]]
 	var v := VBoxContainer.new(); v.position = Vector2(120, 430); v.add_theme_constant_override("separation", 4); hold.add_child(v); var it: Array = []
 	for q in L: var i := Item.new(self, q[0], q[1], q[2]); v.add_child(i); it.append(i)
-	if ch > 0: var rs := Item.new(self, "Start the story again", func(): hud.story.begin(0), "Back to the aircraft."); v.add_child(rs); it.append(rs)
+	var rs := Item.new(self, "Chapters", func(): show_("chap"), "Every part of the story so far. Start from any of them."); v.add_child(rs); v.move_child(rs, 1); it.insert(1, rs)
 	var u: Item = Item.new(self, "Update", hud.upd.press, ""); u.name = "upd"; v.add_child(u); it.append(u); hud.upd.item = u; hud.upd.paint()
 	var x := Item.new(self, "Quit", func(): get_tree().quit(), "Leave the game."); v.add_child(x); it.append(x)
-	_dress(des, b5, 22, BONE, 520); des.position = Vector2(122, 862); hold.add_child(des); _enter([n] + it + [des]); it[0].grab_focus.call_deferred()
+	_dress(des, b5, 22, BONE, 520); des.position = Vector2(620, 446); hold.add_child(des); _enter([n] + it + [des]); it[0].grab_focus.call_deferred()
+
+func _chap() -> void:
+	var t := _t("Chapters", st, 92); t.position = Vector2(114, 150); hold.add_child(t); var v := VBoxContainer.new(); v.position = Vector2(120, 330); v.add_theme_constant_override("separation", 4); hold.add_child(v); var it: Array = []
+	var D := ["6 June 1944. Out of the door over Normandy, alone, in the dark.", "Something his father used to tell him, about a ladder.", "12 June 1944. House by house to the road junction.", "The one his father did not like to tell."]
+	for i in hud.story.CH.size(): var q := Item.new(self, hud.story.NAME[i], hud.story.begin.bind(i), D[i]); v.add_child(q); it.append(q)
+	var b := Item.new(self, "Back", func(): show_("main")); v.add_child(b); it.append(b)
+	_dress(des, b5, 22, BONE, 520); des.position = Vector2(620, 346); hold.add_child(des); _enter([t] + it + [des]); it[clampi(int(cfg.story), 0, 3)].grab_focus.call_deferred()
 
 func _brief() -> void:
 	var mv := MapView.new(); mv.m = self; mv.size = Vector2(900, 876); mv.position = Vector2(908, 92); mv.pivot_offset = mv.size / 2; mv.rotation = deg_to_rad(1.1); hold.add_child(mv)
@@ -421,7 +430,7 @@ func _brief() -> void:
 		h.add_child(_t(bt().obj[i], b5, 23)); h.mouse_entered.connect(func(): mv.hot = i); h.mouse_exited.connect(func(): mv.hot = -1); ob.add_child(h)
 	var g := Control.new(); g.position = Vector2(120, 486); g.size = Vector2(700, 236); hold.add_child(g); var im := TextureRect.new(); im.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; im.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; im.position = Vector2(0, 0); im.size = Vector2(700, 160); g.add_child(im)
 	var gt := _t("", b5, 20, DIM, 700); gt.position = Vector2(0, 168); g.add_child(gt)
-	var gk := func(k): return "SMLE" if cfg.battle in ["Le Quesnoy", "Memory"] else k
+	var gk := func(k): return "SMLE" if cfg.battle in ["Le Quesnoy", "Memory", "Boards"] else k
 	var set_gun := func(k0: String): var k: String = gk.call(k0); im.texture = load("res://tx/gun_%s.png" % GUN[k][0]); gt.text = GUN[k][2]; im.modulate.a = 0; im.position.x = 30; var w := create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC); w.tween_property(im, "modulate:a", 1.0, .25); w.tween_property(im, "position:x", 0.0, .35)
 	var S: Dictionary = main.st.S; var rows := VBoxContainer.new(); rows.position = Vector2(120, 734); rows.size.x = 700; rows.custom_minimum_size.x = 700; rows.add_theme_constant_override("separation", 0); hold.add_child(rows)
 	var a := _row("You carry", "pick", S.arm, func(v): js("arm", v); set_gun.call(v)); a.opts = main.st.OPT.arm; a.show_ = func(v): return GUN[gk.call(v)][1]
@@ -440,7 +449,7 @@ func _side(l: Array) -> Array:
 func _pause() -> void:
 	var o: Dictionary = hud.o; var ph: int = o.get("ph", 0)
 	var t := _t("Paused", st, 92); t.position = Vector2(114, 150); hold.add_child(t)
-	var it := _side([["Back to it", func(): main.tell({"click": "bres"}), "Carry on where you left off."], ["Settings", func(): back_to = "pause"; show_("settings"), "Picture, sound, controls and your microphone."], ["Restart this objective", func(): main.tell({"click": "bcp"}), "Start again from the beginning of this objective."], ["Restart mission", func(): main.tell({"click": "bnew"}), "Go back to the road outside Carentan."], ["Main menu", func(): main.tell({"click": "tomenu"}), "Leave this mission. What you have done so far is lost."], ["Quit to desktop", func(): get_tree().quit(), "Leave the game."]])
+	var it := _side([["Back to it", func(): main.tell({"click": "bres"}), "Carry on where you left off."], ["Settings", func(): back_to = "pause"; show_("settings"), "Picture, sound, controls and your microphone."], ["Restart this objective", func(): main.tell({"click": "bcp"}), "Start again from the beginning of this objective."], ["Restart mission", func(): main.tell({"click": "bnew"}), "Start this battle again from the beginning."], ["Main menu", func(): main.tell({"click": "tomenu"}), "Leave this mission. What you have done so far is lost."], ["Quit to desktop", func(): get_tree().quit(), "Leave the game."]])
 	var mv := MapView.new(); mv.m = self; mv.size = Vector2(640, 623); mv.position = Vector2(1130, 104); mv.pivot_offset = mv.size / 2; mv.rotation = deg_to_rad(-1.2); mv.ph = ph; mv.you = o.get("pos"); mv.yaw = o.get("yaw", 0.0); hold.add_child(mv)
 	var w := _t(str(o.get("bt", "")).replace("'", "’"), st, 34, BONE, 660); w.position = Vector2(1124, 762); hold.add_child(w)
 	var d := _t(str(o.get("bd", "")), b5, 21, DIM, 640); d.position = Vector2(1126, 820); hold.add_child(d)
@@ -675,7 +684,7 @@ func _input(e: InputEvent) -> void:
 		ui("back")
 		if picker: picker.get_meta("done").call()
 		elif now == "settings": var b := back_to if back_to != "" else "main"; back_to = ""; show_(b)
-		elif now == "brief": show_("main")
+		elif now in ["brief", "chap"]: show_("main")
 		elif now == "pause": main.tell({"click": "bres"})
 	elif now == "pause" and e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START: get_viewport().set_input_as_handled(); ui("back"); main.tell({"click": "bres"})
 	elif now == "settings" and picker == null and not (hud.dl and hud.dl.win and hud.dl.win.visible):
@@ -685,7 +694,7 @@ func _input(e: InputEvent) -> void:
 		if d: get_viewport().set_input_as_handled(); page(tab + d)
 
 func _process(dt: float) -> void:
-	if main.get("snd"): main.snd.mgoal = float(cfg.mus) * .8 if now in ["title", "main", "brief", "end"] or now == "settings" and back_to != "pause" else 0.0
+	if main.get("snd"): main.snd.mgoal = float(cfg.mus) * .8 if now in ["title", "main", "chap", "brief", "end"] or now == "settings" and back_to != "pause" else 0.0
 	if now != "" and binding == null: _nav(dt)
 	elif push != Vector2.ZERO: push = Vector2.ZERO; pdir = ""
 	var m: ShaderMaterial = bg.material; var k := 1 - exp(-dt * 7)
