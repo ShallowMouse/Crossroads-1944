@@ -26,7 +26,7 @@ let now=1000,raf=[];g.requestAnimationFrame=f=>{raf.push(f);return raf.length};
 export const frame=dt=>{now+=dt*1000;const q=raf;raf=[];for(const f of q)f(now)};
 /* which speakers or headphones to play through, and which microphones there are */
 export const dev={out:[],inp:[],gone:false};export async function lookDevices(){try{const A=await import('node-web-audio-api');dev.inp=await devs.list(A,'audioinput')}catch(e){console.error('devices:',e.message)}return dev}
-try{(await import('os')).setPriority(-7)}catch(e){}
+try{(await import('os')).setPriority(process.platform==='win32'?-14:-7)}catch(e){}
 export const DEF='Windows default';
 /* the soldiers' own words, made as they are needed in a process of their own */
 if(process.env.CR_MUTE!=='1'){const{fork}=await import('child_process');let c=null,ok=null,n=0;const W=new Map();const up=new Promise(r=>{ok=r});try{c=fork(path.join(D,'voice.cjs'),[],{serialization:'advanced',stdio:['ignore','ignore','inherit','ipc']});c.on('message',m=>{if('ready'in m){ok(m.ready);if(!m.ready)console.error('voices:',m.err);return}const f=W.get(m.id);W.delete(m.id);f?.(m.err?null:m)});c.on('exit',()=>{ok(false);for(const f of W.values())f(null);W.clear();c=null});c.on('error',()=>ok(false))}catch(e){ok(false)}

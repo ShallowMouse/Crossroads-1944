@@ -104,6 +104,60 @@ func _process(_d):
 				L.append([ic * n, ic, n, e.k, e.sh, e.far, e.mat.shader.resource_path.get_file() if e.mat is ShaderMaterial else ""]); tot += ic * n
 			L.sort_custom(func(a, b): return a[0] > b[0]); print("TRI total ", tot)
 			for q in L.slice(0, 34): print("TRI ", q)
+		"near":                                                             # what the picture is spent on: everything in view, by kind
+			var pl: Array = main.cam.get_frustum(); var o: Vector3 = main.cam.global_position; var L := {}; var T := 0
+			var inn := func(b: AABB) -> bool:
+				for q in pl:
+					var all_ := true
+					for z in 8:
+						if not q.is_point_over(b.get_endpoint(z)): all_ = false; break
+					if all_: return false
+				return true
+			for id in main.obj:
+				var e = main.obj[id]; if not e.vis or e.mesh.get_surface_count() == 0: continue
+				var tri: int = e.mesh.surface_get_array_index_len(0) / 3; var nm: String = e.mat.shader.resource_path.get_file().get_basename() + " " + str(tri) + (" far%d" % e.far); var mb: AABB = e.mesh.get_aabb()
+				if e.k == 1:
+					for c in e.ch:
+						var n: int = c.b.size() / 16; if n == 0 or c.get("tail"): continue
+						var bb := AABB(); 
+						for k in n:
+							var x := Transform3D(Vector3(c.b[k * 16], c.b[k * 16 + 4], c.b[k * 16 + 8]), Vector3(c.b[k * 16 + 1], c.b[k * 16 + 5], c.b[k * 16 + 9]), Vector3(c.b[k * 16 + 2], c.b[k * 16 + 6], c.b[k * 16 + 10]), Vector3(c.b[k * 16 + 3], c.b[k * 16 + 7], c.b[k * 16 + 11])) * mb
+							bb = x if k == 0 else bb.merge(x)
+						var d := bb.get_center().distance_to(o)
+						if d < e.near or e.far > 1 and d > e.far or not inn.call(bb): continue
+						var t := tri; var w := " whole"
+						if c.has("m2"):
+							var cut := clampf((e.far if e.far > 1 else 1e4) * .4, 9.0, 16.0)
+							if d > cut or c.has("solo"): t = main.thin[e.mesh].surface_get_array_index_len(0) / 3; w = " thin"
+						L[nm + w] = L.get(nm + w, 0) + n * t; T += n * t
+				elif e.k == 0 and inn.call(e.xf * mb): L[nm] = L.get(nm, 0) + tri; T += tri
+				elif e.k > 1:
+					var g: Array = e.get("last", []); var tt := 0
+					if g.size(): tt = g[0].size() / 16 * tri + int(g[1].size() / 16 * tri * .27) + int(g[2].size() / 16 * tri * .09)
+					else: tt = e.get("n", 0) * tri
+					L[nm + " men"] = tt; T += tt
+			var K := L.keys(); K.sort_custom(func(x, y): return L[x] > L[y]); print("NEAR total ", T)
+			for x in K.slice(0, 24): print("NEAR ", L[x], "  ", x)
+		"prop": (main.get(s[1]) if s[1] != "vp" else get_viewport()).set(s[2], s[3])
+		"swap": if not main.again_: main.swap()
+		"key": main.ev.append([s[1], s[2]])
+		"walk":
+			var Z := []; var V := []
+			for n in int(s[1]): await get_tree().process_frame; Z.append(main.cam.global_position)
+			for n in range(1, Z.size()): V.append((Z[n] - Z[n - 1]).dot((Z[-1] - Z[0]).normalized()) * 1000.0)
+			V.sort(); print("WALK %.2f m, mm a frame: least %.0f p5 %.0f middle %.0f p95 %.0f most %.0f late %.0f%%" % [Z[0].distance_to(Z[-1]), V[0], V[V.size() / 20], V[V.size() / 2], V[V.size() * 19 / 20], V[-1], main.late])
+		"flow": main.flow = s[1]
+		"turn":                                                             # turns the head evenly and says how evenly the picture followed
+			var Y := []; var X := []; var Z := []; var T := Time.get_ticks_usec(); var D := []
+			for n in int(s[1]):
+				main.ev.append(["mm", 6.0, 0.0]); await get_tree().process_frame; Y.append(main.cam.global_basis.get_euler().y); Z.append(main.cam.global_position); D.append((Time.get_ticks_usec() - T) / 1000.0); T = Time.get_ticks_usec()
+			for n in range(1, Y.size()): X.append(wrapf(Y[n - 1] - Y[n], -PI, PI) * 1000.0)
+			X.sort(); D.sort(); var m := 0.0
+			for n in range(1, Z.size()): m = maxf(m, Z[n].distance_to(Z[n - 1]))
+			print("TURN a frame, thousandths: least %.1f p5 %.1f middle %.1f p95 %.1f most %.1f | longest step %.3f m | frame ms med %.1f p95 %.1f | think %.1f link %.1f late %.0f%%" % [X[0], X[X.size() / 20], X[X.size() / 2], X[X.size() * 19 / 20], X[-1], m, D[D.size() / 2], D[D.size() * 19 / 20], main.t_think, main.t_link, main.late])
+		"info":
+			var vp := get_viewport().get_viewport_rid(); var R := RenderingServer
+			for z in [["seen", R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", R.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]: print("INFO ", s[1], " ", z[0], " objects ", R.viewport_get_render_info(vp, z[1], R.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME), " triangles ", R.viewport_get_render_info(vp, z[1], R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME), " calls ", R.viewport_get_render_info(vp, z[1], R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
 		"perf": print("PERF frame ", snappedf(1000.0 * ft / maxf(1, fn), .01), " ms, logic ", main.t_logic); ft = 0; fn = 0
 		"chk":
 			for id in main.obj:

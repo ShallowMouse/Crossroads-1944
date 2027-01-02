@@ -134,7 +134,9 @@ func _process(dt: float) -> void:
 	draw_.modulate.a = move_toward(draw_.modulate.a, 0.0 if o.get("blk", false) else 1.0, dt * 1.7)
 	if stats != stat.visible: RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), stats)
 	stat.visible = stats
-	if stats: stat.text = "%d frames a second, graphics %.1f ms, logic %.1f ms, %s, %s\n%s" % [Engine.get_frames_per_second(), RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()), main.t_logic, "%d x %d" % [get_window().size.x, get_window().size.y], RenderingServer.get_video_adapter_name(), dl.status() if dl else ""]
+	if stats:
+		var vp := get_viewport(); var o: Vector2i = main.out(); var q := Vector2i(Vector2(o) * vp.scaling_3d_scale)
+		stat.text = "%d frames a second, graphics %.1f ms\nLogic: thinking %.1f ms, hand-over %.1f ms, applying %.1f ms, late %.0f%%\nDrawn at %d x %d, picture %d x %d, screen %d x %d\n%s, %d cores\n%s" % [Engine.get_frames_per_second(), RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid()), main.t_think, main.t_link, main.t_apply, main.late, q.x, q.y, o.x, o.y, get_window().size.x, get_window().size.y, RenderingServer.get_video_adapter_name(), OS.get_processor_count(), dl.status() if dl else ""]
 
 func _draw_marks() -> void:
 	if not o.get("hud", false) or menu.open(): return

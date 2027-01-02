@@ -6,6 +6,8 @@ var env := Environment.new()
 var mats: Array[ShaderMaterial] = []
 var boxes: Array[AABB] = []
 var want := false
+var fast := true
+var odd := false
 var y := 0.0
 
 func setup(main_env: Environment) -> void:
@@ -36,9 +38,11 @@ func follow(eye: Camera3D, size: Vector2i) -> void:
 				if far_in: out = true; break
 			if not out: see = true; break
 	for m in mats: m.set_shader_parameter("on", 1.0 if see else 0.0)
+	odd = not odd
+	if see and fast and odd: vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; return      # the mirror is drawn every other time
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if see else SubViewport.UPDATE_DISABLED
 	if not see: return
-	var w := Vector2i(maxi(320, size.x / 2), maxi(180, size.y / 2))
+	var q := 3 if fast else 2; var w := Vector2i(maxi(320, size.x / q), maxi(180, size.y / q))
 	if vp.size != w: vp.size = w
 	var t := eye.global_transform; var b2 := t.basis
 	# mirrored in the surface, then turned left for right so that the picture is not inside out

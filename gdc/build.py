@@ -36,7 +36,7 @@ s=s[:i]+"""function draw(dt){frameN++;cam.updateMatrixWorld();cam.updateProjecti
 r("lprog('Preparing graphics');try{ren.setRenderTarget(RTs.main);","lprog('Preparing graphics');try{throw 0;")
 r("catch(e){console.warn('compile',e)}","catch(e){}")
 s=s.replace("const G=window.G={","const G=window.G={",1)
-r("requestAnimationFrame(t=>{last=t;loop(t);","const BRG=new Bridge({reachMan,T,G,S,scene,cam,SUN,sun,flashL,fireL,BNC,VMg,smk,P,FM,skT,ROWT,hTx,VISB,noiseT,CLT,smU,cast,castAll,RES,H,OPT,sync,save,size,WEP,keys,aids,nades,lots});G.BRG=BRG;BRG.DET=isNZ()?['us18','de18']:['us','de'];G.LIST=LIST;\nrequestAnimationFrame(t=>{last=t;loop(t);")
+r("requestAnimationFrame(t=>{last=t;loop(t);","const BRG=new Bridge({look:()=>[.0021*(+S.sens.slice(0,-1)||1)*lerp(1,.55,P.ads),S.inv=='On'?-1:1,lerp(1,.36,P.ads)*psV],reachMan,T,G,S,scene,cam,SUN,sun,flashL,fireL,BNC,VMg,smk,P,FM,skT,ROWT,hTx,VISB,noiseT,CLT,smU,cast,castAll,RES,H,OPT,sync,save,size,WEP,keys,aids,nades,lots});G.BRG=BRG;BRG.DET=isNZ()?['us18','de18']:['us','de'];G.LIST=LIST;\nrequestAnimationFrame(t=>{last=t;loop(t);")
 s=s.replace("import('./a/","import('./a/")
 # rigid bodies
 r("HOOK.add=b=>{NVM?.add(b);SA?.wall?.()};HOOK.del=b=>{NVM?.del(b);SA?.wall?.()};","HOOK.add=b=>{NVM?.add(b);SA?.wall?.();G.occ?.(b)};HOOK.del=b=>{NVM?.del(b);SA?.wall?.();G.occ?.(b)};")
@@ -360,6 +360,8 @@ r(" /* pull the gun in when the muzzle would go through a wall */",""" if(w.by)w
  /* pull the gun in when the muzzle would go through a wall */""")
 r(" {const put=(p,n,h,at)=>{const m=vmesh(pgeo(n),vRig,p)",""" {/* the sleeve goes on up to the elbow, so that an arm at full stretch does not end in the air */const long=n=>{const c=LARM[n];if(c)return c;const g=pgeo(n).clone(),a=g.attributes.position,N=a.count,A=new Float32Array(N*3),v=V();let far=0;for(let i=0;i<N;i++){v.fromBufferAttribute(a,i).toArray(A,i*3);far=max(far,v.length())}const x=V();let m=0;for(let i=0;i<N;i++){v.fromArray(A,i*3);if(v.length()>far*.93){x.add(v);m++}}x.multiplyScalar(1/m).normalize();for(let i=0;i<N;i++){v.fromArray(A,i*3);const t=clamp((v.dot(x)/far-.70)/.30);if(t>0)v.addScaledVector(x,.55*t*t).toArray(A,i*3)}g.setAttribute('position',new T.BufferAttribute(A,3));return LARM[n]=g};const put=(p,n,h,at)=>{const m=vmesh(long(n),vRig,p)""")
 r("for(const k in WEP){const w=WEP[k],g=w.g=new T.Group();","const LARM={};for(const k in WEP){const w=WEP[k],g=w.g=new T.Group();")
+# a slow frame is caught up in two steps, so that the fight keeps its pace
+r("const dt=clamp(raw,.002,.05);if(free_look&&!G.paused)turn(ex*dt*900,ey*dt*600);G.tick(dt);","const dt=clamp(raw,.002,.05);if(free_look&&!G.paused)turn(ex*dt*900,ey*dt*600);G.tick(dt);if(raw>.056&&raw<.5&&(BRG.think||0)<45&&G.mode=='play'&&!G.paused)G.tick(min(.05,raw-.05));")
 # ---------- nobody pops in or out of sight ----------
 JA_=open('/home/claude/gdc/arrive.js').read();i=s.index("function spawn(l,o={}){");s=s[:i]+JA_+s[i:]
 r("s.home={x:up.x,z:up.z};soldiers.push(s);continue}","s.home={x:up.x,z:up.z};if(arrive(s))soldiers.push(s);continue}")
