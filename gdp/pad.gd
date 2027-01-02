@@ -26,6 +26,9 @@ const LAY := {
 	"One hand on the sights": {"a": "crouch", "b": "nade", "x": "use", "y": "swap", "lb": "jump", "rb": "smoke", "r3": "talk"},
 	"Squad leader": {"a": "jump", "b": "crouch", "x": "use", "y": "swap", "lb": "talk", "rb": "nade", "r3": "map"},
 	"Squad leader tactical": {"a": "jump", "b": "map", "x": "use", "y": "swap", "lb": "talk", "rb": "nade", "r3": "crouch"}}
+## the button other shooters use for it: the compass where there is one, otherwise the spoken order
+func melee() -> String: return "map" if "map" in layout().values() else "talk"
+func says(a: String) -> String: return DO[a] + (". Tap for the bayonet or rifle butt" if a == melee() else "")
 func layout() -> Dictionary: return LAY.get(hud.menu.cfg.lay, LAY.Default)
 ## which button does this, by its printed name
 func who(act: String) -> String:
@@ -143,7 +146,18 @@ func step(dt: float):
 			if hit.call("l"): _tap("KeyB")
 			if hit.call("r"): _tap("KeyN")
 	if not does.get("use", false): using = false
-	_key("KeyF", using); _key("Tab", does.get("talk", false)); _key("KeyM", does.get("map", false) or n.v)
+	# a tap on the melee button is the bayonet, or at once with a man in reach; held, it does what it always did
+	var mb := melee()
+	if ask.call(mb):
+		t.mel = 0.0
+		if hud.o.get("mel", 0) == 1: _tap("Digit3"); t.mel = -1.0
+	elif t.has("mel"):
+		if end.call(mb):
+			if t.mel >= 0 and t.mel < .22: _tap("Digit3")
+			t.erase("mel")
+		elif t.mel >= 0: t.mel += dt
+	var stabbing: bool = t.get("mel", 0.0) < 0
+	_key("KeyF", using); _key("Tab", does.get("talk", false) and not (stabbing and mb == "talk")); _key("KeyM", does.get("map", false) and not (stabbing and mb == "map") or n.v)
 	_key("KeyQ", aim and n.l and not n.v); _key("KeyE", aim and n.r and not n.v)
 	# running stays on until the stick is let go, so nobody has to keep a stick pressed in
 	if hit.call("l3") and not aim: run = not run
@@ -172,6 +186,7 @@ func o_rumble() -> bool:
 ## "Hold F to treat his wound" with whatever is really in his hands
 func words(s: String) -> String:
 	if "Press N" in s: s = s.replace("Press N", "Press " + ("D-pad right" if on else hud.menu.keyname("KeyN")))
+	if "Press 3" in s: s = s.replace("Press 3", "Tap " + who(melee()) if on else "Press " + hud.menu.keyname("Digit3"))
 	if "Press V" in s: s = s.replace("Press V", "Press " + ("D-pad up" if on else hud.menu.keyname("KeyV")))
 	if s.begins_with("F to "): return (who("use") if on else hud.menu.keyname("KeyF")) + s.substr(1)
 	if not ("Hold F " in s): return s

@@ -237,7 +237,7 @@ r("['Those who fell',","...(G.cvK?[['Civilians you shot',G.cvK]]:[]),['Those who
 r("Object.assign(G,{LAD,","Object.assign(G,{inHouse,road,CIV,civPeep,civOut,stepCiv,LAD,")
 r("G.tick=dt=>{if(!G.paused&&G.mode!='win')step(dt);","G.tick=dt=>{if(!G.paused&&G.mode!='win'){step(dt);if(G.mode=='play')stepCiv(dt)}")
 # ---------- 1918: models, weapons, men and what they say
-r("['us.bin','de.bin','guns.bin','tank.bin'","['us18.bin','de18.bin','cm18.bin','cw18.bin','guns18.bin','tank.bin'");r("'Building Carentan'","'Building Le Quesnoy'")
+WNZ="const WPN_={garand:{s:'smle',by:1,t:.095,ads:-.0410,tg:[-.035,.002],turn:1.1,keep:1,mz:-.78,mt:[0,.075,-.08]},kar:{s:'gew98',t:.105,ads:-.0374,rh:[.004,-.018,.010],tg:[-.038,.002],turn:1.5,mz:-.91,mt:[0,.075,-.09]},lmg:{s:'lewis',t:.10,ads:-.0775,tg:[-.023,0],open:1,up:1,mz:-.89,mt:[0,.085,-.108]},mg:{s:'mg0815',t:0,ads:-.1010,tg:[-.027,.006],mz:-.95,mt:[.09,-.04,-.178]},pistol:{s:'webley',t:0,ads:-.0336,tg:[-.023,-.006],mz:-.19},nade:{s:'mills'}};";i=s.index(",'garand.bin'");j=s.index('/*W44*/');s=s[:i]+",...['smle','gew98','lewis','mg0815','webley','mills'].map(n=>`w_${n}.bin`)"+s[j:];i=s.index('/*WPN_*/');j=s.index('/*WPN_*/',i+8);s=s[:i]+WNZ+s[j+8:];s=s.replace('/*BAY*/false/*BAY*/','true',1);r("['us.bin','de.bin','guns.bin','tank.bin'","['us18.bin','de18.bin','cm18.bin','cw18.bin','guns18.bin','tank.bin'");r("'Building Carentan'","'Building Le Quesnoy'")
 r("function pgeo(n){const m=AS[n];","const AS18={carbine:'garand',thompson:'garand',bazooka:'garand',mp40:'kar',carbine1:'garand1',thompson1:'garand1',bazooka1:'garand1',mp401:'kar1'};function pgeo(n){n=AS18[n]||n;const m=AS[n];")
 r("const HS44=true;","const HS44=false;")
 r("if(VISB)BNC.set(.36,.33,.27).multiplyScalar(.35+1.9*max(0,SUN.y));","if(VISB)BNC.set(.34,.36,.37).multiplyScalar(.55);")
@@ -283,7 +283,7 @@ for a,b in [('Amerikaner','Engländer'),("'Ami'","'Tommy'"),('Americans','Englis
 s=s[:i]+U+Z+s[k:]
 
 # the bolt itself: lifted, drawn, pushed home and turned down; the empty case comes out as it is drawn
-r("w.bolt.visible=false;","w.bolt.visible=false;if(k=='garand'){g.remove(w.body,w.bolt);w.body=vmesh(pgeo('garandv'),vRig,g);w.bolt=vmesh(pgeo('garandb'),vRig,g)}")
+r("w.bolt.visible=false;","w.bolt.visible=false;if(k=='garand'&&!WPN_.garand){g.remove(w.body,w.bolt);w.body=vmesh(pgeo('garandv'),vRig,g);w.bolt=vmesh(pgeo('garandb'),vRig,g)}")
 r("w.R.position.set(w.rh[0]+.030*u","{const z=P.w=='garand'&&P.rel>0,hi=z?ss(.05,.12,P.rel)-ss(.90,.97,P.rel):on?ss(.04,.14,q)-ss(.78,.90,q):0,dr=z?ss(.10,.18,P.rel)-ss(.84,.92,P.rel):b,a=1.15*hi,py=.022;if(P.w=='garand'){w.bolt.rotation.z=a;w.bolt.position.set(py*sin(a),py-py*cos(a),.082*dr)}}w.R.position.set(w.rh[0]+.030*u")
 r("casing.next().spawn(e,cam.quaternion.clone(),r.multiplyScalar(RR(1.6,2.6)).add(V(P.v.x,RR(1.5,2.4),P.v.z)),V(rnd(20),rnd(20),rnd(20)));","if(P.w=='garand')later(.46,()=>{if(P.w!='garand'||G.mode!='play')return;w.g.updateMatrixWorld(true);casing.next().spawn(V(.02,.03,-.02).applyMatrix4(w.g.matrixWorld),cam.quaternion.clone(),V(cos(P.yaw),0,-sin(P.yaw)).multiplyScalar(RR(.9,1.5)).add(V(P.v.x,RR(1.1,1.7),P.v.z)),V(rnd(14),rnd(14),rnd(14)))});")
 r("if(P.mag[P.w]==0&&P.w=='garand'){snd('ping'","if(false){snd('ping'")

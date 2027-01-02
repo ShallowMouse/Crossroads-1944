@@ -366,6 +366,7 @@ func _mat(o: Dictionary) -> void:
 			m.shader = _sh("box"); P.call("cT", T_(o.map)); P.call("nT", T_(o.nor)); P.call("brick", T_("brick_c")); P.call("k", o.k); P.call("rel", o.rel); P.call("kind", int(o.kind)); P.call("rough", o.rough); P.call("metal", o.metal)
 		"rigid":
 			m.shader = _sh("rigid"); P.call("clT", tx.get("cloth")); P.call("WS", o.o.get("ws", 9)); P.call("fr", int(o.frag))
+			if o.o.has("skin"): for q in [["gC", "_c"], ["gN", "_n"], ["gO", "_o"]]: P.call(q[0], T_("gun_" + str(o.o.skin) + q[1]))
 			if o.o.has("scan"):
 				var s: Dictionary = o.o.scan
 				P.call("scan", 1); P.call("sC", T_(s.t + "_c")); P.call("sN", T_(s.t + "_n")); P.call("sk", s.k); P.call("sm", Vector3(s.m[0], s.m[1], s.m[2])); P.call("sa", s.a); P.call("sd", s.d); P.call("loc", s.has("local")); P.call("only", int(s.get("only", -1)))
@@ -406,7 +407,7 @@ func _geo(b: PackedByteArray) -> void:
 	var m: ArrayMesh
 	var tri: int = a[Mesh.ARRAY_INDEX].size() / 3
 	if a[Mesh.ARRAY_VERTEX].size() == 0 or tri == 0: m = ArrayMesh.new()
-	elif tri > 500 and a[Mesh.ARRAY_TEX_UV] == null and a[Mesh.ARRAY_CUSTOM0] == null:
+	elif tri > 500 and (a[Mesh.ARRAY_TEX_UV] == null or a[Mesh.ARRAY_TEX_UV2] != null and a[Mesh.ARRAY_TEX_UV2][0].x > 9.5) and a[Mesh.ARRAY_CUSTOM0] == null:
 		## simpler shapes for further off, picked by Godot as each thing shrinks on the screen
 		var im := ImporterMesh.new()
 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, null, "", fl); im.generate_lods(25.0, 60.0, [])

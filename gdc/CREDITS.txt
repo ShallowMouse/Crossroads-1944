@@ -15,3 +15,5 @@ Menu music: original, played with FluidR3 GM, MIT licence, Frank Wen.
 Le Quesnoy, 4 November 1918: walls, ground levels, streets and houses from IGN France, BD TOPO and RGE ALTI (Licence Ouverte 2.0). The account of the day follows nzhistory.govt.nz and Lt L. C. L. Averill's own telling. The men in the game are invented.
 
 The father's voice was recorded with Kokoro 82M v1.0 (Apache License 2.0), voice bm_lewis.
+
+Weapons: modelled for this game in Blender from their published dimensions and traced over museum photographs on Wikimedia Commons, among them those of the Armemuseum, Stockholm, and the Vrijheidsmuseum, Groesbeek. The photographs themselves are not in the game.

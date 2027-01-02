@@ -35,7 +35,7 @@ var dex := VBoxContainer.new()
 var amt := {"blur": 0.0, "dim": 1.0, "side": 0.0}
 var goal := {"blur": 0.0, "dim": 1.0, "side": 0.0}
 
-const ACT := [["KeyW", "Forward"], ["KeyS", "Back"], ["KeyA", "Left"], ["KeyD", "Right"], ["ShiftLeft", "Run, or steady your aim"], ["KeyC", "Crouch"], ["KeyZ", "Lie down"], ["Space", "Climb over"], ["KeyQ", "Lean left"], ["KeyE", "Lean right"], ["KeyR", "Reload"], ["KeyT", "Check ammunition"], ["Digit1", "First weapon"], ["Digit2", "Second weapon"], ["KeyG", "Throw grenade"], ["KeyH", "Throw smoke"], ["KeyF", "Use, treat or pick up"], ["KeyJ", "Take morphine"], ["KeyY", "Drag a wounded man"], ["Tab", "Speak an order"], ["KeyV", "Send the squad"], ["KeyX", "Squad, hold"], ["KeyB", "Squad, follow"], ["KeyN", "Call the mortars"], ["KeyM", "Compass"]]
+const ACT := [["KeyW", "Forward"], ["KeyS", "Back"], ["KeyA", "Left"], ["KeyD", "Right"], ["ShiftLeft", "Run, or steady your aim"], ["KeyC", "Crouch"], ["KeyZ", "Lie down"], ["Space", "Climb over"], ["KeyQ", "Lean left"], ["KeyE", "Lean right"], ["KeyR", "Reload"], ["KeyT", "Check ammunition"], ["Digit1", "First weapon"], ["Digit2", "Second weapon"], ["KeyG", "Throw grenade"], ["KeyH", "Throw smoke"], ["Digit3", "Bayonet, or rifle butt"], ["KeyF", "Use, treat or pick up"], ["KeyJ", "Take morphine"], ["KeyY", "Drag a wounded man"], ["Tab", "Speak an order"], ["KeyV", "Send the squad"], ["KeyX", "Squad, hold"], ["KeyB", "Squad, follow"], ["KeyN", "Call the mortars"], ["KeyM", "Compass"]]
 ## the battles. Each has its own logic file, map, light and words
 const BT := {
 	"The Drop": {"js": "drop.mjs", "map": "map44", "mus": "m1944", "box": [-118.0, 140.0, -55.1, 196.0], "place": "Over the Cotentin, Normandy. 6 June 1944, 0115.",
@@ -593,7 +593,7 @@ func _settings() -> void:
 func _layout(x: VBoxContainer) -> void:
 	var p = main.pad; var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 22); g.add_theme_constant_override("v_separation", 3); x.add_child(g)
 	var L: Dictionary = p.layout(); var sw: bool = cfg.trig == "Swapped"; var R := [[p.named("LB" if sw else "LT"), "Aim"], [p.named("RB" if sw else "RT"), "Fire"]]
-	for k in ["lb", "rb", "a", "b", "x", "y", "r3"]: R.append(["Right stick in" if k == "r3" else p.named({"lb": "LT" if sw else "LB", "rb": "RT" if sw else "RB"}.get(k, k.to_upper())), p.DO[L[k]]])
+	for k in ["lb", "rb", "a", "b", "x", "y", "r3"]: R.append(["Right stick in" if k == "r3" else p.named({"lb": "LT" if sw else "LB", "rb": "RT" if sw else "RB"}.get(k, k.to_upper())), p.says(L[k])])
 	R.append_array([["Left stick in", "Run. While aiming, steady your aim"], ["D-pad", "Up send, left follow, down hold, right mortars"], ["D-pad, aiming", "Left and right to lean"], [p.named("VIEW") + (" or touchpad" if p.sony() else ""), "Hold for the compass, smoke, morphine, drag"], [p.named("MENU"), "Pause"]])
 	for q in R:
 		var a := _t(q[0], b6, 19, BONE); a.custom_minimum_size.x = 128; g.add_child(a); g.add_child(_t(q[1], b5, 19, DIM, 400))
