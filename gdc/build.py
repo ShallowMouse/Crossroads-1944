@@ -362,6 +362,53 @@ r(" {const put=(p,n,h,at)=>{const m=vmesh(pgeo(n),vRig,p)",""" {/* the sleeve go
 r("for(const k in WEP){const w=WEP[k],g=w.g=new T.Group();","const LARM={};for(const k in WEP){const w=WEP[k],g=w.g=new T.Group();")
 # a slow frame is caught up in two steps, so that the fight keeps its pace
 r("const dt=clamp(raw,.002,.05);if(free_look&&!G.paused)turn(ex*dt*900,ey*dt*600);G.tick(dt);","const dt=clamp(raw,.002,.05);if(free_look&&!G.paused)turn(ex*dt*900,ey*dt*600);G.tick(dt);if(raw>.056&&raw<.5&&(BRG.think||0)<45&&G.mode=='play'&&!G.paused)G.tick(min(.05,raw-.05));")
+# ---------- honest eyes
+i=s.index("const LEAF=new Map();for(const[k,x,y,z,sc]of TREES)");j=s.index("const spdOf=t=>t.player",i)
+s=s[:i]+"const LEAF=new Map();\n"+open('/home/claude/gdc/eyes.js').read()+s[j:]
+
+# ---------- men who think together, and only with what they know
+r("if(G.calm>0){s.see=false;return}","if(G.calm>90){s.see=false;return}")
+r("if(d<36||G.shots>0||G.calm<=0)","if(d<36||G.shots>0||G.calm<=0||G.t-(G.lastShot??-99)<2)")
+r("learn(s,t,t2.x+rnd(e),t2.y,t2.z+rnd(e),'hear')}","learn(s,t,t2.x+rnd(e),t2.y,t2.z+rnd(e),'hear')}/* running feet, when it is quiet enough to hear them */else if(d<15&&spdOf(t)>3&&shot>3&&!K.has(t)&&din(s.x,s.z)<.6&&Math.random()<.25)learn(s,t,t2.x+rnd(3),t2.y,t2.z+rnd(3),'hear')")
+r("*lowOf(t)*(sp>2.4?1.7:sp<.3?.65:1)","*lowOf(t)*exp(-tau_*1.3)*(sp>2.4?1.7:sp<.3?.65:1)")
+r("const sco=d*(t.player?.85:1)*(t===s.tgt?.8:1)","const sco=d*(t===s.tgt?.8:1)*(!t.player&&(t.gun=='lmg'||t.gun=='mg')?.7:1)*(shot<2?.75:1)")
+i=s.index("if(!s.see&&G.t-(s.cs||-99)>20){s.cs=G.t;");j=s.index("s.tgt=b;s.see=true;",i)
+s=s[:i]+"if(!s.see&&G.t-(s.cs||-99)>(s.ct===b?14:4)){s.cs=G.t;s.ct=b;const x={...K.get(b)},q_=quiet_(s)&&hypot(x.x-s.x,x.z-s.z)>25;/* unseen himself, he points instead of shouting */if(!q_)later(RR(.1,.5),()=>say(s,b.gun=='mg'&&s.f=='us'?'mg':'contact',{cd:5}));later(RR(.6,1.2),()=>spread(s,b,x,!q_))}"+s[j:]
+r("if(!s.alert)alarm(s.x,s.z,26,s.f);","")
+r("if(t.dead||t.out||G.t-o.t>28)","/* he may be shooting at a man who is already down: nobody has told him */if((t.dead||t.out)&&o.src=='see'&&G.t-o.t<2.5||G.t-o.t>28)")
+# nobody is sent after the player
+i=s.index("function hunt(dt){");j=s.index("\n",i);s=s[:i]+"function hunt(dt){}"+s[j:]
+# the field gun fires at whoever its crew can see
+i=s.index("if(!G.fuse){if(G.shellT<0){const a=V(");j=s.index("G.shellT=RR(6.5,9);const v=V(",i);q=s[i:j]
+q2=q.replace("const a=V(","const a=V(",1).replace(",dx=P.p.x-a.x,dz=P.p.z-a.z,l=hypot(dx,dz);if(l>9&&l<62&&(dx*fx+dz*fz)/l>.90&&clear(a.x,a.y,a.z,P.p.x,P.p.y+1.2,P.p.z)){",",W_=[...fighting('us').map(s=>({x:s.x,y:s.y,z:s.z})),{x:P.p.x,y:P.p.y,z:P.p.z}].filter(o=>{const dx=o.x-a.x,dz=o.z-a.z,l=hypot(dx,dz);return l>9&&l<62&&(dx*fx+dz*fz)/l>.90&&sees(a.x,a.y,a.z,o.x,o.y+1.2,o.z)}),U_=W_[Math.random()*W_.length|0],l=U_?hypot(U_.x-a.x,U_.z-a.z):0;if(U_){")
+assert q!=q2;s=s[:i]+q2+s[j:]
+r("G.shellT=RR(6.5,9);const v=V(P.p.x+rnd(2.4),P.p.y+.9,P.p.z+rnd(2))","G.shellT=RR(6.5,9);const v=V(U_.x+rnd(2.4),U_.y+.9,U_.z+rnd(2))")
+# harassing fire falls on the ground between the two sides, not on one man
+r("const a=Math.random()*7,r=RR(10,24),n=2+Math.random()*3|0;","const A_=PH[G.ph].cp,M_=PH[G.ph].m,f_=RR(-.1,1),cx=lerp(A_[0],M_[0],f_)+rnd(26),cz=lerp(A_[1],M_[1],f_)+rnd(26),n=2+Math.random()*3|0;")
+r("shell(clamp(P.p.x+cos(a)*r+rnd(6),XB[0]+3,XB[1]-3),clamp(P.p.z+sin(a)*r+rnd(6),ZB[0]+3,ZB[1]-3),'none',.95)","shell(clamp(cx+rnd(7),XB[0]+3,XB[1]-3),clamp(cz+rnd(7),ZB[0]+3,ZB[1]-3),'none',.95)")
+# where a man goes, and when
+r("function anchor(s){if(s.f=='us'){","function anchor(s){if(s.tk&&G.mode=='play')return[s.tk.x,s.tk.z,s.tk.r];if(s.f=='us'){")
+r("if(!(s.kn&&s.kn.size)&&G.t-(G.lastShot??-99)>6)return true;let n=0;","if(!(s.kn&&s.kn.size)&&G.t-(G.lastShot??-99)>6)return true;const pl_=s.gr?.p;if(pl_&&s.tk){if(s.tk.m=='base'){if(hypot(s.x-s.tk.x,s.z-s.tk.z)<s.tk.r+2)return false}else if(pl_.mvS?.has(s)){if(pl_.go)return true;return(s.mvW=(s.mvW||0)+1)>9&&!(s.mvW=0)}else return false}let n=0;")
+r("case'plan':{still();if(!mayMove(s))","case'plan':{still();{const F=form_(s);if(F){s.cv=null;s.hs=null;s.form=1;s.fmT=1;s.path=pathS(s,F[0],F[1]);s.low=true;s.st='run';s.t=9;s.cyc=0;s.dash=0;break}s.form=0}if(!mayMove(s))")
+r("case'run':{s.crT=.12;const q=s.path[0];","case'run':{s.crT=.12;if(s.form&&(s.fmT-=dt)<0){s.fmT=RR(.6,1);const F=form_(s);if(F){s.path=pathS(s,F[0],F[1]);s.t=9}else if(s.kn?.size||G.t-(G.lastShot??-99)<2){s.form=0;s.st='plan';s.t=0;break}}const q=s.path[0];")
+r("case'hide':{still();s.crT=1;aim=.25;face=T_;","case'hide':{still();s.crT=1;aim=.25;face=T_;if(!T_&&s.form&&G.hd!==undefined&&s.wtc!==undefined&&quiet_(s)){const a_=G.hd+s.wtc;face=[s.x+sin(a_)*5,s.z+cos(a_)*5];s.crT=P.spd>.5?.3:.62;aim=.1;if(form_(s)){s.st='plan';s.t=0;break}}")
+r("(s.f=='us'&&(s.od?.f&&canSup(s)||s.ord?.m=='go'&&s.tm!==G.bd&&canSup(s)))","(s.od?.f&&canSup(s)||s.f=='us'&&s.ord?.m=='go'&&s.tm!==G.bd&&canSup(s))")
+r("(G.ord?.m||'follow')=='follow'&&hypot(s.x-P.p.x,s.z-P.p.z)>26&&s.t<.3","!s.tk&&(G.ord?.m||'follow')=='follow'&&hypot(s.x-P.p.x,s.z-P.p.z)>26&&s.t<.3")
+# the second half goes when the first half's fire is working, not when a clock says so
+r("G.bt=(G.bt||0)-dt;if(G.bt<0){G.bt=RR(6.5,9);","G.bt=(G.bt||0)-dt;const ou_=fighting('us'),fr_=ou_.some(s=>s.tm!==G.bd&&G.t-(s.fT??-99)<2.5),kn_=new Set();for(const s of ou_)if(s.kn)for(const t of s.kn.keys())kn_.add(t);let qt_=99;for(const t of kn_)qt_=min(qt_,G.t-firedOf(t));if(G.bt<0&&(!kn_.size||fr_&&qt_>.9||qt_>4||G.bt<-9)){G.bt=RR(4.5,7);")
+# firing through what only hides
+r("const canSup=s=>s.src=='see'&&G.t-(s.sT??-99)<5||","/* he keeps at it longer if all that hides the man is leaves or smoke: a bullet does not care */const softT=s=>{if(G.t-(s.sfA??-9)>.7){s.sfA=G.t;eyeOf(s,t3);s.sf=s.lx!==undefined&&shootable(t3.x,t3.y,t3.z,s.lx,s.ly-.1,s.lz)}return s.sf?10:3.5};const canSup=s=>s.src=='see'&&G.t-(s.sT??-99)<softT(s)||s.src=='hear'&&G.t-(s.sT??-99)<1.6&&softT(s)>5&&hypot(s.lx-s.x,s.lz-s.z)<45||")
+r("if(G.mode=='play')stepNerve(dt);","if(G.mode=='play')stepNerve(dt);stepTac(dt);")
+i=s.index("function bounds(dt){");s=s[:i]+open('/home/claude/gdc/tac.js').read()+s[i:]
+# ---------- lived-in places
+# behind the houses it is June, and green; only what wheels and boots use is bare
+r("TOWN(x,z)>.45&&R()<.93","TOWN(x,z)>.45&&R()<(r.d>6.5?.22:.93)")
+r("let e=tw*.75+ss(2.4,.2,r.d)*.45;","let e=tw*lerp(.75,.16,ss(5,10,r.d))+ss(2.4,.2,r.d)*.45;")
+r(" pr('trunk',-49,1.5,.5,1.3,",""" /* by every door and wall */HOUSES.forEach((h,hi)=>{const W_=h.w/2,D_=h.d/2;if(!inside(h.f.x,h.f.z,2))return;for(const[k,L]of[['e',D_],['c',D_],['a',W_],['b',W_]]){if(R()<.42)continue;let q=RR(-L+.6,L-.6);for(let i=0,n=1+floor(R()*3);i<n;i++){const[x,z]=at(hi,k,q,.42+R()*.15);q+=RR(.55,.9);if(road(x,z).d<.15||inHouse(x,z,.05)||byDoor(x,z,1.2)||boxes.some(b=>b.hx<30&&b.m=='wood'&&hypot(b.x-x,b.z-z)<.7))continue;const t=['barrel','cask','bucket','basket','basket','bucket','barrel','mcrate'][floor(R()*8)];t=='barrel'||t=='cask'?pr(t,x,z,R()*7,1,{b:BR}):pr(t,x,z,R()*7,t=='mcrate'?1.2:1)}}});
+ pr('trunk',-49,1.5,.5,1.3,""")
+i=s.index("/* places a soldier can shelter: beside low walls");s=s[:i]+"/*L44*/"+open('/home/claude/gdc/live44.js').read()+"/*L44*/\n"+s[i:]
+r("if(G.mode=='play')stepNerve(dt);","if(G.mode=='play')stepNerve(dt);stepHens(dt);")
+
 # ---------- nobody pops in or out of sight ----------
 JA_=open('/home/claude/gdc/arrive.js').read();i=s.index("function spawn(l,o={}){");s=s[:i]+JA_+s[i:]
 r("s.home={x:up.x,z:up.z};soldiers.push(s);continue}","s.home={x:up.x,z:up.z};if(arrive(s))soldiers.push(s);continue}")
@@ -378,7 +425,7 @@ r("if(byP){G.kills++;mark(true)}","if(byP){G.kills++;s.kBy=G.t;mark(s.dead)}")
 r("s.vw=0;if(!r||","s.vw=0;if(s.dead||!r||")
 r("function speakNow(s,key,o,L,buf,at,dur,env){","function speakNow(s,key,o,L,buf,at,dur,env){if(s.dead)return;")
 # ---------- a fuller Norman house (hq/furn44.py), and where the height map lies
-r("'prop.bin','furn.bin']","'prop.bin','furn.bin','furn44.bin','garand.bin',...['thompson','carbine','m1911','kar98k','mp40','mg42','m1919','bazooka','mk2','m1bay'].map(n=>`w_${n}.bin`)/*W44*/]")
+r("'prop.bin','furn.bin']","'prop.bin','furn.bin','furn44.bin','yard44.bin','garand.bin',...['thompson','carbine','m1911','kar98k','mp40','mg42','m1919','bazooka','mk2','m1bay'].map(n=>`w_${n}.bin`)/*W44*/]")
 r("post:[.11,1.12,.11]};","post:[.11,1.12,.11],litclos:[2.11,2.04,1.29],ltable:[2.44,.76,.82],meal:[.84,.28,.46],copper:[1.02,.38,.14],clog:[.24,.10,.34],canne:[.38,.44,.34],logs:[.78,.42,.42],coats:[.98,1.10,.20],blind:[1.06,.50,.06],mary:[.13,.23,.13],broom:[.22,1.38,.18],tonneau:[.74,.90,.80]};")
 r("bx(HS.rooms?'flag':'wood',0,-.02,0,w-.2,.18,d-.2,{f});","bx(HS.rooms?'flag':'wood',0,-.02,0,w-.2,.18,d-.2,{f,c:HS.rooms&&hi%5<3?['#cbae9c','#c4a591','#d0b3a2'][hi%3]:undefined});")
 r("if(kind=='kitchen'){const m=mid('table',Q_()<.5?0:PI/2);","if(kind=='kitchen'){/* no box bed: those belong to Brittany */let T0='ltable',m=Q_()<.6?mid('ltable',Q_()<.5?0:PI/2,70):null;if(!m){T0='table';m=mid('table',Q_()<.5?0:PI/2)}")

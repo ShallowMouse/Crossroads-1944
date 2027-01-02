@@ -139,6 +139,7 @@ func _process(_d):
 			var K := L.keys(); K.sort_custom(func(x, y): return L[x] > L[y]); print("NEAR total ", T)
 			for x in K.slice(0, 24): print("NEAR ", L[x], "  ", x)
 		"prop": (main.get(s[1]) if s[1] != "vp" else get_viewport()).set(s[2], s[3])
+		"nomenu": main.hud.menu.show_(""); main.hud.visible = false
 		"swap": if not main.again_: main.swap()
 		"key": main.ev.append([s[1], s[2]])
 		"walk":
